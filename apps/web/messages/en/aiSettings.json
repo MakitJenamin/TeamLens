@@ -8,7 +8,8 @@
     "provider": "Provider",
     "providers": {
       "anthropic": "Anthropic",
-      "openai_compatible": "OpenAI-compatible"
+      "openai_compatible": "OpenAI-compatible",
+      "deepseek": "DeepSeek"
     },
     "providerHint": {
       "openai_compatible": "OpenAI, OpenRouter, Ollama, LM Studio, vLLM..."
@@ -17,7 +18,8 @@
     "model": "Model",
     "modelPlaceholder": {
       "anthropic": "e.g. claude-sonnet-4-5",
-      "openai_compatible": "e.g. qwen2.5:3b or gpt-4o-mini"
+      "openai_compatible": "e.g. qwen2.5:3b or gpt-4o-mini",
+      "deepseek": "e.g. deepseek-flash"
     },
     "apiKey": "API key",
     "apiKeySaved": "Leave empty to keep the saved key.",
