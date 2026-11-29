@@ -51,6 +51,15 @@ export class UserMergeService {
         'Không thể gộp một người dùng vào chính họ',
       );
     }
+    // Gộp xóa user nguồn: người gọi là nguồn thì tự xóa tài khoản đang đăng nhập.
+    // Gộp người khác vào chính mình (intoId là người gọi) vẫn được.
+    if (fromId === actor.id) {
+      throw new ApiError(
+        400,
+        'cannot_merge_self',
+        'Không gộp được tài khoản đang đăng nhập vào tài khoản khác',
+      );
+    }
 
     return this.db.transaction(async (tx) => {
       // Khóa cả hai theo thứ tự id để hai lệnh gộp ngược chiều không deadlock.

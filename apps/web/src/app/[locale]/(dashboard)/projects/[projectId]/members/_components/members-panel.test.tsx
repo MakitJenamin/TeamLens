@@ -105,6 +105,8 @@ const binh: MemberStatus = {
 };
 const users: User[] = [
   { id: "l1", name: "Lan", email: "lan@x.vn", role: "leader" },
+  // Leader thứ hai (không trong project) để Lan có đích gộp: nút "Gộp vào…" ẩn ở dòng của Lan là do fix, không do thiếu đích.
+  { id: "l2", name: "Long", email: "long@x.vn", role: "leader" },
   { id: "m1", name: "An", email: null, role: "member" },
   { id: "m2", name: "Bình", email: null, role: "member" },
 ];
@@ -140,11 +142,12 @@ describe("MembersPanel", () => {
     expect(badge("BINH-1")).toHaveTextContent("Đã rút đồng ý");
     expect(badge("BINH-2")).toHaveTextContent("Chưa từng kết nối");
 
-    // Leader đang đăng nhập không có nút tự xóa mình; mỗi member có "Gộp vào…".
+    // Leader đang đăng nhập không có nút tự xóa mình, không tự gộp mình; mỗi member có "Gộp vào…".
     const lanCard = screen.getByLabelText("Lan", { selector: "[id='member-l1']" });
     expect(within(lanCard).queryByRole("button", { name: "Xóa khỏi project" })).toBeNull();
     expect(within(lanCard).getByText("Chưa có thiết bị nào.")).toBeInTheDocument();
     expect(within(anCard).getByRole("button", { name: "Gộp vào…" })).toBeInTheDocument();
+    expect(within(lanCard).queryByRole("button", { name: "Gộp vào…" })).toBeNull();
   });
 
   it("thu hồi thiết bị sau khi xác nhận rồi tải lại danh sách", async () => {
