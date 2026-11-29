@@ -1,0 +1,12 @@
+{
+  "name": "improve-agents-md",
+  "description": "Cho leader: đối chiếu đề xuất bổ sung CLAUDE.md/AGENTS.md (C3) với file thật trong repo và áp dụng sau khi leader đồng ý.",
+  "arguments": [
+    {
+      "name": "projectId",
+      "description": "Project cần xem (từ `list_projects`).",
+      "required": true
+    }
+  ],
+  "template": "Hãy giúp tôi (leader) cập nhật file hướng dẫn cho agent (CLAUDE.md hoặc AGENTS.md) của repo đang mở, dựa trên lỗi lặp lại của team trong dữ liệu TeamLens của project `{{projectId}}`.\n\n1. Gọi `get_my_ai_results` với subjectType `project`, subjectId `{{projectId}}`, kind `context_suggestions` để lấy các đề xuất mà tôi đã tạo bằng nút \"Đề xuất file hướng dẫn\" ở trang Tổng quan. Nếu chưa có kết quả nào thì nói tôi bấm nút đó trước và dừng lại.\n2. Đọc file CLAUDE.md và AGENTS.md hiện có trong repo (nếu có). Với từng đề xuất (`suggestions`), cho tôi biết: file nào nên sửa (`target`), nội dung đã có sẵn trong file chưa, và đoạn `text` cần thêm vào chỗ nào. Thay mọi chỗ giữ chỗ dạng `<...>` bằng thông tin THẬT lấy từ repo (ví dụ lệnh test từ package.json hoặc Makefile); nếu không tìm thấy thì hỏi tôi, không bịa.\n3. Đưa cho tôi bản thay đổi dự kiến (diff) và chờ tôi đồng ý. CHỈ ghi file sau khi tôi đồng ý, và chỉ sửa đúng những đoạn đã nêu.\n\nChỉ dựa vào dữ liệu thật từ các tool và từ repo. Các đoạn trích prompt trong kết quả (`examples`) là bằng chứng, đừng chép nguyên văn vào file hướng dẫn."
+}

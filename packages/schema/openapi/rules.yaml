@@ -1,5 +1,109 @@
 # M1.9: đọc findings của session. M2.8: chạy lại rule cho project. Quản lý rule theo project thuộc M4.4.
+# M6.10 (C3): GET|POST /api/v1/projects/{projectId}/ai/context-suggestions, đề xuất bổ sung CLAUDE.md/AGENTS.md (leader).
 paths:
+  /api/v1/projects/{projectId}/ai/context-suggestions:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/ProjectId'
+    get:
+      operationId: getContextSuggestions
+      tags: [rules]
+      summary: C3 · đề xuất bổ sung file hướng dẫn đã lưu của leader
+      description: |
+        Chỉ trả kết quả của chính người gọi (kind `context_suggestions`, subjectType `project`, theo `locale`), hoặc
+        `null`. **Chỉ leader** (member nhận `403`). Không dựng lại dữ liệu nên không ghi audit.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: locale
+          in: query
+          required: false
+          schema:
+            $ref: './ai.yaml#/components/schemas/AiLocale'
+      responses:
+        '200':
+          description: Kết quả đã lưu hoặc `null`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextSuggestionsSaved'
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+    post:
+      operationId: runContextSuggestions
+      tags: [rules]
+      summary: C3 · AI đề xuất đoạn nên thêm vào CLAUDE.md hoặc AGENTS.md từ lỗi lặp lại của project (leader)
+      description: |
+        Trả `AiResult` kind `context_suggestions`, subjectType `project` (subjectId là `projectId`), `result` theo
+        `ContextSuggestionsResult`. Ghi đè bản cũ của người gọi (cùng project và locale). **Chỉ leader.**
+
+        **Dữ liệu gửi cho LLM** (key của người gọi), **không có nội dung repo** (server không có): trong khoảng
+        `from`/`to` (mặc định 30 ngày, tối đa 90) các **rule bị vi phạm lặp lại** (ít nhất 3 finding và ít nhất 2 session,
+        tối đa 8 rule: khóa, nhóm, mức, số finding, số session, số người, lời khuyên của rule); mỗi rule trong 4 rule đầu
+        kèm tối đa 2 đoạn trích prompt thật của người dùng làm bằng chứng (mỗi đoạn tối đa 300 ký tự, đã che secret ở máy
+        thành viên); và số liệu về file hướng dẫn: số session gốc, số session có và không có file hướng dẫn, các đường dẫn
+        file hướng dẫn thường gặp (chỉ đường dẫn và kích thước, không có nội dung), số session theo agent.
+
+        **AI chỉ trả về đoạn văn nên thêm** (Markdown), lý do và mã rule (`r1`...). Server lọc mã không hợp lệ, tự điền số
+        liệu của rule, các đoạn trích làm bằng chứng và thống kê file hướng dẫn. Đoạn văn không được bịa lệnh hay đường dẫn:
+        chỗ chưa biết dùng chỗ giữ chỗ như `<lệnh test của project>`. Server **không ghi file nào**; agent có thể áp dụng
+        qua MCP (prompt `improve-agents-md`) sau khi leader đồng ý.
+
+        **Quyền riêng tư:** đoạn trích là prompt của thành viên gửi cho nhà cung cấp LLM nên ghi audit
+        `context_suggestions.ai`. Kết quả có `sessionId` của các session làm bằng chứng nên khi leader xóa dữ liệu của người
+        gõ (M5.6), kết quả nhắc tới session của họ cũng bị xóa.
+
+        Lỗi riêng: `409 no_findings` (chưa có rule nào bị vi phạm lặp lại trong khoảng). Chưa có key thì
+        `409 llm_key_missing` trước khi đụng dữ liệu.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunContextSuggestionsRequest'
+      responses:
+        '200':
+          $ref: './ai.yaml#/components/responses/AiResultOk'
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          description: |
+            Chưa có API key (`llm_key_missing`) hoặc chưa có rule nào bị vi phạm lặp lại trong khoảng (`no_findings`).
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Error'
+              examples:
+                noKey:
+                  value:
+                    error: llm_key_missing
+                    message: Bạn chưa cấu hình API key AI.
+                noFindings:
+                  value:
+                    error: no_findings
+                    message: Chưa có lỗi nào lặp lại đủ nhiều trong khoảng này để đề xuất. Thử mở rộng khoảng thời gian.
+        '422':
+          $ref: './ai.yaml#/components/responses/LlmKeyRejected'
+        '429':
+          $ref: './ai.yaml#/components/responses/LlmQuotaExceeded'
+        '502':
+          $ref: './ai.yaml#/components/responses/LlmProviderError'
+        '504':
+          $ref: './ai.yaml#/components/responses/LlmTimeout'
+
   /api/v1/projects/{projectId}/rules:
     parameters:
       - $ref: './common.yaml#/components/parameters/ProjectId'
@@ -399,3 +503,141 @@ components:
           description: Lệnh chấm lại đã được xếp hàng.
         runId:
           $ref: './common.yaml#/components/schemas/Id'
+
+    RunContextSuggestionsRequest:
+      type: object
+      required: [locale]
+      additionalProperties: false
+      properties:
+        locale:
+          $ref: './ai.yaml#/components/schemas/AiLocale'
+        from:
+          type: string
+          format: date-time
+          description: Chỉ tính finding của session bắt đầu từ mốc này. Mặc định 30 ngày trước `to`; tối đa 90 ngày.
+        to:
+          type: string
+          format: date-time
+          description: Chỉ tính finding của session bắt đầu trước mốc này. Mặc định bây giờ.
+
+    ContextSuggestionRule:
+      type: object
+      description: Rule làm căn cứ cho một đề xuất, số liệu do server điền.
+      required: [ruleKey, category, severity, count, sessionCount, memberCount]
+      additionalProperties: false
+      properties:
+        ruleKey:
+          type: string
+        category:
+          $ref: './stats.yaml#/components/schemas/ScoreCategory'
+        severity:
+          type: string
+          enum: [low, medium, high]
+        count:
+          type: integer
+          minimum: 1
+          description: Số finding của rule trong khoảng.
+        sessionCount:
+          type: integer
+          minimum: 1
+        memberCount:
+          type: integer
+          minimum: 1
+
+    ContextSuggestion:
+      type: object
+      required: [title, target, text, reason, rules]
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          description: Tiêu đề ngắn của đề xuất, do AI viết.
+        target:
+          type: string
+          enum: [CLAUDE.md, AGENTS.md, both]
+          description: File nên thêm vào (`both` khi dùng được cho cả hai).
+        text:
+          type: string
+          description: Đoạn Markdown nên thêm nguyên văn, tối đa 1500 ký tự. Chỗ chưa biết dùng chỗ giữ chỗ, không bịa lệnh.
+        reason:
+          type: string
+          description: Vì sao nên thêm, có trích số liệu, do AI viết.
+        rules:
+          type: array
+          description: Các rule làm căn cứ (từ dữ liệu của server).
+          items:
+            $ref: '#/components/schemas/ContextSuggestionRule'
+
+    ContextSuggestionExample:
+      type: object
+      description: Đoạn trích prompt làm bằng chứng đã gửi cho AI (từ dữ liệu của server).
+      required: [ruleKey, sessionId, turnSeq, excerpt]
+      additionalProperties: false
+      properties:
+        ruleKey:
+          type: string
+        sessionId:
+          $ref: './common.yaml#/components/schemas/Id'
+        turnSeq:
+          type: integer
+          minimum: 0
+        excerpt:
+          type: string
+          description: Tối đa 300 ký tự, đã che secret ở máy thành viên.
+
+    ContextSuggestionsResult:
+      type: object
+      description: '`result` của `AiResult` kind `context_suggestions` (C3). Có thể không có đề xuất nào.'
+      required: [range, instructionFiles, summary, suggestions, examples]
+      additionalProperties: false
+      properties:
+        range:
+          type: object
+          required: [from, to]
+          additionalProperties: false
+          properties:
+            from:
+              type: string
+              format: date-time
+            to:
+              type: string
+              format: date-time
+        instructionFiles:
+          type: object
+          description: Thống kê file hướng dẫn của các session gốc trong khoảng (từ dữ liệu của server, không có nội dung file).
+          required: [sessions, withFile, withoutFile]
+          additionalProperties: false
+          properties:
+            sessions:
+              type: integer
+              minimum: 0
+            withFile:
+              type: integer
+              minimum: 0
+            withoutFile:
+              type: integer
+              minimum: 0
+        summary:
+          type: string
+          description: Một đến hai câu nhận định chung, do AI viết.
+        suggestions:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ContextSuggestion'
+        examples:
+          type: array
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/ContextSuggestionExample'
+
+    ContextSuggestionsSaved:
+      type: object
+      required: [result]
+      additionalProperties: false
+      properties:
+        result:
+          description: Kết quả `context_suggestions` của người gọi, hoặc null.
+          oneOf:
+            - $ref: './ai.yaml#/components/schemas/AiResult'
+            - type: 'null'
