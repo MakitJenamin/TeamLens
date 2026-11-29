@@ -11,7 +11,7 @@
 | 1 | **Làm song song ngay**, không chờ nghiệm thu MVP. Ba người, mỗi người một cục lớn, không đụng vùng code của nhau (mục 7) | Người 2 làm nốt Mốc 4, 5 rồi mới tới phần AI của mình. M4.6 bỏ phần "LLM provider" ở cài đặt server |
 | 2 | **BYO theo từng người**: ai muốn dùng AI thì tự nhập API key của mình. Không có key chung của server | Bảng `user_llm_keys` thay cho `settings.llm_key`. Người chưa có key không thấy nút AI (hiện "Thêm API key để dùng") |
 | 3 | Key **lưu trên server, mã hóa theo user** (AES-GCM, khóa từ `TEAMLENS_SECRET_KEY`). Chỉ chính người đó dùng được key của mình | Không ai, kể cả leader, đọc hay dùng được key của người khác |
-| 4 | **Provider bản đầu: Anthropic + chuẩn OpenAI-compatible** | Hai adapter phủ được Anthropic, OpenAI, Gemini (endpoint tương thích), Ollama, vLLM, OpenRouter |
+| 4 | **Provider bản đầu: Anthropic + chuẩn OpenAI-compatible** | Hai adapter phủ được Anthropic, OpenAI, Gemini (endpoint tương thích), Ollama, vLLM, OpenRouter, DeepSeek (lựa chọn sẵn trên trang Cài đặt AI, #181) |
 | 5 | **Không chạy nền**: mọi tính năng AI chỉ chạy khi người dùng bấm | Không có job AI trong pg-boss. Không có "tự tóm tắt sau ingest" |
 | 6 | **Kết quả AI là riêng của người bấm**: người khác không thấy, kể cả khi cùng xem một session | Hai người tóm tắt cùng một session thì mỗi người tự trả tiền và có bản riêng. Ngoại lệ duy nhất: mục leader đã duyệt vào thư viện prompt (C2) |
 | 7 | **Kết quả AI lưu theo retention của nội dung thô** (mặc định 90 ngày). Bấm lại thì **ghi đè** bản cũ | Mỗi người chỉ có một bản cho mỗi (loại, đối tượng, ngôn ngữ). Xóa dữ liệu của một người thì xóa luôn kết quả AI về người đó |
