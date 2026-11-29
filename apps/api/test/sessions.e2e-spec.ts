@@ -607,4 +607,62 @@ describe('Sessions (e2e)', () => {
       expect(items.some((n: { id: string }) => n.id === note.id)).toBe(false);
     });
   });
+
+  describe('tiêu đề session bỏ qua lệnh slash', () => {
+    async function sessionWithPrompts(sourceId: string, prompts: string[]) {
+      const id = await insertSession(
+        ids.member1,
+        sourceId,
+        '2026-11-20T10:00:00.000Z',
+      );
+      for (const [seq, text] of prompts.entries()) {
+        await querySql(
+          `INSERT INTO turns (session_id, seq, role, kind, ts, text)
+           VALUES ($1, $2, 'user', 'prompt', $3::timestamptz, $4)`,
+          [
+            id,
+            seq,
+            new Date(
+              Date.parse('2026-11-20T10:00:00.000Z') + seq * 1000,
+            ).toISOString(),
+            text,
+          ],
+        );
+      }
+      return id;
+    }
+
+    it('lấy prompt thật đầu tiên; chỉ có lệnh slash thì lấy tên lệnh', async () => {
+      const clear =
+        '<command-name>/clear</command-name>\n<command-message>clear</command-message>\n<command-args></command-args>';
+      const withPrompt = await sessionWithPrompts('claude_code:slash-1', [
+        clear,
+        'Sửa lỗi đăng nhập',
+      ]);
+      const onlySlash = await sessionWithPrompts('claude_code:slash-2', [
+        clear,
+        '<command-message>compact</command-message>',
+      ]);
+      const messageOnly = await sessionWithPrompts('claude_code:slash-3', [
+        '<command-message>review is running…</command-message>',
+      ]);
+      const leader = await loginAs('leader@teamlens.local');
+      const title = async (id: string) =>
+        (await leader.get(`/api/v1/sessions/${id}`).expect(200)).body.title;
+      expect(await title(withPrompt)).toBe('Sửa lỗi đăng nhập');
+      expect(await title(onlySlash)).toBe('/clear');
+      expect(await title(messageOnly)).toBe('/review');
+      const list = await leader
+        .get(`/api/v1/projects/${projectId}/sessions?userId=${ids.member1}`)
+        .expect(200);
+      const titles = new Map(
+        list.body.items.map((s: { id: string; title: string }) => [
+          s.id,
+          s.title,
+        ]),
+      );
+      expect(titles.get(withPrompt)).toBe('Sửa lỗi đăng nhập');
+      expect(titles.get(onlySlash)).toBe('/clear');
+    });
+  });
 });

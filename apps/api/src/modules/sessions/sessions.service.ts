@@ -19,6 +19,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import { forbidden, notFound } from '../../common/api-error.js';
+import { SLASH_COMMAND_PATTERN } from '../../common/slash-command.js';
 import type { AuthUser } from '../../common/auth-context.js';
 import type { Database } from '../../db/client.js';
 import { DB } from '../../db/db.module.js';
@@ -71,6 +72,10 @@ export function normalizeSnippet(snippet: string): string {
   return snippet.replace(/\s+/g, ' ').trim();
 }
 
+// Lấy tên lệnh từ markup lệnh slash (tham số bind cho regex của Postgres).
+const COMMAND_NAME_PATTERN = '<command-name>\\s*([^<]+?)\\s*</command-name>';
+const COMMAND_MESSAGE_PATTERN = '<command-message>\\s*([^<\\s]+)';
+
 /** Cột dùng chung cho danh sách và chi tiết. */
 const summaryColumns = {
   id: sessions.id,
@@ -105,11 +110,18 @@ const summaryColumns = {
     WHERE t.session_id = ${sessions.id} AND t.role = 'assistant' AND t.model IS NOT NULL
     GROUP BY t.model ORDER BY count(*) DESC, t.model LIMIT 1
   )`,
-  // Prompt đầu tiên của user, tối đa 200 ký tự.
+  // Prompt đầu tiên của user không phải lệnh slash, tối đa 200 ký tự. Session chỉ có lệnh slash
+  // thì lấy tên lệnh đầu tiên (`/clear`), không trả markup `<command-name>`.
   title: sql<string | null>`(
-    SELECT left(t.text, 200) FROM ${turns} t
+    SELECT CASE WHEN t.text ~ ${SLASH_COMMAND_PATTERN}
+      THEN coalesce(
+        substring(t.text from ${COMMAND_NAME_PATTERN}),
+        '/' || substring(t.text from ${COMMAND_MESSAGE_PATTERN})
+      )
+      ELSE left(t.text, 200) END
+    FROM ${turns} t
     WHERE t.session_id = ${sessions.id} AND t.role = 'user' AND t.kind = 'prompt' AND t.text IS NOT NULL
-    ORDER BY t.seq LIMIT 1
+    ORDER BY t.text ~ ${SLASH_COMMAND_PATTERN}, t.seq LIMIT 1
   )`,
 };
 
