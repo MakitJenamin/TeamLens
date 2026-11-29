@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
+import { LlmModule } from '../llm/llm.module.js';
 
+import { ContextSuggestionsController } from './context-suggestions.controller.js';
+import { ContextSuggestionsService } from './context-suggestions.service.js';
 import { FindingsController } from './findings.controller.js';
 import { FindingsService } from './findings.service.js';
 import { RerunController } from './rerun.controller.js';
@@ -11,7 +14,13 @@ import { RuleConfigController } from './rule-config.controller.js';
 import { RuleConfigService } from './rule-config.service.js';
 
 @Module({
-  controllers: [FindingsController, RerunController, RuleConfigController],
+  imports: [LlmModule],
+  controllers: [
+    FindingsController,
+    RerunController,
+    RuleConfigController,
+    ContextSuggestionsController,
+  ],
   providers: [
     RulesWorker,
     FindingsService,
@@ -19,6 +28,7 @@ import { RuleConfigService } from './rule-config.service.js';
     RulesWriteService,
     RescoreService,
     RuleConfigService,
+    ContextSuggestionsService,
   ],
   // Tool MCP (M6.15, M6.16) dùng các dịch vụ đọc và ghi rule.
   exports: [FindingsService, RulesQueryService, RulesWriteService],

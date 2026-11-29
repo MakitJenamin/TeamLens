@@ -70,3 +70,19 @@ Thứ tự tín hiệu:
 4. Không có tín hiệu nào thì `other`.
 
 **Giới hạn đã biết:** đây là heuristic nên chỉ gần đúng (ví dụ prompt kiểu "làm như hôm qua" thành `other`, prompt dài có nhiều ý có thể về loại có từ khóa nhiều nhất). Nhãn B4 độc lập với loại việc LLM tự nêu trong tóm tắt A1. Muốn đổi từ khóa hay ngưỡng thì sửa `work-type.ts` rồi bấm "Chạy lại" để gán lại cho session cũ.
+
+## Đề xuất bổ sung CLAUDE.md/AGENTS.md từ lỗi lặp lại (C3, M6.10)
+
+`GET|POST /api/v1/projects/{projectId}/ai/context-suggestions` (contract `rules.yaml`; code: `context-suggestions.service.ts`, `context-suggestions-prompts.ts` thuần có test, `context-suggestions.controller.ts`). **Chỉ leader** (member 403, project không có 404). Key BYO của leader qua `LlmService` (kind `context_suggestions`, subjectType `project`, subjectId là `projectId`).
+
+- **Server không có nội dung repo** nên AI chỉ thấy: (1) rule bị vi phạm **lặp lại** của các session gốc trong khoảng (mặc định 30 ngày, tối đa 90): từ `3` finding và `2` session trở lên, tối đa 8 rule, mã `r1`... kèm nhóm, mức nặng nhất, số finding, số session, số người, lời khuyên của rule; (2) mỗi rule trong 4 rule đầu tối đa 2 đoạn trích **prompt người dùng** (turn mà finding trỏ tới, chỉ khi đó là prompt; mỗi đoạn tối đa 300 ký tự, mỗi session một lần cho mỗi rule), mã `e1`...; (3) thống kê file hướng dẫn từ `sessions.instruction_files` (chỉ đường dẫn và kích thước): số session gốc, số có file, số không có (`null` là CLI không thu thập, tính là "không rõ"), đường dẫn thường gặp, số session theo agent. Không gửi id session, id người hay tên người.
+- **AI chỉ trả đoạn Markdown nên thêm** (`text`, tối đa 1500 ký tự), tiêu đề, file đích (`CLAUDE.md`, `AGENTS.md` hoặc `both`), lý do và mã rule. Chỉ dẫn hệ thống cấm bịa lệnh, đường dẫn hay quy ước: chỗ chưa biết dùng chỗ giữ chỗ như `<lệnh test của project>`. Server bỏ đề xuất không còn rule hợp lệ hoặc rỗng (tối đa 5), tự điền số liệu rule, thống kê file hướng dẫn và các đoạn trích (kèm `sessionId`, `turnSeq`) rồi mới lưu `ai_results`. **Server không ghi file nào.**
+- Chưa có key thì 409 `llm_key_missing` trước khi đụng dữ liệu; chưa có rule nào lặp lại thì 409 `no_findings` (không gọi AI, không audit). Khoảng sai thì 400.
+- **Audit `context_suggestions.ai`** (target project) vì đoạn trích là prompt của thành viên gửi cho nhà cung cấp LLM (chỉ ghi khi có đoạn trích của người khác).
+- **Chủ dữ liệu là `null`** nhưng bản lưu có `sessionId` của các session làm bằng chứng, nên **M5.6 xóa các kết quả `context_suggestions` nhắc tới session của người bị xóa** (xem README `admin`; có test e2e).
+- **Áp dụng qua MCP:** prompt `improve-agents-md` (chỉ leader) dẫn agent gọi `get_my_ai_results` (subjectType `project`, kind `context_suggestions`), đọc file hướng dẫn thật trong repo, thay chỗ giữ chỗ bằng thông tin thật, đưa diff và **chỉ ghi file sau khi leader đồng ý**.
+- Web: thẻ "Đề xuất file hướng dẫn cho agent (AI)" ở trang Tổng quan (chọn khoảng 7, 30, 90 ngày, sao chép từng đề xuất, xem bằng chứng).
+
+**Giới hạn đã biết:** vì không đọc được file hướng dẫn thật nên AI không biết file đã có sẵn nội dung gì (có thể đề xuất điều đã có); agent áp dụng qua MCP là bước đối chiếu với file thật.
+
+Test: `context-suggestions-prompts.spec.ts` (đầu vào không có id, chuẩn hóa), `test/context-suggestions.e2e-spec.ts` (ngưỡng lặp lại, chỉ session gốc trong khoảng, đoạn trích chỉ từ prompt người dùng, thống kê file, audit, ghi đè, lỗi, xóa người).

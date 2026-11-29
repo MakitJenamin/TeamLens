@@ -4,8 +4,8 @@ import { listPrompts, PromptError, renderPrompt } from './mcp-prompts.js';
 const PROJECT = '0b9d8f9e-7c1a-4f4e-9b0e-2f6a1c3d4e5f';
 
 describe('listPrompts', () => {
-  it('leader thấy cả ba prompt, member không thấy weekly-review', () => {
-    expect(listPrompts('leader').map((p) => p.name)).toEqual(['coach-me', 'find-skills', 'weekly-review']);
+  it('leader thấy cả bốn prompt, member không thấy prompt của leader', () => {
+    expect(listPrompts('leader').map((p) => p.name)).toEqual(['coach-me', 'find-skills', 'improve-agents-md', 'weekly-review']);
     expect(listPrompts('member').map((p) => p.name)).toEqual(['coach-me', 'find-skills']);
   });
 });
@@ -15,6 +15,17 @@ describe('renderPrompt', () => {
     const rendered = renderPrompt('member', 'coach-me', undefined);
     expect(rendered?.text).toContain('whoami');
     expect(rendered?.text).not.toContain('{{');
+  });
+
+  it('improve-agents-md chỉ leader, thay projectId, nhắc get_my_ai_results và chờ đồng ý trước khi ghi file', () => {
+    const rendered = renderPrompt('leader', 'improve-agents-md', { projectId: PROJECT });
+    expect(rendered?.text).toContain(PROJECT);
+    expect(rendered?.text).toContain('get_my_ai_results');
+    expect(rendered?.text).toContain('context_suggestions');
+    expect(rendered?.text).toContain('CHỈ ghi file sau khi tôi đồng ý');
+    expect(rendered?.text).not.toContain('{{');
+    expect(renderPrompt('member', 'improve-agents-md', { projectId: PROJECT })).toBeUndefined();
+    expect(() => renderPrompt('leader', 'improve-agents-md', {})).toThrow(PromptError);
   });
 
   it('weekly-review thay projectId vào lời nhắc', () => {
