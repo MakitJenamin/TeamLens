@@ -146,7 +146,8 @@ describe("SessionList", () => {
     // Xóa ô tìm thì quay về danh sách thường, không gửi q.
     await userEvent.clear(screen.getByLabelText("Tìm trong nội dung"));
     expect(await screen.findByText("Chưa có session nào")).toBeInTheDocument();
-    expect(String(fetchMock.mock.calls.at(-1)?.[0])).not.toContain("q=");
+    // Danh sách cũ trong cache hiện ngay; request không có q tới sau một nhịp.
+    await waitFor(() => expect(String(fetchMock.mock.calls.at(-1)?.[0])).not.toContain("q="));
   });
 
   it("hiện lỗi khi API trả lỗi", async () => {
