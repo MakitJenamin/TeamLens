@@ -108,7 +108,7 @@ pub async fn run_with(
         sessions.retain(|p| !p.envelope.turns.is_empty());
     }
     if dropped_paused > 0 {
-        let _ = writeln!(note, "Bỏ {dropped_paused} turn trong lúc tạm dừng.");
+        let _ = writeln!(note, "Bỏ {dropped_paused} lượt trong lúc tạm dừng.");
     }
 
     if sessions.is_empty() {
