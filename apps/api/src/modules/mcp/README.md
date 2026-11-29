@@ -25,7 +25,7 @@ Một endpoint duy nhất `/api/v1/mcp` (Streamable HTTP, JSON-RPC 2.0) cho Clau
 
 ## Tool đọc (M6.15)
 
-Mỗi tool chỉ **gọi service đã có** của module khác (nên quyền và audit giống hệt dashboard); các module đó export service cho MCP: `SessionsService` (`sessions`), `OverviewService`, `ProfileService`, `LeaderboardService` (`stats`; `StatsModule` chưa export nên `mcp.module.ts` khai báo thẳng làm provider, dịch vụ chỉ cần DB), `FindingsService`, `RulesQueryService` (`rules`), `ProjectsService`, `LlmService`.
+Mỗi tool chỉ **gọi service đã có** của module khác (nên quyền và audit giống hệt dashboard); các module đó export service cho MCP: `SessionsService` (`sessions`), `OverviewService`, `ProfileService`, `LeaderboardService` (`stats`), `FindingsService`, `RulesQueryService` (`rules`), `ProjectsService`, `LlmService`.
 
 - **Quyền:** member chỉ thấy dữ liệu của mình (session, hồ sơ, danh sách thành viên chỉ có chính mình); leader thấy tất cả. `get_overview` chỉ leader. Tool đọc dữ liệu của người khác ghi audit qua service tương ứng (`session.view` ở `get_session`, `get_findings`; `profile.view` ở `get_member_profile`). `search_sessions` cũng cần vào được project (`canAccessProject`, bước thay cho `@ProjectAccess()` của controller).
 - **Bảo vệ ngữ cảnh của agent:** `limit` tối đa 50 (mặc định 20). `get_session` phân trang turn theo `fromSeq`/`page.nextFromSeq`, cắt mỗi đoạn văn dài ở 2000 ký tự (cờ `textTruncated`/`truncated`), diff chỉ có đường dẫn và số dòng, không có `tool.input`.
