@@ -24,7 +24,6 @@ Mỗi người **sở hữu trọn một nhóm tính năng từ CLI tới DB t�
 **Việc nên làm tiếp theo:** Phase 1 và Mốc 6 đã xong. Còn mở, không chặn:
 1. Tiêu chí "tắt mạng 24 giờ" của SPEC 12.3 mới chạy mô phỏng (8 phút + kill daemon); chạy đủ 24 giờ thật khi có dịp.
 2. Chưa có ai thử nút AI với key Anthropic (adapter Anthropic chỉ có unit test).
-3. Seed không tạo `user_weekly_stats`; muốn thử B1, B2 trên seed phải chạy `rules:run` trước.
 
 Lưu ý từ M5.5 (vẫn đúng):
 - Số ngày retention đọc bằng `readRetentionDays` (`retention/retention-settings.ts`): không có dòng là 90, jsonb `null` là vô hạn. Đừng tự đọc `settings`.
