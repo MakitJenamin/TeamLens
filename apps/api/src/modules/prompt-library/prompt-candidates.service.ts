@@ -13,6 +13,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import { ApiError } from '../../common/api-error.js';
+import { notSlashCommand } from '../../common/slash-command.js';
 import type { AuthUser } from '../../common/auth-context.js';
 import type { Database } from '../../db/client.js';
 import { DB } from '../../db/db.module.js';
@@ -219,6 +220,7 @@ export class PromptCandidatesService {
           eq(turns.role, 'user'),
           eq(turns.kind, 'prompt'),
           isNotNull(turns.text),
+          notSlashCommand(turns.text),
         ),
       )
       .orderBy(turns.sessionId, turns.seq);

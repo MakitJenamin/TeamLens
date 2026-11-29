@@ -2,14 +2,16 @@ import {
   verificationCommand,
   verificationPattern,
 } from './verification-pattern.js';
+import { isSlashCommand } from '../../common/slash-command.js';
 import type { RuleSession, RuleTurn } from './session-engine.js';
 
 export const hasCriteria = (text: string) =>
   /(?:^|\n)\s*(?:[-*]|\d+[.)])\s|\b(?:acceptance|must|expected|should return)\b|tiêu chí|yêu cầu|phải|kết quả mong muốn/iu.test(
     text,
   );
+/** Prompt người dùng tự viết; bỏ lệnh slash (`/clear`...) vì đó là thao tác, không phải prompt. */
 export const humanPrompts = (turns: readonly RuleTurn[]) =>
-  turns.filter((t) => t.role === 'user' && t.kind === 'prompt');
+  turns.filter((t) => t.role === 'user' && t.kind === 'prompt' && !isSlashCommand(t.text));
 export const loc = (t: RuleTurn) =>
   (t.diff?.added ?? 0) + (t.diff?.removed ?? 0);
 

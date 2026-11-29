@@ -13,6 +13,7 @@
  * Giới hạn đã biết: dấu vân tay chỉ bắt được các prompt chia sẻ cùng những từ khóa đứng đầu bảng chữ cái, nên cụm có thể
  * thiếu (hai cách nói cùng một việc nhưng khác từ) hoặc đôi khi lẫn. Đây là gợi ý, bước lọc bằng AI (S1) làm sau.
  */
+import { isSlashCommand } from '../../common/slash-command.js';
 
 export const MIN_PROMPT_CHARS = 15;
 export const MAX_PROMPT_CHARS = 2000;
@@ -119,7 +120,7 @@ export function keywordsOf(text: string): string[] | null {
   const normalized = text.normalize('NFC').trim();
   const length = Array.from(normalized).length;
   if (length < MIN_PROMPT_CHARS || length > MAX_PROMPT_CHARS) return null;
-  if (JUNK.test(normalized)) return null;
+  if (JUNK.test(normalized) || isSlashCommand(normalized)) return null;
   // Tách theo chữ và số rồi bỏ cả từ có chữ số (phiên bản, mã, số dòng), kẻo `node18` còn lại `node`.
   const words = stripNoise(normalized).toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
   const keywords = new Set<string>();

@@ -18,7 +18,7 @@ Trong khoảng `from`/`to` (mặc định 30 ngày, tối đa 90, dung sai 1 ph�
 - điểm trung bình các nhóm kỹ năng (`session_scores`) từ **70** trở lên;
 - **không có finding mức `high`** (join `findings` với `rules.severity`);
 - chưa nằm trong thư viện;
-- prompt đầu tiên dài 30 đến 1500 ký tự và không phải prompt rác (`keywordsOf` của Skill Finder phải ra từ khóa).
+- prompt đầu tiên (bỏ lệnh slash như `/clear`, xem `common/slash-command.ts`) dài 30 đến 1500 ký tự và không phải prompt rác (`keywordsOf` của Skill Finder phải ra từ khóa).
 
 Xếp theo điểm rồi theo độ mới, lấy tối đa 10 (từ 40 session đầu của truy vấn). Ứng viên luôn là **prompt đầu tiên** của session.
 

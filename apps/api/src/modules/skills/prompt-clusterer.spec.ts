@@ -54,6 +54,17 @@ describe('keywordsOf', () => {
     expect(keywordsOf('làm đi')).toBeNull();
     expect(keywordsOf(`${'viết test cho hàm này '.repeat(120)}`)).toBeNull(); // trên 2000 ký tự
     expect(keywordsOf('Cảm ơn bạn rất nhiều nhé!')).toBeNull();
+    // Lệnh slash của Claude Code là thao tác, không phải prompt (kể cả khi có tham số).
+    expect(
+      keywordsOf(
+        '<command-name>/clear</command-name>\n  <command-message>clear</command-message>\n  <command-args></command-args>',
+      ),
+    ).toBeNull();
+    expect(
+      keywordsOf(
+        '<command-message>review</command-message>\n<command-name>/review</command-name>\n<command-args>kiểm tra module xác thực người dùng</command-args>',
+      ),
+    ).toBeNull();
   });
 
   it('không trùng từ khóa', () => {

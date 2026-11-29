@@ -11,6 +11,7 @@ import {
   notFound,
 } from '../../common/api-error.js';
 import type { AuthUser } from '../../common/auth-context.js';
+import { notSlashCommand } from '../../common/slash-command.js';
 import type { Database } from '../../db/client.js';
 import { DB } from '../../db/db.module.js';
 import {
@@ -167,6 +168,7 @@ export class PromptLibraryService {
             eq(turns.role, 'user'),
             eq(turns.kind, 'prompt'),
             isNotNull(turns.text),
+            notSlashCommand(turns.text),
           ),
         );
       turnSeq = first?.seq ?? undefined;

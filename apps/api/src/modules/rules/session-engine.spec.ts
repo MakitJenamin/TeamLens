@@ -44,3 +44,30 @@ it('bỏ qua session con và không có finding khi session rỗng', () => {
     evaluateSession({ parentSourceId: null, turns: [] }, sessionRules),
   ).toEqual([]);
 });
+
+it('lệnh slash (`/clear`...) không tính là prompt người dùng', () => {
+  const clear = (seq: number) => ({
+    seq,
+    role: 'user' as const,
+    kind: 'prompt' as const,
+    text: '<command-name>/clear</command-name>\n  <command-message>clear</command-message>\n  <command-args></command-args>',
+  });
+  const prompt = (seq: number) => ({
+    seq,
+    role: 'user' as const,
+    kind: 'prompt' as const,
+    text: 'Sửa lỗi đăng nhập trong apps/api/src/modules/auth/auth.service.ts, thêm test e2e cho trường hợp mật khẩu sai và chạy pnpm test',
+  });
+  const pick = (...keys: string[]) => sessionRules.filter((r) => keys.includes(r.key));
+  // Prompt đầu thật là prompt thứ hai, đủ dài và có đường dẫn file.
+  expect(
+    evaluateSession({ parentSourceId: null, turns: [clear(0), prompt(1)] }, pick('vague-first-prompt')),
+  ).toEqual([]);
+  // Gõ `/clear` nhiều lần không phải "lặp lại prompt".
+  expect(
+    evaluateSession(
+      { parentSourceId: null, turns: [clear(0), prompt(1), clear(2), prompt(3), clear(4)] },
+      pick('repeated-prompts'),
+    ),
+  ).toEqual([]);
+});
