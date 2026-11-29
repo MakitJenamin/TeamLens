@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { forbidden, notFound } from '../../../common/api-error.js';
 import { AccessService, isUuid } from '../../access/access.service.js';
 import { ProjectsService } from '../../projects/projects.service.js';
+import { leaderboardQuerySchema } from '../../stats/leaderboard.controller.js';
+import { LeaderboardService } from '../../stats/leaderboard.service.js';
 import { OverviewService } from '../../stats/overview.service.js';
 import { ProfileService } from '../../stats/profile.service.js';
 import { McpToolRegistry } from '../mcp-tool-registry.js';
@@ -85,6 +87,37 @@ export class GetOverviewTool extends BaseMcpTool {
     if (!isUuid(projectId)) throw notFound('Không tìm thấy project');
     const overview = await this.overview.get(projectId, { from, to });
     return overview as unknown as Record<string, unknown>;
+  }
+}
+
+// Cùng query với `GET /api/v1/projects/:id/leaderboard` (lấy thẳng schema của controller), thêm `projectId`.
+const leaderboardArgs = z.strictObject({
+  projectId: uuidArg('projectId'),
+  ...leaderboardQuerySchema.shape,
+});
+
+/**
+ * `get_leaderboard`: bảng xếp hạng của project theo tuần hoặc tháng. Kiểm vào được project như
+ * `@ProjectAccess()` của controller; phần còn lại (member chỉ xem khi bảng bật và công khai, ẩn danh tính
+ * người khác, bảng tắt thì `entries` rỗng cho leader) do `LeaderboardService` lo, giống hệt REST.
+ * REST không ghi audit (member không thấy danh tính người khác) nên tool cũng không ghi.
+ */
+@Injectable()
+export class GetLeaderboardTool extends BaseMcpTool {
+  constructor(
+    registry: McpToolRegistry,
+    private readonly leaderboard: LeaderboardService,
+    private readonly access: AccessService,
+  ) {
+    super('get_leaderboard', registry);
+  }
+
+  async run(caller: McpCaller, args: unknown): Promise<Record<string, unknown>> {
+    const { projectId, ...query } = parseArgs(leaderboardArgs, args);
+    if (!(await this.access.canAccessProject(caller.user, projectId))) {
+      throw forbidden();
+    }
+    return this.leaderboard.get(caller.user, projectId, query);
   }
 }
 
