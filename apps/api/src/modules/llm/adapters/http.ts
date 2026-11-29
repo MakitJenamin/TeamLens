@@ -75,7 +75,10 @@ export function classifyProviderError(info: ProviderErrorInfo): ApiError {
   if (
     status === 404 ||
     codes.includes('model_not_found') ||
-    /model[^.]*not (found|exist)|does not exist/.test(text)
+    // DeepSeek: 400 "The supported API model names are a, b, but you passed x."
+    /model[^.]*not (found|exist)|does not exist|supported (api )?model names/.test(
+      text,
+    )
   ) {
     return llmError(
       'llm_model_not_found',

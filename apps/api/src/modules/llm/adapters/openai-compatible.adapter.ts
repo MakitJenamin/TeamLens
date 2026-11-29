@@ -15,10 +15,25 @@ import { llmError } from '../llm-errors.js';
 
 interface ChatCompletionResponse {
   choices?: {
-    message?: { content?: string | null; refusal?: string | null };
+    message?: {
+      content?: string | null;
+      refusal?: string | null;
+      reasoning_content?: string | null;
+    };
+    finish_reason?: string | null;
   }[];
-  usage?: { prompt_tokens?: number; completion_tokens?: number };
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    completion_tokens_details?: { reasoning_tokens?: number };
+  };
 }
+
+/**
+ * Model suy luận (DeepSeek V4, OpenAI o-series...) tính token suy luận vào `max_tokens`, nên có thể hết trần
+ * trước khi viết xong JSON. Khi đó thử lại một lần với trần cộng thêm phần này.
+ */
+export const REASONING_HEADROOM_TOKENS = 8192;
 
 /**
  * Structured Outputs `strict: true` của OpenAI chỉ nhận schema mà mọi object có
@@ -62,15 +77,19 @@ export class OpenAiCompatibleAdapter implements LlmAdapter {
 
     let mode: ResponseFormatMode = 'json_schema';
     let tokenParam: 'max_tokens' | 'max_completion_tokens' = 'max_tokens';
-    // Tối đa 3 lần: bản đầu, fallback json_object, fallback max_completion_tokens.
-    for (let attempt = 0; attempt < 3; attempt++) {
+    let maxTokens = req.maxOutputTokens;
+    // Token của lần bị cắt vì hết trần vẫn bị tính tiền, cộng dồn vào kết quả.
+    let spentInput = 0;
+    let spentOutput = 0;
+    // Tối đa 4 lần: bản đầu, fallback json_object, fallback max_completion_tokens, nới trần cho model suy luận.
+    for (let attempt = 0; attempt < 4; attempt++) {
       const body = {
         model: req.model,
         messages: [
           { role: 'system', content: req.system },
           { role: 'user', content: req.user },
         ],
-        [tokenParam]: req.maxOutputTokens,
+        [tokenParam]: maxTokens,
         response_format:
           mode === 'json_schema'
             ? {
@@ -113,11 +132,29 @@ export class OpenAiCompatibleAdapter implements LlmAdapter {
       }
 
       const data = await readJson<ChatCompletionResponse>(res);
-      const content = data.choices?.[0]?.message?.content ?? '';
+      const choice = data.choices?.[0];
+      const inputTokens = data.usage?.prompt_tokens;
+      const outputTokens = data.usage?.completion_tokens;
+      const reasoned =
+        (data.usage?.completion_tokens_details?.reasoning_tokens ?? 0) > 0 ||
+        Boolean(choice?.message?.reasoning_content);
+      if (
+        choice?.finish_reason === 'length' &&
+        reasoned &&
+        maxTokens === req.maxOutputTokens
+      ) {
+        spentInput += inputTokens ?? 0;
+        spentOutput += outputTokens ?? 0;
+        maxTokens = req.maxOutputTokens + REASONING_HEADROOM_TOKENS;
+        continue;
+      }
+      const content = choice?.message?.content ?? '';
       return {
         text: wrapped ? unwrapValue(content) : content,
-        inputTokens: data.usage?.prompt_tokens ?? null,
-        outputTokens: data.usage?.completion_tokens ?? null,
+        inputTokens:
+          inputTokens === undefined ? null : inputTokens + spentInput,
+        outputTokens:
+          outputTokens === undefined ? null : outputTokens + spentOutput,
       };
     }
     throw llmError(
