@@ -16,6 +16,7 @@ import {
   webLoginTickets,
 } from '../../db/schema/index.js';
 import { isUuid } from '../access/access.service.js';
+import { effectiveDeviceStatus } from '../agent/heartbeat.js';
 import { AuditService } from '../access/audit.service.js';
 import { toAuthUser } from '../auth/auth.service.js';
 
@@ -48,8 +49,9 @@ export class DeviceService {
     this.publicUrl = config.get('TEAMLENS_PUBLIC_URL', { infer: true });
   }
 
+  /** Thiết bị của chính mình (trang Của tôi). `status` là trạng thái hiệu lực như trang Thành viên. */
   async listOwn(userId: string): Promise<DeviceDto[]> {
-    return this.db
+    const rows = await this.db
       .select({
         id: devices.id,
         name: devices.name,
@@ -63,6 +65,11 @@ export class DeviceService {
       .from(devices)
       .where(eq(devices.userId, userId))
       .orderBy(desc(devices.createdAt));
+    const now = new Date();
+    return rows.map((row) => ({
+      ...row,
+      status: effectiveDeviceStatus(row.status, row.lastSeenAt, now),
+    }));
   }
 
   /** Thu hồi thiết bị: token không còn dùng được. Chủ thiết bị hoặc leader. */
