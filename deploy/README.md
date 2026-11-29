@@ -6,13 +6,13 @@ Bốn container chạy bằng Docker Compose (SPEC 11.3): `api` (NestJS, kèm wo
 | --- | --- |
 | `docker-compose.yml` | Bản production |
 | `Caddyfile` | `/api/*`, `/agent/*`, `/health` → API; còn lại → web |
-| `.env.example` | Mẫu cấu hình, sao chép thành `.env` |
+| `.env.example` | Mẫu cấu hình. `./setup.sh` ở gốc repo tự tạo `.env` |
 | `docker-compose.dev.yml` | Chỉ Postgres cho phát triển (`pnpm db:up`), không dùng khi cài thật |
 | `install.ps1`, `install.cmd` | Script cài `tl` trên máy thành viên (đính kèm vào GitHub Release) |
 
 ## Yêu cầu
 
-- Máy Linux có Docker Engine 24+ và plugin Compose v2 (`docker compose version`). Cấu hình tối thiểu cho team 20 người: 2 vCPU, 4 GB RAM, 40 GB SSD.
+- Máy Linux (Ubuntu 22.04/24.04). Chưa có Docker thì `setup.sh` tự cài. Cấu hình tối thiểu cho team 20 người: 2 vCPU, 4 GB RAM, 40 GB SSD.
 - Một tên miền (vd. `teamlens.congty.com`) có bản ghi DNS A/AAAA trỏ về máy.
 - Cổng 80 và 443 mở ra Internet (Let's Encrypt cần cổng 80 để cấp chứng chỉ).
 - Máy chủ ra được GitHub (thành viên tải `tl` từ GitHub Releases, không qua server).
@@ -20,14 +20,10 @@ Bốn container chạy bằng Docker Compose (SPEC 11.3): `api` (NestJS, kèm wo
 ## Cài đặt (khoảng 10 phút)
 
 ```bash
-git clone https://github.com/MakitJenamin/TeamLens.git teamlens && cd teamlens
-cp deploy/.env.example deploy/.env
-# Sửa deploy/.env: TEAMLENS_DOMAIN, POSTGRES_PASSWORD, TEAMLENS_SECRET_KEY
-#   POSTGRES_PASSWORD:   openssl rand -hex 24
-#   TEAMLENS_SECRET_KEY: openssl rand -base64 32
-docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
-docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps   # cả 4 container "healthy"/"running"
+git clone https://github.com/MakitJenamin/TeamLens.git && cd TeamLens && ./setup.sh
 ```
+
+Script hỏi tên miền, mật khẩu Postgres và `TEAMLENS_SECRET_KEY` (Enter để tự sinh), ghi `deploy/.env`, cài Docker nếu chưa có, báo nếu DNS chưa trỏ về máy, rồi build và chạy cho tới khi cả 4 container healthy. Chạy lại `./setup.sh` thì giữ mật khẩu và khóa cũ. Script không đụng tường lửa: tự mở cổng 80, 443 (vd. `ufw allow 80` và `ufw allow 443`, nhớ `ufw allow OpenSSH` trước khi `ufw enable`).
 
 Lần đầu build image mất vài phút. Khi `api` khởi động, nó tự chạy migration DB rồi mới nhận request.
 
@@ -35,12 +31,12 @@ Mở `https://<TEAMLENS_DOMAIN>`, trình duyệt chuyển tới wizard `/setup`:
 
 ## Vận hành
 
-Các lệnh dưới đây chạy ở gốc repo; đặt `alias tlc='docker compose -f deploy/docker-compose.yml --env-file deploy/.env'` cho gọn.
+Các lệnh dưới đây chạy trong thư mục `deploy/`, nơi `docker compose` tự đọc `docker-compose.yml` và `.env`; đặt `alias tlc='docker compose'` cho gọn.
 
 | Việc | Lệnh |
 | --- | --- |
 | Xem log | `tlc logs -f api` (hoặc `web`, `caddy`) |
-| Cập nhật lên bản mới | `git pull && tlc up -d --build` (migration tự chạy khi `api` khởi động) |
+| Cập nhật lên bản mới | `git pull && ../setup.sh` (migration tự chạy khi `api` khởi động) |
 | Dừng / chạy lại | `tlc stop` / `tlc start` |
 | Sao lưu DB | `tlc exec -T postgres pg_dump -U teamlens -Fc teamlens > teamlens-$(date +%F).dump` |
 | Khôi phục DB | `tlc exec -T postgres pg_restore -U teamlens -d teamlens --clean --if-exists < teamlens-YYYY-MM-DD.dump` |
@@ -56,7 +52,7 @@ Các lệnh dưới đây chạy ở gốc repo; đặt `alias tlc='docker compo
 
 ## Thử trên máy (không cần tên miền)
 
-Đặt trong `deploy/.env`: `TEAMLENS_DOMAIN=localhost`, `TEAMLENS_PUBLIC_URL=https://localhost:8443`, `HTTP_PORT=8080`, `HTTPS_PORT=8443`, rồi `up -d --build` như trên và mở `https://localhost:8443` (Caddy dùng chứng chỉ nội bộ, trình duyệt sẽ cảnh báo). CLI `tl` không tin chứng chỉ nội bộ này. Muốn thử cả luồng `tl join` trên máy thì chạy qua HTTP: `TEAMLENS_DOMAIN=:80`, `TEAMLENS_PUBLIC_URL=http://localhost:8088`, `HTTP_PORT=8088` (nghiệm thu SPEC 12.3 chạy cách này). Chỉ dùng HTTP để thử, không dùng khi chạy thật.
+Đặt trong `deploy/.env`: `TEAMLENS_DOMAIN=localhost`, `TEAMLENS_PUBLIC_URL=https://localhost:8443`, `HTTP_PORT=8080`, `HTTPS_PORT=8443`, rồi `cd deploy && docker compose up -d --build` và mở `https://localhost:8443` (Caddy dùng chứng chỉ nội bộ, trình duyệt sẽ cảnh báo). CLI `tl` không tin chứng chỉ nội bộ này. Muốn thử cả luồng `tl join` trên máy thì chạy qua HTTP: `TEAMLENS_DOMAIN=:80`, `TEAMLENS_PUBLIC_URL=http://localhost:8088`, `HTTP_PORT=8088` (nghiệm thu SPEC 12.3 chạy cách này). Chỉ dùng HTTP để thử, không dùng khi chạy thật.
 
 ## Gặp lỗi
 
