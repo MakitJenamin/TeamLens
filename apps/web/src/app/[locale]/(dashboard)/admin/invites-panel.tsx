@@ -49,8 +49,10 @@ export function InvitesPanel({ projectId }: { projectId: string }) {
   });
   const revoke = useMutation({
     mutationFn: (inviteId: string) => api.delete<void>(`${path}/${inviteId}`),
-    onSuccess: () => {
+    onSuccess: (_, inviteId) => {
       toast.success(t("revoked"));
+      // Link vừa thu hồi không còn dùng được: bỏ khỏi khung "Link mời mới".
+      setCreated((current) => (current?.invite.id === inviteId ? null : current));
       void refresh();
     },
   });
@@ -65,6 +67,10 @@ export function InvitesPanel({ projectId }: { projectId: string }) {
       maxUses: maxUses ? Number(maxUses) : null,
     });
   }
+
+  // Khung "Link mời mới" chỉ hiện khi link còn hiệu lực (hết hạn, hết lượt hay bị thu hồi ở nơi khác thì ẩn).
+  const createdStatus = created && invites.data?.find((i) => i.id === created.invite.id)?.status;
+  const shownCreated = created && (createdStatus ?? "active") === "active" ? created : null;
 
   const date = (value: string) =>
     format.dateTime(new Date(value), { dateStyle: "short", timeStyle: "short" });
@@ -94,13 +100,13 @@ export function InvitesPanel({ projectId }: { projectId: string }) {
         )}
       </form>
 
-      {created && (
+      {shownCreated && (
         <div className="space-y-3 rounded-lg border border-primary/40 p-3">
           <h3 className="font-semibold">{t("createdTitle")}</h3>
           <Alert>
             <AlertDescription>{t("onlyOnce")}</AlertDescription>
           </Alert>
-          <CopyField label={t("url")} value={created.url} />
+          <CopyField label={t("url")} value={shownCreated.url} />
           <Button variant="outline" size="sm" onClick={() => setCreated(null)}>
             {t("dismiss")}
           </Button>
