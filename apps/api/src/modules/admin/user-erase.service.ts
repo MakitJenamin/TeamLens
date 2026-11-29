@@ -95,6 +95,15 @@ export class UserEraseService {
         WHERE r.kind IN ('weekly_team', 'prompt_candidates')
           AND r.result::text LIKE ${`%${userId}%`}`);
 
+      // `context_suggestions` (C3) trích prompt thật kèm `sessionId` làm bằng chứng: xóa kết quả nhắc tới session của người này.
+      await tx.execute(sql`
+        DELETE FROM ai_results r
+        WHERE r.kind = 'context_suggestions'
+          AND EXISTS (
+            SELECT 1 FROM sessions s
+            WHERE s.user_id = ${userId}
+              AND r.result::text LIKE '%' || s.id::text || '%')`);
+
       await tx.execute(sql`DELETE FROM users WHERE id = ${userId}`);
 
       // Chỉ ghi số đếm: người này đã yêu cầu xóa dữ liệu, không ghi tên hay email.
