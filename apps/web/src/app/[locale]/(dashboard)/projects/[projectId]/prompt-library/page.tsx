@@ -30,10 +30,7 @@ export default async function ProjectPromptLibraryPage({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-        <p className="text-muted-foreground max-w-3xl text-sm">{t("description")}</p>
-      </div>
+      <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
       <PromptLibrary projectId={projectId} isLeader={leader} />
     </div>
   );

@@ -91,8 +91,9 @@ describe("ClusterAi (nút AI của Skill Finder)", () => {
   it("chưa có key: chỉ có link tới Cài đặt AI, không có nút", async () => {
     mockApi({ hasKey: false });
     await openCluster();
-    const link = await screen.findByRole("link", { name: /Thêm API key AI để đánh giá cụm/ });
-    expect(link).toHaveAttribute("href", "/settings/ai");
+    // Cả thẻ cụm và thẻ catalog đều có link thêm key.
+    const links = await screen.findAllByRole("link", { name: "Thêm API key AI" });
+    for (const link of links) expect(link).toHaveAttribute("href", "/settings/ai");
     expect(screen.queryByRole("button", { name: "Đánh giá cụm này" })).not.toBeInTheDocument();
   });
 
@@ -168,7 +169,7 @@ describe("ClusterAi (nút AI của Skill Finder)", () => {
     });
     await openCluster();
     await userEvent.click(await screen.findByRole("button", { name: "Đánh giá cụm này" }));
-    expect(await screen.findByText("Nhà cung cấp AI từ chối API key.")).toBeInTheDocument();
+    expect(await screen.findByText("API key sai. Kiểm tra lại trong Cài đặt AI.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Mở Cài đặt AI" })).toHaveAttribute("href", "/settings/ai");
 
     await userEvent.click(screen.getByRole("button", { name: "Soạn SKILL.md" }));

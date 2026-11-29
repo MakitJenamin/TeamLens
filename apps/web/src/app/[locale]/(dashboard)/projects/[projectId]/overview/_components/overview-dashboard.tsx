@@ -153,7 +153,6 @@ export function OverviewDashboard({ projectId }: { projectId: string }) {
             <Card data-testid="work-types">
               <CardHeader>
                 <CardTitle>{t("distribution.workTypeTitle")}</CardTitle>
-                <CardDescription>{t("distribution.workTypeHint")}</CardDescription>
               </CardHeader>
               <CardContent>
                 {data.workTypes.length === 0 ? (

@@ -100,16 +100,13 @@ export function SkillFinder({ projectId, members }: { projectId: string; members
         </Alert>
       ) : (
         <>
-          <div className="text-muted-foreground flex flex-col gap-1 text-sm">
-            <p>
-              {t("summary", {
-                analyzed: query.data.stats.promptsAnalyzed,
-                clustered: query.data.stats.promptsClustered,
-                clusters: query.data.stats.clusterCount,
-              })}
-            </p>
-            <p className="text-xs">{t("heuristicNote")}</p>
-          </div>
+          <p className="text-muted-foreground text-sm">
+            {t("summary", {
+              analyzed: query.data.stats.promptsAnalyzed,
+              clustered: query.data.stats.promptsClustered,
+              clusters: query.data.stats.clusterCount,
+            })}
+          </p>
           {query.data.stats.truncated && (
             <Alert>
               <AlertCircleIcon />
@@ -122,7 +119,6 @@ export function SkillFinder({ projectId, members }: { projectId: string; members
               <CardContent className="text-muted-foreground flex flex-col items-center gap-2 py-12 text-center text-sm">
                 <InboxIcon className="size-6" />
                 <span className="text-foreground font-medium">{t("emptyTitle")}</span>
-                <span>{t("emptyHint")}</span>
               </CardContent>
             </Card>
           ) : (

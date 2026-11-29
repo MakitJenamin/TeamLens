@@ -119,7 +119,7 @@ describe("ProfileDashboard", () => {
     expect(screen.getByText("4 lần")).toBeInTheDocument();
     expect(screen.getByText("Bổ sung mục tiêu và ngữ cảnh.")).toBeInTheDocument();
     expect(screen.getByText("fix")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Xem session (turn 3)" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Xem session (lượt 3)" })).toHaveAttribute(
       "href",
       "/projects/p-1/sessions/s-1",
     );
@@ -176,7 +176,7 @@ describe("ProfileDashboard", () => {
     mockApi({ ...profile, patterns: [] });
     renderWithProviders(<ProfileDashboard projectId="p-1" userId="u-1" />);
 
-    expect(await screen.findByText("Chưa có anti-pattern.")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa thấy thói quen cần sửa.")).toBeInTheDocument();
   });
 
   it("lỗi API thì hiện thông báo lỗi", async () => {

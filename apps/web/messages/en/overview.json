@@ -48,7 +48,6 @@
     "noPrice": "No price",
     "empty": "No data yet",
     "workTypeTitle": "By type of work",
-    "workTypeHint": "Classified automatically from keywords in the prompts and the files changed, so only approximate.",
     "workTypeUnclassified": "Unclassified"
   },
   "usage": {
@@ -60,8 +59,8 @@
     "noValue": "—"
   },
   "findings": {
-    "title": "Common anti-patterns",
-    "empty": "No anti-patterns yet.",
+    "title": "Habits to fix",
+    "empty": "None found.",
     "count": "{count} times",
     "members": "{count} members",
     "severity": {

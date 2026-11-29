@@ -100,7 +100,7 @@ describe("SessionDetailView", () => {
     expect(screen.getByText("Bị ngắt")).toBeInTheDocument();
     // Findings 404 → không có khu vực finding.
     await new Promise((r) => setTimeout(r, 0));
-    expect(screen.queryByText("Finding")).not.toBeInTheDocument();
+    expect(screen.queryByText("Vấn đề")).not.toBeInTheDocument();
   });
 
   it("tool call thu gọn mặc định, bấm để xem input và output bị cắt", async () => {
@@ -161,10 +161,10 @@ describe("SessionDetailView", () => {
     );
     renderWithProviders(<SessionDetailView session={session} />);
 
-    expect(await screen.findByText("Finding")).toBeInTheDocument();
+    expect(await screen.findByText("Vấn đề")).toBeInTheDocument();
     expect(screen.getByText("yolo-mode")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Turn 2" })).toHaveAttribute("href", "#turn-2");
-    expect(screen.getByText("Có finding")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Lượt 2" })).toHaveAttribute("href", "#turn-2");
+    expect(screen.getByText("Có vấn đề")).toBeInTheDocument();
     expect(screen.getAllByText("Chạy ở chế độ bypass")).toHaveLength(2);
   });
 });

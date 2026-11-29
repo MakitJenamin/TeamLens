@@ -53,12 +53,11 @@ function list(clusters: SkillCluster[], stats: Partial<SkillClusterList["stats"]
 }
 
 describe("SkillFinder", () => {
-  it("hiện tóm tắt, ghi chú gần đúng và bảng cụm với số lần, người gõ", async () => {
+  it("hiện tóm tắt và bảng cụm với số lần, người gõ", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(list([cluster()])));
     renderWithProviders(<SkillFinder projectId="p-1" members={[{ id: U1, name: "Thành viên 1" }]} />);
 
-    expect(await screen.findByText(/Đã xét 412 prompt: 31 prompt nằm trong 1 cụm/)).toBeInTheDocument();
-    expect(screen.getByText(/chỉ là gần đúng/)).toBeInTheDocument();
+    expect(await screen.findByText("31/412 prompt lặp lại, gom thành 1 cụm.")).toBeInTheDocument();
     expect(screen.getByText("Chạy pnpm test rồi sửa lỗi lint trong file này")).toBeInTheDocument();
     expect(screen.getByText("9")).toBeInTheDocument();
     expect(screen.getByText("Thành viên 1, Thành viên 2")).toBeInTheDocument();
@@ -109,8 +108,8 @@ describe("SkillFinder", () => {
 
     const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "")!;
     expect(within(panel).getByText("Các lần xuất hiện gần nhất")).toBeInTheDocument();
-    expect(within(panel).getByRole("link", { name: "Turn #4" })).toHaveAttribute("href", "/projects/p-1/sessions/s-9#turn-4");
-    expect(within(panel).getByRole("link", { name: "Turn #12" })).toHaveAttribute("href", "/projects/p-1/sessions/s-3#turn-12");
+    expect(within(panel).getByRole("link", { name: "Lượt #4" })).toHaveAttribute("href", "/projects/p-1/sessions/s-9#turn-4");
+    expect(within(panel).getByRole("link", { name: "Lượt #12" })).toHaveAttribute("href", "/projects/p-1/sessions/s-3#turn-12");
     expect(within(panel).getByText("Chạy pnpm test rồi sửa lỗi lint trong file src/cart.ts")).toBeInTheDocument();
     expect(within(panel).getByText("Thành viên 2")).toBeInTheDocument();
 
@@ -138,14 +137,13 @@ describe("SkillFinder", () => {
   it("báo khi chỉ xét các prompt mới nhất (truncated)", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(list([cluster()], { truncated: true })));
     renderWithProviders(<SkillFinder projectId="p-1" members={null} />);
-    expect(await screen.findByText(/hơn 20\.000 prompt/)).toBeInTheDocument();
+    expect(await screen.findByText(/20\.000 prompt mới nhất/)).toBeInTheDocument();
   });
 
   it("trạng thái rỗng và lỗi", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(jsonResponse(list([])));
     const { unmount } = renderWithProviders(<SkillFinder projectId="p-1" members={null} />);
     expect(await screen.findByText("Chưa có prompt nào lặp lại đủ 3 lần")).toBeInTheDocument();
-    expect(screen.getByText("Thử mở rộng khoảng thời gian.")).toBeInTheDocument();
     unmount();
 
     fetchMock.mockResolvedValueOnce(jsonResponse({ error: "forbidden", message: "Bạn không có quyền thực hiện thao tác này" }, 403));

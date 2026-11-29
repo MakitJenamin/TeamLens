@@ -86,7 +86,7 @@ describe("TeamReportCard (B2)", () => {
   it("chưa có key: chỉ có link tới Cài đặt AI, không có nút viết", async () => {
     mockApi({ hasKey: false });
     renderCard();
-    const link = await screen.findByRole("link", { name: /Thêm API key AI để viết báo cáo tuần của team/ });
+    const link = await screen.findByRole("link", { name: "Thêm API key AI" });
     expect(link).toHaveAttribute("href", "/settings/ai");
     expect(screen.queryByRole("button", { name: "Viết báo cáo tuần" })).not.toBeInTheDocument();
   });
@@ -147,9 +147,9 @@ describe("TeamReportCard (B2)", () => {
 
   it.each([
     ["no_week_data", 409, /Project chưa có session nào trong tuần đã chọn/],
-    ["llm_key_invalid", 422, /Nhà cung cấp AI từ chối API key/],
+    ["llm_key_invalid", 422, /API key sai/],
     ["forbidden", 403, /Chỉ leader mới viết được báo cáo/],
-    ["llm_bad_output", 502, /AI trả kết quả sai định dạng/],
+    ["llm_bad_output", 502, /AI trả kết quả lỗi/],
   ])("lỗi %s hiện thông báo dễ hiểu", async (code, status, message) => {
     mockApi({ post: () => jsonResponse({ error: code, message: "x" }, status) });
     renderCard();

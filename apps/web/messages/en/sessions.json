@@ -106,7 +106,7 @@
     "reasoningEffort": "Reasoning: {effort}",
     "errorTitle": "Could not open session",
     "forbidden": "You do not have permission to view this session.",
-    "notFound": "Session not found. It may have been deleted or the link is wrong.",
+    "notFound": "Session not found.",
     "sessionId": "Session ID: {id}",
     "showDiff": "Show diff",
     "hideDiff": "Hide diff",
@@ -119,8 +119,8 @@
     "childrenSection": "Subagent sessions"
   },
   "findings": {
-    "title": "Findings",
-    "empty": "No findings.",
+    "title": "Issues",
+    "empty": "No issues.",
     "turn": "Turn {seq}",
     "severity": {
       "info": "Info",
@@ -129,7 +129,7 @@
       "high": "High",
       "critical": "Critical"
     },
-    "flagged": "Has findings"
+    "flagged": "Has issues"
   },
   "notes": {
     "sessionTitle": "General notes",
@@ -150,11 +150,11 @@
   },
   "ai": {
     "title": "AI",
-    "addKey": "Add an API key",
+    "addKey": "Add an AI API key",
     "openSettings": "Open AI settings",
-    "summarize": "Summarize",
+    "summarize": "Summarize session",
     "evaluate": "Evaluate outcome",
-    "explain": "Explain",
+    "explain": "Explain issue",
     "running": "Running…",
     "redo": "Redo: {action}",
     "privateNote": "Only you can see this result",
@@ -180,13 +180,13 @@
       "unclear": "Unclear"
     },
     "errors": {
-      "llm_key_missing": "No API key yet.",
-      "llm_key_invalid": "The AI provider rejected your API key.",
-      "llm_model_not_found": "The selected model does not exist.",
-      "llm_quota_exceeded": "Quota exceeded or rate limited by the AI provider. Try again later.",
-      "llm_timeout": "The AI took too long to respond (over 60 seconds). Try again later.",
+      "llm_key_missing": "No API key. Add one in AI settings.",
+      "llm_key_invalid": "The API key was rejected. Check it in AI settings.",
+      "llm_model_not_found": "Model not found. Fix the model name in AI settings.",
+      "llm_quota_exceeded": "AI provider quota or rate limit reached. Try again later.",
+      "llm_timeout": "The AI took too long. Try again later.",
       "llm_provider_error": "Could not reach the AI provider. Try again later.",
-      "llm_bad_output": "The AI returned the wrong format. Try again or pick a stronger model.",
+      "llm_bad_output": "The AI returned a broken result. Retry or pick a stronger model.",
       "forbidden": "You are not allowed to use AI on this session.",
       "not_found": "Data not found.",
       "network_error": "Could not connect to the server.",

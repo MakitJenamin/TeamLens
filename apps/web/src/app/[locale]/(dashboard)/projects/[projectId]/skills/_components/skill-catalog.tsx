@@ -147,7 +147,7 @@ function Sources({ isLeader }: { isLeader: boolean }) {
   const sources = useSources(true);
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-muted-foreground text-xs">{isLeader ? t("sourcesHintLeader") : t("sourcesHint")}</p>
+      {isLeader && <p className="text-muted-foreground text-xs">{t("sourcesHintLeader")}</p>}
       {sources.isPending ? (
         <p className="text-muted-foreground text-sm">{t("loading")}</p>
       ) : sources.isError ? (
@@ -243,7 +243,6 @@ export function CatalogSection({
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <p className="text-muted-foreground text-sm">{t("description")}</p>
         {keyStatus.data &&
           (hasKey ? (
             <div className="flex flex-col gap-3">

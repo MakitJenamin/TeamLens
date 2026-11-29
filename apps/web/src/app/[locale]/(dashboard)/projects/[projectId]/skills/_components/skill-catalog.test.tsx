@@ -87,7 +87,7 @@ describe("CatalogSection (gợi ý skill có sẵn, S3)", () => {
   it("chưa có key: chỉ có link tới Cài đặt AI, không có nút chạy", async () => {
     mockApi({ hasKey: false });
     renderFinder(null);
-    const link = await screen.findByRole("link", { name: /Thêm API key AI để nhận gợi ý/ });
+    const link = await screen.findByRole("link", { name: "Thêm API key AI" });
     expect(link).toHaveAttribute("href", "/settings/ai");
     expect(screen.queryByRole("button", { name: "Gợi ý skill có sẵn" })).not.toBeInTheDocument();
   });
@@ -128,13 +128,13 @@ describe("CatalogSection (gợi ý skill có sẵn, S3)", () => {
     vi.restoreAllMocks();
     mockApi({ saved: { result: { ...picksResult, result: { picks: [], candidatesConsidered: 7 } } as AiResult } });
     renderFinder(null);
-    expect(await screen.findByText(/Trong 7 skill đã xét, chưa có skill nào hợp rõ ràng/)).toBeInTheDocument();
+    expect(await screen.findByText(/Không skill nào hợp trong 7 skill/)).toBeInTheDocument();
   });
 
   it.each([
-    ["no_clusters", 409, /Chưa có việc nào lặp lại đủ 3 lần/],
+    ["no_clusters", 409, /Chưa có việc lặp lại đủ 3 lần/],
     ["catalog_unavailable", 502, /Không đọc được catalog skill/],
-    ["llm_key_invalid", 422, /Nhà cung cấp AI từ chối API key/],
+    ["llm_key_invalid", 422, /API key sai/],
   ])("lỗi %s hiện thông báo dễ hiểu", async (code, status, message) => {
     mockApi({
       onRequest: (method, path) =>
@@ -194,7 +194,7 @@ describe("CatalogSection (gợi ý skill có sẵn, S3)", () => {
       await waitFor(() => expect(screen.queryByText("anthropics/skills")).not.toBeInTheDocument());
 
       await userEvent.type(screen.getByLabelText(/Thêm nguồn/), "  https://github.com/acme/skills  ");
-      await userEvent.click(screen.getByRole("button", { name: "Thêm" }));
+      await userEvent.click(screen.getByRole("button", { name: "Thêm nguồn" }));
       expect(await screen.findByText("acme/skills")).toBeInTheDocument();
       expect(requests.find((r) => r.method === "POST")?.body).toEqual({ url: "https://github.com/acme/skills" });
       expect(screen.getByLabelText(/Thêm nguồn/)).toHaveValue("");
@@ -213,11 +213,11 @@ describe("CatalogSection (gợi ý skill có sẵn, S3)", () => {
       await userEvent.click(await screen.findByRole("button", { name: "Nguồn catalog" }));
       const input = await screen.findByLabelText(/Thêm nguồn/);
       await userEvent.type(input, "https://evil.com/a/b");
-      await userEvent.click(screen.getByRole("button", { name: "Thêm" }));
+      await userEvent.click(screen.getByRole("button", { name: "Thêm nguồn" }));
       expect(await screen.findByText(/Chỉ nhận URL repo GitHub công khai/)).toBeInTheDocument();
       await userEvent.clear(input);
       await userEvent.type(input, "https://github.com/a/b");
-      await userEvent.click(screen.getByRole("button", { name: "Thêm" }));
+      await userEvent.click(screen.getByRole("button", { name: "Thêm nguồn" }));
       expect(await screen.findByText("Nguồn này đã có.")).toBeInTheDocument();
     });
   });

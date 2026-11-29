@@ -121,7 +121,7 @@ describe("SessionList", () => {
     await screen.findByText("Prompt s-1");
 
     await userEvent.type(screen.getByLabelText("Tìm trong nội dung"), "  đăng nhập {Enter}");
-    const snippetLink = await screen.findByRole("link", { name: /Turn #4/ });
+    const snippetLink = await screen.findByRole("link", { name: /Lượt #4/ });
     expect(snippetLink).toHaveAttribute("href", "/projects/p-1/sessions/s-1#turn-4");
     const marks = snippetLink.querySelectorAll("mark");
     expect([...marks].map((m) => m.textContent)).toEqual(["đăng", "nhập"]);

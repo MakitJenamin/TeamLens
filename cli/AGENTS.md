@@ -105,5 +105,15 @@ Module `crates/teamlens/src/mcp/` (Người 3), lệnh ở `commands/mcp.rs`. Se
 - **Config/state:** `%LOCALAPPDATA%\teamlens\` (`config.toml`, `state.db`; `state.db` nằm cạnh `config.toml` nên theo `TL_DATA_DIR`), lấy qua `Platform::data_dir()`.
 - **Test:** lệnh nhận `&AppContext` và `&mut dyn Write` để test thay được: `MemoryCredentialStore` thay Credential Manager, config trong `tempfile`, `poll_unit` 1 ms, mock server bằng `wiremock`. Test không bao giờ đụng Credential Manager thật hay mở trình duyệt.
 - **Màu:** lệnh chỉ ghi chữ thường; `main` bọc stdout bằng `style::Painter` và tô dòng `Lỗi:`/`Gợi ý:` trên stderr bằng `style::write_line` (`crates/teamlens/src/style.rs`) để tô màu theo dạng dòng: khung `══`/`──`, nhãn `Nhãn:`, lệnh trong dấu backtick (tô màu, bỏ dấu backtick), dòng `Đã ...`, câu hỏi chờ nhập, `Lỗi:`/`Gợi ý:`. Dòng JSON giữ nguyên. Màu tắt khi không phải terminal hoặc có `NO_COLOR`; test ghi vào buffer nên luôn là chữ thường.
-- **Chữ hiển thị:** ngắn, không kể lại việc nội bộ (hàng đợi, heartbeat, Task Scheduler), mỗi ý một dòng, lỗi kèm lệnh cần chạy. Quy tắc theo unslop-ui và stop-describing-ui.
+- **Chữ hiển thị:** xem mục "Chữ trên UI" bên dưới.
 - Comment và thông báo tiếng Việt; tên biến, hàm, file tiếng Anh.
+
+## Chữ trên UI
+
+Theo [stop-describing-ui](https://github.com/artouc/stop-describing-ui) và [unslop-ui](https://github.com/felipebasurto/unslop-ui): in ra việc người dùng cần biết hoặc cần làm, không giải thích lệnh. Mỗi chuỗi mới, hỏi lần lượt:
+
+1. Kể lại việc nội bộ (hàng đợi, heartbeat, Task Scheduler, state.db) hay lặp lại điều lệnh vừa nói? Xóa.
+2. Mỗi ý một dòng ngắn. Không dùng `->`, `→`, `|`, `!` hay `:` nối hai ý; dạng nhãn `Trạng thái: Đang chạy` vẫn được.
+3. Bước tiếp theo là một lệnh trong backtick (``Tiếp tục: `tl resume` ``), không mô tả cách làm bằng lời.
+4. Luôn giữ: lỗi kèm `Gợi ý:` cần làm gì; hệ quả không hoàn tác được; dữ liệu nào rời máy và khi nào không gửi (đồng ý, tạm dừng, repo ngoài project).
+5. Từ đời thường, trùng tên với dashboard (xem "Chữ trên UI" trong `apps/web/AGENTS.md`).

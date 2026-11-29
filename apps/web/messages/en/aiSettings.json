@@ -25,7 +25,7 @@
     "apiKeySaved": "Leave empty to keep the saved key.",
     "apiKeyOptional": "Leave empty if the server needs no key (e.g. Ollama).",
     "apiKeyRequired": "Enter an API key.",
-    "test": "Test",
+    "test": "Test key",
     "testing": "Testing...",
     "testOk": "Reached {model} ({provider}) in {latency} ms.",
     "save": "Save",

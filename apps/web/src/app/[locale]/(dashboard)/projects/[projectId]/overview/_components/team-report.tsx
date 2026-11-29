@@ -151,7 +151,6 @@ export function TeamReportCard({ projectId, weeks }: { projectId: string; weeks:
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <p className="text-muted-foreground text-sm">{t("description")}</p>
         {keyStatus.data &&
           (hasKey ? (
             <div className="flex flex-col gap-3">

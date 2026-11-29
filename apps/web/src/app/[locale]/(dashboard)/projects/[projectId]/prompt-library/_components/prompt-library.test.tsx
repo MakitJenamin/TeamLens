@@ -118,11 +118,10 @@ describe("PromptLibrary: góc nhìn của thành viên", () => {
     expect(await screen.findByRole("button", { name: "Đã chép" })).toBeInTheDocument();
   });
 
-  it("thư viện rỗng hiện gợi ý dành cho thành viên; lỗi tải hiện thông báo", async () => {
+  it("thư viện rỗng hiện trạng thái rỗng; lỗi tải hiện thông báo", async () => {
     mockApi({ items: [] });
     const first = renderWithProviders(<PromptLibrary projectId="p-1" isLeader={false} />);
     expect(await screen.findByText("Chưa có prompt mẫu nào")).toBeInTheDocument();
-    expect(screen.getByText("Khi leader duyệt prompt mẫu, chúng sẽ hiện ở đây.")).toBeInTheDocument();
     first.unmount();
 
     vi.restoreAllMocks();
@@ -170,7 +169,7 @@ describe("PromptLibrary: góc nhìn của leader", () => {
   it("chưa có key: chỉ có link tới Cài đặt AI, không có nút tìm", async () => {
     mockApi({ hasKey: false });
     renderWithProviders(<PromptLibrary projectId="p-1" isLeader />);
-    const link = await screen.findByRole("link", { name: /Thêm API key AI để tìm prompt mẫu/ });
+    const link = await screen.findByRole("link", { name: "Thêm API key AI" });
     expect(link).toHaveAttribute("href", "/settings/ai");
     expect(screen.queryByRole("button", { name: "Tìm prompt mẫu" })).not.toBeInTheDocument();
   });
@@ -237,13 +236,13 @@ describe("PromptLibrary: góc nhìn của leader", () => {
   it("kết quả rỗng nói AI không thấy prompt nào đáng thêm", async () => {
     mockApi({ saved: { result: aiResult([], 5) } });
     renderWithProviders(<PromptLibrary projectId="p-1" isLeader />);
-    expect(await screen.findByText(/Trong 5 session đã xét, AI không thấy prompt nào đáng/)).toBeInTheDocument();
+    expect(await screen.findByText(/AI không chọn prompt nào trong 5 session/)).toBeInTheDocument();
   });
 
   it.each([
     ["no_candidates", 409, /Chưa có session nào đủ tốt/],
-    ["llm_key_invalid", 422, /Nhà cung cấp AI từ chối API key/],
-    ["llm_bad_output", 502, /AI trả kết quả sai định dạng/],
+    ["llm_key_invalid", 422, /API key sai/],
+    ["llm_bad_output", 502, /AI trả kết quả lỗi/],
   ])("lỗi %s hiện thông báo dễ hiểu", async (code, status, message) => {
     mockApi({
       onRequest: (method, path) =>
