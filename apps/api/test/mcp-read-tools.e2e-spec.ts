@@ -454,7 +454,7 @@ describe('Tool MCP đọc (M6.15, e2e)', () => {
     const setPublic = (value: boolean) =>
       querySql(
         `UPDATE projects SET settings = settings || jsonb_build_object('leaderboardPublic', $2::boolean) WHERE id = $1`,
-        [projectP, value],
+        [projectP, String(value)],
       );
     beforeAll(async () => {
       await querySql(
