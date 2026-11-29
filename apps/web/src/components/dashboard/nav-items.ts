@@ -8,27 +8,42 @@ import {
   SparklesIcon,
   TrophyIcon,
   UserIcon,
+  UserRoundIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
   /** khóa dịch trong namespace "nav" */
-  key: "overview" | "members" | "sessions" | "skills" | "promptLibrary" | "leaderboard" | "rules" | "me" | "aiSettings" | "admin";
+  key: "overview" | "members" | "profile" | "sessions" | "skills" | "promptLibrary" | "leaderboard" | "rules" | "me" | "aiSettings" | "admin";
   href: string;
   icon: LucideIcon;
 }
 
-/** Link theo project (đủ cả các màn hình, kể cả khi chưa làm xong). */
-export function projectNavItems(projectId: string): NavItem[] {
+/**
+ * Link theo project. Member không vào được Tổng quan, Thành viên, Rule (trang đưa về Session),
+ * nên thay bằng "Hồ sơ của tôi" (hồ sơ của chính mình trong project).
+ */
+export function projectNavItems(projectId: string, viewer: { id: string; isLeader: boolean }): NavItem[] {
   const base = `/projects/${encodeURIComponent(projectId)}`;
-  return [
-    { key: "overview", href: `${base}/overview`, icon: LayoutDashboardIcon },
-    { key: "members", href: `${base}/members`, icon: UsersIcon },
-    { key: "sessions", href: `${base}/sessions`, icon: ActivityIcon },
+  const sessions: NavItem = { key: "sessions", href: `${base}/sessions`, icon: ActivityIcon };
+  const shared: NavItem[] = [
     { key: "skills", href: `${base}/skills`, icon: LightbulbIcon },
     { key: "promptLibrary", href: `${base}/prompt-library`, icon: LibraryIcon },
     { key: "leaderboard", href: `${base}/leaderboard`, icon: TrophyIcon },
+  ];
+  if (!viewer.isLeader) {
+    return [
+      sessions,
+      { key: "profile", href: `${base}/members/${encodeURIComponent(viewer.id)}`, icon: UserRoundIcon },
+      ...shared,
+    ];
+  }
+  return [
+    { key: "overview", href: `${base}/overview`, icon: LayoutDashboardIcon },
+    { key: "members", href: `${base}/members`, icon: UsersIcon },
+    sessions,
+    ...shared,
     { key: "rules", href: `${base}/rules`, icon: ListChecksIcon },
   ];
 }

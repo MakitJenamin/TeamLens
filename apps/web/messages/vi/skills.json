@@ -40,7 +40,7 @@
     "copy": "Sao chép",
     "copied": "Đã chép",
     "download": "Tải SKILL.md",
-    "skillHint": "Đọc lại và sửa trước khi dùng. Đặt file vào thư mục skills của agent, ví dụ .claude/skills/<tên>/SKILL.md.",
+    "skillHint": "Đọc lại và sửa trước khi dùng. Đặt file vào thư mục skills của agent, ví dụ .claude/skills/'<'tên'>'/SKILL.md.",
     "errors": {
       "llm_key_missing": "Chưa có API key.",
       "llm_key_invalid": "Nhà cung cấp AI từ chối API key.",

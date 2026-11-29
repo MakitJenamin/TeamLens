@@ -40,7 +40,7 @@
     "copy": "Copy",
     "copied": "Copied",
     "download": "Download SKILL.md",
-    "skillHint": "Review and edit before use. Put the file in your agent's skills folder, e.g. .claude/skills/<name>/SKILL.md.",
+    "skillHint": "Review and edit before use. Put the file in your agent's skills folder, e.g. .claude/skills/'<'name'>'/SKILL.md.",
     "errors": {
       "llm_key_missing": "No API key yet.",
       "llm_key_invalid": "The AI provider rejected the API key.",
