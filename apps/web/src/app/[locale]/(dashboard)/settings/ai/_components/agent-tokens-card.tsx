@@ -16,7 +16,7 @@ import {
   useCreateAgentToken,
   useRevokeAgentToken,
 } from "./api";
-import { ConfirmDialog } from "./confirm-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useErrorMessage } from "./error-message";
 
 /** Lệnh mẫu thêm MCP của TeamLens vào Claude Code bằng token vừa tạo. */

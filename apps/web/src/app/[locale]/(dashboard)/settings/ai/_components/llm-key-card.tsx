@@ -18,7 +18,7 @@ import {
   useSaveLlmKey,
   useTestLlmKey,
 } from "./api";
-import { ConfirmDialog } from "./confirm-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useErrorMessage } from "./error-message";
 
 const DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1";

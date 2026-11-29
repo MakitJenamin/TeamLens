@@ -12,7 +12,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-/** Hộp xác nhận thao tác nguy hiểm (xóa key, thu hồi token), thay cho `window.confirm`. */
+/**
+ * Hộp xác nhận thao tác nguy hiểm của app, dùng thay `window.confirm` (hộp thoại gốc của
+ * trình duyệt chặn cả trang). Tiêu đề nêu đối tượng; `description` chỉ khi không hoàn tác được.
+ */
 export function ConfirmDialog({
   open,
   onOpenChange,
@@ -24,17 +27,17 @@ export function ConfirmDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  description: string;
+  description?: string;
   confirmLabel: string;
   onConfirm: () => void;
 }) {
-  const t = useTranslations("aiSettings");
+  const t = useTranslations("common");
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          {description && <AlertDialogDescription>{description}</AlertDialogDescription>}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>

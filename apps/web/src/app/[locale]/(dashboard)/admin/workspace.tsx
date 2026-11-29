@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useTransition, type ComponentProps, type ReactNode } from "react";
+import { useRef, useState, useTransition, type ComponentProps, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRouter, Link } from "@/i18n/navigation";
@@ -46,7 +47,8 @@ function ActionForm({
   children?: ReactNode;
   submit: (data: FormData) => Promise<unknown>;
   label: string;
-  confirm?: string;
+  /** Có thì hỏi lại bằng dialog của app trước khi gửi; nút xác nhận dùng `label`. */
+  confirm?: { title: string; description?: string };
   reset?: boolean;
   variant?: "default" | "outline" | "destructive";
 }) {
@@ -55,6 +57,7 @@ function ActionForm({
   const t = useTranslations("admin");
   const form = useRef<HTMLFormElement>(null);
   const [refreshing, startTransition] = useTransition();
+  const [pending, setPending] = useState<FormData | null>(null);
   const mutation = useMutation({
     mutationFn: submit,
     onSuccess: () => {
@@ -69,7 +72,9 @@ function ActionForm({
       ref={form}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!confirm || window.confirm(confirm)) mutation.mutate(new FormData(event.currentTarget));
+        const data = new FormData(event.currentTarget);
+        if (confirm) setPending(data);
+        else mutation.mutate(data);
       }}
     >
       <fieldset
@@ -85,6 +90,16 @@ function ActionForm({
         <p role="alert" className="mt-1 text-sm text-destructive">
           {mutation.error.message}
         </p>
+      )}
+      {confirm && (
+        <ConfirmDialog
+          open={pending !== null}
+          onOpenChange={(open) => !open && setPending(null)}
+          title={confirm.title}
+          description={confirm.description}
+          confirmLabel={label}
+          onConfirm={() => pending && mutation.mutate(pending)}
+        />
       )}
     </form>
   );
@@ -142,7 +157,10 @@ export function UserAdmin({ users, currentUserId }: { users: User[]; currentUser
               {user.role === "leader" ? (
                 <ActionForm
                   label={t("makeMember")}
-                  confirm={t("confirmMakeMember", { name: user.name })}
+                  confirm={{
+                    title: t("confirmMakeMember", { name: user.name }),
+                    description: t("confirmMakeMemberBody"),
+                  }}
                   submit={() => api.patch(`/users/${user.id}`, { role: "member" })}
                 />
               ) : (
@@ -315,7 +333,7 @@ function ProjectSettings({
               <ActionForm
                 variant="destructive"
                 label={t("remove")}
-                confirm={t("confirmMember", { name: m.name })}
+                confirm={{ title: t("confirmMember", { name: m.name }) }}
                 submit={() => api.delete(path + "/members/" + m.userId)}
               />
             </li>
@@ -341,7 +359,7 @@ function ProjectSettings({
               <ActionForm
                 variant="destructive"
                 label={t("remove")}
-                confirm={t("confirmRepo", { name: repo.remotePattern })}
+                confirm={{ title: t("confirmRepo", { name: repo.remotePattern }) }}
                 submit={() => api.delete(path + "/repos/" + repo.id)}
               />
             </li>

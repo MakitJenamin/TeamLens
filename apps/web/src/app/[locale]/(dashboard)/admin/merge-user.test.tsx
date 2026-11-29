@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { User } from "@/lib/api/types";
@@ -34,14 +34,17 @@ describe("MergeUser", () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       jsonResponse({ user: an, moved: { devices: 1, sessions: 3, projects: 1 } }),
     );
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     renderWithProviders(<MergeUser user={an2} users={users} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Gộp vào…" }));
     await userEvent.selectOptions(screen.getByLabelText("Giữ lại tài khoản"), "m1");
     await userEvent.click(screen.getByRole("button", { name: "Gộp tài khoản" }));
 
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Gộp An (máy 2) vào An?"));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Gộp An (máy 2) vào An?");
+    expect(dialog).toHaveTextContent("Không hoàn tác được.");
+    expect(fetchMock).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Gộp tài khoản" }));
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/v1/users/m2/merge");
     expect(init?.method).toBe("POST");
@@ -56,14 +59,15 @@ describe("MergeUser", () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(jsonResponse({ error: "role_mismatch", message: "Không gộp leader vào member" }, 409));
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     renderWithProviders(<MergeUser user={an2} users={users} />);
     await userEvent.click(screen.getByRole("button", { name: "Gộp vào…" }));
     await userEvent.click(screen.getByRole("button", { name: "Gộp tài khoản" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Hủy" }));
+    await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(fetchMock).not.toHaveBeenCalled();
 
-    confirm.mockReturnValue(true);
     await userEvent.click(screen.getByRole("button", { name: "Gộp tài khoản" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Gộp tài khoản" }));
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ intoUserId: "l1" });
     expect(await screen.findByRole("alert")).toHaveTextContent("Không gộp leader vào member");
   });

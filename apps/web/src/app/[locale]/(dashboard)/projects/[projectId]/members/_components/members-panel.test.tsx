@@ -152,15 +152,18 @@ describe("MembersPanel", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValue(jsonResponse({ items: [binh, an, leader] }));
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
     renderPanel();
     const row = screen.getByRole("listitem", { name: "AN-ON" });
 
     await userEvent.click(within(row).getByRole("button", { name: "Thu hồi" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Thu hồi thiết bị AN-ON?");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Hủy" }));
+    await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(fetchMock).not.toHaveBeenCalled();
 
     await userEvent.click(within(row).getByRole("button", { name: "Thu hồi" }));
-    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining("Thu hồi thiết bị AN-ON?"));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Thu hồi" }));
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/v1/devices/d-on/revoke");
     expect(init?.method).toBe("POST");
@@ -172,10 +175,12 @@ describe("MembersPanel", () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(jsonResponse({ error: "forbidden", message: "Không có quyền" }, 403));
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     renderPanel();
     const binhCard = screen.getByLabelText("Bình", { selector: "[id='member-m2']" });
     await userEvent.click(within(binhCard).getByRole("button", { name: "Xóa khỏi project" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Xóa Bình khỏi project?");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Xóa" }));
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/v1/projects/p1/members/m2");
     expect(init?.method).toBe("DELETE");

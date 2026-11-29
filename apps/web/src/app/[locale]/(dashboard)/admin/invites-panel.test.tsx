@@ -88,21 +88,26 @@ describe("InvitesPanel", () => {
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ expiresInDays: 7, maxUses: null });
   });
 
-  it("thu hồi phải xác nhận; hủy thì không gọi API", async () => {
+  it("thu hồi phải xác nhận bằng dialog của app; hủy thì không gọi API", async () => {
     const u = userEvent.setup();
     const fetchMock = mockApi({
       "GET /api/v1/projects/p1/invites": () => jsonResponse(invites),
       "DELETE /api/v1/projects/p1/invites/a": () => new Response(null, { status: 204 }),
     });
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const confirm = vi.spyOn(window, "confirm");
     renderWithProviders(<InvitesPanel projectId="p1" />);
     const button = await screen.findByRole("button", { name: "Thu hồi" });
 
     await u.click(button);
-    expect(confirm).toHaveBeenCalledTimes(1);
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Thu hồi link mời này?");
+    await u.click(within(dialog).getByRole("button", { name: "Hủy" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
 
     await u.click(button);
+    await u.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Thu hồi" }));
+    expect(confirm).not.toHaveBeenCalled();
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(true),
     );

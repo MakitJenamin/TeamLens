@@ -1,6 +1,5 @@
 {
   "title": "AI settings",
-  "cancel": "Cancel",
   "llmKey": {
     "title": "My API key",
     "hint": "The key is encrypted and never shown again. The leader cannot see it either.",

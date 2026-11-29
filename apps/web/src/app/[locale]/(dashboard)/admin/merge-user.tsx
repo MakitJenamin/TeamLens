@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api/client";
@@ -30,6 +31,7 @@ export function MergeUser({ user, users }: { user: User; users: User[] }) {
   const [refreshing, startTransition] = useTransition();
   const targets = mergeTargets(user, users);
   const [intoId, setIntoId] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const mutation = useMutation({
     mutationFn: (intoUserId: string) =>
       api.post<MergeResult>(`/users/${user.id}/merge`, { intoUserId }),
@@ -57,9 +59,7 @@ export function MergeUser({ user, users }: { user: User; users: User[] }) {
       className="w-full"
       onSubmit={(event) => {
         event.preventDefault();
-        if (target && window.confirm(t("confirmMerge", { from: user.name, into: target.name }))) {
-          mutation.mutate(target.id);
-        }
+        if (target) setConfirmOpen(true);
       }}
     >
       <fieldset
@@ -92,6 +92,16 @@ export function MergeUser({ user, users }: { user: User; users: User[] }) {
         <p role="alert" className="mt-1 text-sm text-destructive">
           {mutation.error.message}
         </p>
+      )}
+      {target && (
+        <ConfirmDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          title={t("confirmMerge", { from: user.name, into: target.name })}
+          description={t("confirmMergeBody", { from: user.name })}
+          confirmLabel={t("merge")}
+          onConfirm={() => mutation.mutate(target.id)}
+        />
       )}
     </form>
   );

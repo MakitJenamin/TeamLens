@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CopyField } from "@/components/copy-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,8 @@ export function InvitesPanel({ projectId }: { projectId: string }) {
   const client = useQueryClient();
   const path = `/projects/${projectId}/invites`;
   const [created, setCreated] = useState<CreatedInvite | null>(null);
+  const [toRevoke, setToRevoke] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const invites = useQuery({
     queryKey: queryKeys.invites(projectId),
@@ -136,7 +139,8 @@ export function InvitesPanel({ projectId }: { projectId: string }) {
                 size="sm"
                 disabled={revoke.isPending}
                 onClick={() => {
-                  if (window.confirm(t("confirmRevoke"))) revoke.mutate(invite.id);
+                  setToRevoke(invite.id);
+                  setConfirmOpen(true);
                 }}
               >
                 {t("revoke")}
@@ -145,6 +149,13 @@ export function InvitesPanel({ projectId }: { projectId: string }) {
           </li>
         ))}
       </ul>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={t("confirmRevoke")}
+        confirmLabel={t("revoke")}
+        onConfirm={() => toRevoke && revoke.mutate(toRevoke)}
+      />
     </section>
   );
 }

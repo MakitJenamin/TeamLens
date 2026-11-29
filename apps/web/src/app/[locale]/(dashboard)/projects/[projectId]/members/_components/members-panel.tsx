@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { Device, MemberStatus, MemberStatusList } from "@teamlens/schema";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -121,6 +122,7 @@ function MemberCard({
     onError: (error) => toast.error(error.message),
   });
   const user: User = { id: member.userId, name: member.name, email: member.email, role: member.role };
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   return (
     <Card id={`member-${member.userId}`} aria-label={member.name} className="scroll-mt-4">
@@ -155,13 +157,18 @@ function MemberCard({
             <Button
               variant="destructive"
               disabled={remove.isPending}
-              onClick={() => {
-                if (window.confirm(t("confirmRemove", { name: member.name }))) remove.mutate();
-              }}
+              onClick={() => setConfirmRemove(true)}
             >
               {t("remove")}
             </Button>
           )}
+          <ConfirmDialog
+            open={confirmRemove}
+            onOpenChange={setConfirmRemove}
+            title={t("confirmRemove", { name: member.name })}
+            confirmLabel={t("confirmRemoveAction")}
+            onConfirm={() => remove.mutate()}
+          />
           <MergeUser user={user} users={users} />
         </div>
       </CardHeader>
@@ -184,6 +191,7 @@ function DeviceRow({ projectId, device, now }: { projectId: string; device: Devi
   const t = useTranslations("members");
   const client = useQueryClient();
   const badge = deviceBadge(device, now);
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
   const revoke = useMutation({
     mutationFn: () => api.post<void>(`/devices/${device.id}/revoke`),
     onSuccess: () => {
@@ -211,13 +219,19 @@ function DeviceRow({ projectId, device, now }: { projectId: string; device: Devi
             size="sm"
             variant="outline"
             disabled={revoke.isPending}
-            onClick={() => {
-              if (window.confirm(t("confirmRevoke", { name: device.name }))) revoke.mutate();
-            }}
+            onClick={() => setConfirmRevoke(true)}
           >
             {t("revoke")}
           </Button>
         )}
+        <ConfirmDialog
+          open={confirmRevoke}
+          onOpenChange={setConfirmRevoke}
+          title={t("confirmRevoke", { name: device.name })}
+          description={t("confirmRevokeBody")}
+          confirmLabel={t("revoke")}
+          onConfirm={() => revoke.mutate()}
+        />
       </div>
     </li>
   );
