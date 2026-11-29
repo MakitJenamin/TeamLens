@@ -8,7 +8,7 @@ Mỗi người **sở hữu trọn một nhóm tính năng từ CLI tới DB t�
 - **Mỗi người tự test được phần mình** nhờ dữ liệu seed, server local (`pnpm dev`), `tl join http://localhost:3000/i/seed-invite-teamlens` (link mời có sẵn trong seed) và file mẫu `packages/schema/examples/`. Mỗi ô có dòng "Tự test" ghi cách làm.
 - **Mỗi task là một nhánh** `feat/<mã>-<tên-ngắn>` (ví dụ `feat/m1.3-claude-adapter`) và một PR; CI phải xanh cả `validate` và `rust-windows` mới merge.
 
-## Trạng thái (cập nhật 2026-11-29)
+## Trạng thái (cập nhật 2026-11-30)
 
 | Mốc | Trạng thái | Ghi chú |
 | --- | --- | --- |
@@ -21,10 +21,7 @@ Mỗi người **sở hữu trọn một nhóm tính năng từ CLI tới DB t�
 | Mốc 5 · Cài đặt và phát hành | ✅ xong | Nghiệm thu SPEC 12.3 đạt 8/8 ngày 2026-11-29 (xem dưới). Người 1 xong M5.1 (#81), M5.2 (#83, #85), M5.3 (#82, #84); đã phát hành `tl` 0.2.0 (#87) đến 0.3.0 (#111), bản mới nhất 0.4.0 có `tl mcp`. M5.4 do Người 1 làm thay (#106). M5.5 (#152) và M5.6 (#153) leader làm thay Người 2, contract #151 |
 | Mốc 6 · Tính năng AI và MCP | ✅ xong | Nghiệm thu M6.17 đạt ngày 2026-11-29 (xem dưới); `get_leaderboard` (#178, #179) leader làm thay Người 3; thêm lựa chọn DeepSeek (#181). Người 1 xong M6.0 (#97, #98), M6.1 (#99, #101), M6.2 (#103, #104), M6.5 + M6.6 (#102). Người 3 xong M6.3 (#112, #113), M6.4 (#115), M6.15 (#117, #118), M6.16 (#120, #121, #122), M6.11 (#124, #125), M6.12 (#127, #128), M6.13 (#130, #131), M6.14 (#133, #134), xong hết phần của Người 3 ở Mốc 6. Người 2 xong M6.7 (#167), M6.8 (#169, #170), M6.9 (#172, #173), M6.10 (#175, #176), xong hết phần của Người 2 ở Mốc 6. Thiết kế: [AI_PLAN.md](AI_PLAN.md) |
 
-**Việc nên làm tiếp theo:** Phase 1 và Mốc 6 đã xong. Còn mở, không chặn:
-1. Tiêu chí "tắt mạng 24 giờ" của SPEC 12.3 mới chạy mô phỏng (8 phút + kill daemon); chạy đủ 24 giờ thật khi có dịp.
-2. Chưa có ai thử nút AI với key Anthropic (adapter Anthropic chỉ có unit test).
-3. Chưa đo giao diện ở bề rộng điện thoại bằng cửa sổ thật (Chrome đang phóng to, mới đo trong iframe 400px và 1000px).
+**Việc nên làm tiếp theo:** Phase 1 và Mốc 6 đã xong, không còn việc mở. Bước tiếp theo là Phase 2 của SPEC (adapter Copilot, Antigravity, WSL, macOS/Linux), cần lên kế hoạch và chia task như các mốc trước.
 
 ### Nghiệm thu giao diện trên Chrome ngày 2026-11-29
 

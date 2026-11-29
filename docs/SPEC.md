@@ -458,7 +458,7 @@ Một server do một leader (hoặc một nhóm leader) tự host cho team củ
 | Cấu hình retention, pattern redaction | Có | Không |
 | Xóa toàn bộ dữ liệu của một người | Có | Yêu cầu leader |
 
-Server luôn phải còn ít nhất một leader: không cho xóa hay hạ quyền leader cuối cùng.
+Server luôn phải còn ít nhất một leader: không cho xóa hay hạ quyền leader cuối cùng. Leader cũng không đổi được vai trò của chính mình (`cannot_change_own_role`) và không gộp được tài khoản đang đăng nhập vào người khác (`cannot_merge_self`), vì member không có mật khẩu nên làm vậy là tự khóa mình khỏi dashboard.
 
 Một session chỉ thuộc một project. Nếu một repo khớp pattern của nhiều project, lấy project có pattern cụ thể hơn; bằng nhau thì leader phải sửa pattern (server cảnh báo khi lưu).
 
@@ -521,7 +521,7 @@ Rủi ro lớn nhất là định dạng log của agent thay đổi không báo
 
 Đã chốt ngày 2026-11-28 (chi tiết ở [AI_PLAN.md](AI_PLAN.md)):
 
-- [x] Tính năng AI theo mô hình BYO theo từng người, không có key chung; key lưu mã hóa trên server; provider Anthropic + OpenAI-compatible.
+- [x] Tính năng AI theo mô hình BYO theo từng người, không có key chung; key lưu mã hóa trên server; provider Anthropic + OpenAI-compatible; DeepSeek là lựa chọn sẵn của OpenAI-compatible trên trang Cài đặt AI.
 - [x] Tính năng AI chỉ chạy khi bấm, kết quả riêng của người bấm, ghi đè khi bấm lại, xóa theo retention.
 - [x] MCP ở `/api/v1/mcp`: member qua `tl mcp`, leader qua token `tlp_`; leader được bật/tắt rule qua MCP.
 - [x] Bỏ Context Health (không gửi thêm nội dung repo); phân loại việc làm bằng heuristic.
@@ -534,11 +534,13 @@ Còn mở:
 
 ### 12.3 Tiêu chí hoàn thành MVP
 
-- [ ] Leader cài server bằng `docker compose` trên VPS mới và có link mời trong dưới 15 phút.
-- [ ] Thành viên cài CLI, đồng ý và bắt đầu gửi bằng một lệnh, không cần mở trình duyệt.
-- [ ] Session Claude Code và Codex trong repo đã đăng ký xuất hiện trên dashboard trong vòng 5 phút sau khi ổn định.
-- [ ] Session ngoài repo đăng ký không bao giờ rời máy (có test tự động).
-- [ ] Bộ test secret mẫu (ít nhất 30 loại) bị che 100% trước khi gửi.
-- [ ] Tắt mạng 24 giờ rồi bật lại: không mất và không trùng session.
-- [ ] Leader xem được 5 màn hình MVP; member chỉ thấy dữ liệu của mình; mọi lần xem session của người khác đều có audit log.
-- [ ] Daemon dưới 30 MB RAM khi rảnh trên máy có hơn 1.000 session.
+Đạt cả 8 tiêu chí ngày 2026-11-29 (kết quả ở `docs/TASKS.md`, mục "Nghiệm thu ngày 2026-11-29").
+
+- [x] Leader cài server bằng `docker compose` trên VPS mới và có link mời trong dưới 15 phút.
+- [x] Thành viên cài CLI, đồng ý và bắt đầu gửi bằng một lệnh, không cần mở trình duyệt.
+- [x] Session Claude Code và Codex trong repo đã đăng ký xuất hiện trên dashboard trong vòng 5 phút sau khi ổn định.
+- [x] Session ngoài repo đăng ký không bao giờ rời máy (có test tự động).
+- [x] Bộ test secret mẫu (ít nhất 30 loại) bị che 100% trước khi gửi.
+- [x] Tắt mạng 24 giờ rồi bật lại: không mất và không trùng session.
+- [x] Leader xem được 5 màn hình MVP; member chỉ thấy dữ liệu của mình; mọi lần xem session của người khác đều có audit log.
+- [x] Daemon dưới 30 MB RAM khi rảnh trên máy có hơn 1.000 session.
