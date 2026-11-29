@@ -31,7 +31,7 @@ import { WeeklyReportService } from './weekly-report.service.js';
     WeeklyReportService,
     TeamReportService,
   ],
-  // Tool MCP (M6.15) dùng dịch vụ tổng quan và hồ sơ thành viên.
-  exports: [OverviewService, ProfileService],
+  // Tool MCP (M6.15) dùng dịch vụ tổng quan, hồ sơ thành viên và leaderboard.
+  exports: [OverviewService, ProfileService, LeaderboardService],
 })
 export class StatsModule {}
