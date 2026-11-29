@@ -116,7 +116,15 @@
     "openChildPage": "Mở trang riêng",
     "childLoading": "Đang tải session con...",
     "childError": "Không tải được session con.",
-    "childrenSection": "Session con"
+    "childrenSection": "Session con",
+    "childMore": "Còn {count} lượt",
+    "pages": {
+      "label": "Trang lượt",
+      "prev": "Trước",
+      "next": "Sau",
+      "page": "Trang {page}",
+      "range": "Lượt {from}–{to} / {total}"
+    }
   },
   "findings": {
     "title": "Vấn đề",
