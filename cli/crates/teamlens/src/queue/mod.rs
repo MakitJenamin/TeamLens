@@ -621,7 +621,7 @@ pub async fn flush(
                 }
                 None => {
                     let reason =
-                        "413: một turn đơn lẻ vẫn vượt giới hạn kích thước của server".to_owned();
+                        "413: một lượt đơn lẻ vẫn vượt giới hạn kích thước của server".to_owned();
                     mark_failed(db, &row.batch_id, &reason)?;
                     report.failed.push(reason);
                 }

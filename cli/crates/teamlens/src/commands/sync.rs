@@ -183,7 +183,7 @@ async fn sync_once(
         );
     }
     if dropped_paused > 0 {
-        let _ = writeln!(out, "Bỏ {dropped_paused} turn trong lúc tạm dừng.");
+        let _ = writeln!(out, "Bỏ {dropped_paused} lượt trong lúc tạm dừng.");
     }
     if consent.is_none() {
         let _ = writeln!(out, "Máy này chưa đồng ý nên chưa gửi được.");
@@ -247,7 +247,7 @@ pub(crate) fn print_config_source(out: &mut dyn Write, source: &ConfigSource) {
 fn print_stats(out: &mut dyn Write, s: &CollectStats, turns: usize) {
     let _ = writeln!(
         out,
-        "{} session trong phạm vi ({} turn), {} session ngoài phạm vi bị bỏ.",
+        "{} session trong phạm vi ({} lượt), {} session ngoài phạm vi bị bỏ.",
         s.in_scope, turns, s.out_of_scope
     );
     if s.read_errors > 0 || s.parse_warnings > 0 {
@@ -273,7 +273,7 @@ fn print_report(out: &mut dyn Write, server_url: &str, r: &FlushReport) {
     let turns: u64 = r.accepted.iter().map(|a| a.turns_upserted).sum();
     let _ = writeln!(
         out,
-        "Đã gửi {} batch, server nhận {} session ({} turn), từ chối {}.",
+        "Đã gửi {} batch, server nhận {} session ({} lượt), từ chối {}.",
         r.sent_batches,
         r.accepted.len(),
         turns,

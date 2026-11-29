@@ -1408,7 +1408,7 @@ async fn sync_bo_turn_trong_khoang_tam_dung_giu_seq_goc() {
         .count();
     assert!(expected_dropped > 0);
     assert!(
-        out.contains(&format!("Bỏ {expected_dropped} turn trong lúc tạm dừng")),
+        out.contains(&format!("Bỏ {expected_dropped} lượt trong lúc tạm dừng")),
         "{out}"
     );
     let body = ingest.bodies.lock().unwrap()[0].clone();
