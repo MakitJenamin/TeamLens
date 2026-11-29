@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm';
 import { ApiError, forbidden, notFound } from '../../common/api-error.js';
 import type { AuthUser } from '../../common/auth-context.js';
+import { notSlashCommand } from '../../common/slash-command.js';
 import type { Database } from '../../db/client.js';
 import { DB } from '../../db/db.module.js';
 import {
@@ -321,6 +322,8 @@ export class WeeklyReportService {
           inArray(turns.sessionId, ids),
           eq(turns.role, 'user'),
           eq(turns.kind, 'prompt'),
+          // `/clear`, `/compact`... không phải prompt người dùng viết, lấy prompt thật đầu tiên.
+          notSlashCommand(turns.text),
         ),
       )
       .orderBy(turns.sessionId, turns.seq);

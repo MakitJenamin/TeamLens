@@ -92,6 +92,12 @@ describe('B1 báo cáo tuần theo người do AI viết (M6.8, e2e, adapter gi�
     for (const userId of [m1, m2]) await leader.post(`/api/v1/projects/${projectP}/members`).send({ userId }).expect(201);
 
     await addSession('bad', m1, at(1), [40, 50, 40, 50, 30], BAD);
+    // Lệnh slash ghi trước prompt thật: ví dụ phải lấy prompt thật (seq 1), không lấy `/clear`.
+    await querySql(`INSERT INTO turns (session_id,seq,role,kind,ts,text) VALUES ($1,0,'user','prompt',$2,$3)`, [
+      sid.bad,
+      at(1),
+      '<command-name>/clear</command-name>\n<command-message>clear</command-message>\n<command-args></command-args>',
+    ]);
     await addSession('good', m1, at(2), [90, 90, 90, 90, 90], GOOD);
     await addSession('mid', m1, at(3), [75, 70, 70, 70, 70], MID);
     await addSession('child', m1, at(2), [10, 10, 10, 10, 10], 'prompt của subagent không được xét', 'cha');
@@ -181,6 +187,7 @@ describe('B1 báo cáo tuần theo người do AI viết (M6.8, e2e, adapter gi�
       expect(call.user).toContain(GOOD);
       expect(call.user).not.toContain('BI-MAT-M2'); // prompt của người khác
       expect(call.user).not.toContain('subagent');
+      expect(call.user).not.toContain('<command-name>');
       expect(await audits()).toEqual([]);
 
       const [row] = await stored(m1);
