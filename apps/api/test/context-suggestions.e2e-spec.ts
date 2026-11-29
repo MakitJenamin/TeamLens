@@ -229,6 +229,27 @@ describe('C3 đề xuất bổ sung CLAUDE.md/AGENTS.md từ lỗi lặp lại (
     expect(JSON.stringify(await stored(leaderId))).toBe(before);
   });
 
+  it('lệnh slash (`/clear`) không làm bằng chứng gửi cho AI dù finding trỏ vào turn đó', async () => {
+    const id = await addSession('slash', m2, 0, { files: [] });
+    await querySql(`UPDATE turns SET text = $2 WHERE session_id = $1 AND seq = 1`, [
+      id,
+      '<command-name>/clear</command-name>\n<command-message>clear</command-message>\n<command-args></command-args>',
+    ]);
+    await finding('slash', 'lazy-prompting', 1);
+    try {
+      const agent = await loginAs('leader@cs.local');
+      fake.enqueue(goodOutput);
+      const res = await agent.post(url(projectP)).send({ locale: 'vi' }).expect(200);
+      expect(fake.calls[0].user).not.toContain('<command-name>');
+      expect(res.body.result.examples.map((e: { excerpt: string }) => e.excerpt)).not.toContain(expect.stringContaining('command-name'));
+      expect(res.body.result.examples.every((e: { sessionId: string }) => e.sessionId !== id)).toBe(true);
+    } finally {
+      await querySql('DELETE FROM findings WHERE session_id = $1', [id]);
+      await querySql('DELETE FROM turns WHERE session_id = $1', [id]);
+      await querySql('DELETE FROM sessions WHERE id = $1', [id]);
+    }
+  });
+
   it('xóa dữ liệu một thành viên (M5.6) xóa đề xuất có trích session của họ, giữ đề xuất chỉ nhắc người khác', async () => {
     // Một kết quả khác (project Q) chỉ nhắc tới session của m3.
     await querySql(

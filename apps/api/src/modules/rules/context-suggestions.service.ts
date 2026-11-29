@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { AiResult, ContextSuggestionsSaved } from '@teamlens/schema';
 import { and, asc, desc, eq, gte, isNull, lt, inArray, sql } from 'drizzle-orm';
 import { ApiError, notFound } from '../../common/api-error.js';
+import { notSlashCommand } from '../../common/slash-command.js';
 import type { AuthUser } from '../../common/auth-context.js';
 import type { Database } from '../../db/client.js';
 import { DB } from '../../db/db.module.js';
@@ -281,6 +282,8 @@ export class ContextSuggestionsService {
           inRange,
           inArray(rules.key, ruleKeys),
           sql`coalesce(${turns.text}, '') <> ''`,
+          // `/clear`, `/compact`... không phải prompt người dùng viết, không dùng làm bằng chứng.
+          notSlashCommand(turns.text),
         ),
       )
       .orderBy(desc(sessions.startedAt), desc(findings.id))
