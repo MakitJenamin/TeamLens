@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { api } from "@/lib/api/client";
 import type { AuditPage } from "@/lib/api/types";
@@ -11,6 +11,7 @@ const empty: Filters = { action: "", actorId: "", from: "", to: "" };
 
 export function AuditPanel() {
   const t = useTranslations("admin");
+  const format = useFormatter();
   const [draft, setDraft] = useState<Filters>(empty);
   const [filters, setFilters] = useState<Filters>(empty);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -42,7 +43,7 @@ export function AuditPanel() {
     {query.error && <p className="text-destructive text-sm" role="alert">{query.error.message}</p>}
     {rows.length === 0 && !query.isPending && <p className="text-muted-foreground text-sm">{t("auditEmpty")}</p>}
     <div className="overflow-x-auto"><table className="w-full min-w-xl text-sm"><thead><tr className="border-b text-left"><th className="py-2 pr-3">{t("auditTime")}</th><th className="py-2 pr-3">{t("auditActor")}</th><th className="py-2 pr-3">{t("auditAction")}</th><th className="py-2">{t("auditTarget")}</th></tr></thead>
-      <tbody>{rows.map((item) => <tr className="border-b" key={item.id}><td className="py-2 pr-3 whitespace-nowrap">{new Date(item.at).toLocaleString()}</td><td className="py-2 pr-3">{item.actorName ?? t("auditDeleted")}</td><td className="py-2 pr-3">{item.action}</td><td className="py-2 break-all">{item.targetType}: {item.targetId}</td></tr>)}</tbody></table></div>
+      <tbody>{rows.map((item) => <tr className="border-b" key={item.id}><td className="py-2 pr-3 whitespace-nowrap">{format.dateTime(new Date(item.at), { dateStyle: "medium", timeStyle: "short" })}</td><td className="py-2 pr-3">{item.actorName ?? t("auditDeleted")}</td><td className="py-2 pr-3">{item.action}</td><td className="py-2 break-all">{item.targetType}: {item.targetId}</td></tr>)}</tbody></table></div>
     {query.data?.nextCursor && <button className="rounded-md border px-3 py-2 text-sm" onClick={() => { setPrevious(rows); setCursor(query.data!.nextCursor); }}>{t("auditMore")}</button>}
   </section>;
 }

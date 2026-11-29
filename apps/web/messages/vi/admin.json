@@ -73,7 +73,7 @@
   "settingsRemove": "Xóa",
   "settingsTest": "Thử",
   "settingsRedaction": "Pattern che secret riêng",
-  "settingsRedactionHelp": "Regex theo cú pháp crate regex của Rust (không hỗ trợ lookaround hay backreference). Dùng nhóm (?P\u003csecret\u003e...) để chỉ che một phần chuỗi khớp.",
+  "settingsRedactionHelp": "Regex theo cú pháp crate regex của Rust (không hỗ trợ lookaround hay backreference). Dùng nhóm (?P'<'secret'>'...) để chỉ che một phần chuỗi khớp.",
   "settingsRedactionNote": "Pattern mới chỉ áp dụng cho dữ liệu CLI gửi sau lần tải cấu hình tiếp theo, không sửa dữ liệu đã lưu.",
   "settingsSample": "Đoạn mẫu để thử (không được lưu)",
   "settingsAddPattern": "Thêm pattern",
