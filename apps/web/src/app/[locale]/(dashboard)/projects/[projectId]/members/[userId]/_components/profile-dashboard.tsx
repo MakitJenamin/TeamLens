@@ -27,6 +27,8 @@ import { ScoresChart } from "../../../overview/_components/weekly-charts";
 import { type MemberProfile, PROFILE_DEFAULT_WEEKS, RECENT_SESSIONS } from "./profile-types";
 import { ProfileRadar } from "./profile-radar";
 import { WeeklyReportCard } from "./weekly-report";
+import { displayExcerpt } from "@/lib/excerpt";
+import { useRuleName } from "@/lib/use-rule-name";
 
 const selectClass =
   "border-input bg-background dark:bg-input/30 h-8 rounded-lg border px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -36,6 +38,7 @@ const SEVERITY_VARIANT = { low: "outline", medium: "secondary", high: "destructi
 /** Hồ sơ thành viên (M2.10). Một request `GET /users/{id}/profile`, thêm 5 session gần nhất từ API session. */
 export function ProfileDashboard({ projectId, userId }: { projectId: string; userId: string }) {
   const t = useTranslations("profile");
+  const ruleName = useRuleName();
   const format = useFormatter();
   const [weeks, setWeeks] = useState<number>(PROFILE_DEFAULT_WEEKS);
   // Cố định thời điểm mở trang để query key và `from` không đổi theo từng lần render.
@@ -159,7 +162,7 @@ export function ProfileDashboard({ projectId, userId }: { projectId: string; use
                     <li key={pattern.ruleKey} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-col gap-0.5">
-                          <code className="text-sm font-medium">{pattern.ruleKey}</code>
+                          <span className="text-sm font-medium">{ruleName(pattern.ruleKey)}</span>
                           <span className="text-muted-foreground text-xs">{t(`categories.${pattern.category}`)}</span>
                         </div>
                         <div className="flex items-center gap-3 text-sm">
@@ -185,7 +188,7 @@ export function ProfileDashboard({ projectId, userId }: { projectId: string; use
                               >
                                 <span className="flex min-w-0 flex-col gap-0.5">
                                   {example.excerpt ? (
-                                    <q className="font-mono text-xs break-words">{example.excerpt}</q>
+                                    <q className="font-mono text-xs break-words">{displayExcerpt(example.excerpt)}</q>
                                   ) : (
                                     <span className="text-muted-foreground text-xs italic">{t("patterns.noExcerpt")}</span>
                                   )}

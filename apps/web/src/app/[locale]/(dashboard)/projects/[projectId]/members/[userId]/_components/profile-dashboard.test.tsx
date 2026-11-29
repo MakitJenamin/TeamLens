@@ -114,7 +114,7 @@ describe("ProfileDashboard", () => {
     expect(within(rows[2]).getAllByText("—")).toHaveLength(5);
 
     // Anti-pattern: mức độ bằng chữ, lời khuyên, ví dụ kèm link tới đúng session và turn.
-    expect(screen.getByText("lazy-prompting")).toBeInTheDocument();
+    expect(screen.getByText("Prompt quá ngắn")).toBeInTheDocument();
     expect(screen.getByText("Trung bình")).toBeInTheDocument();
     expect(screen.getByText("4 lần")).toBeInTheDocument();
     expect(screen.getByText("Bổ sung mục tiêu và ngữ cảnh.")).toBeInTheDocument();

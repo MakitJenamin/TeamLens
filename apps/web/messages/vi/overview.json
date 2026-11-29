@@ -70,7 +70,8 @@
     }
   },
   "empty": {
-    "title": "Chưa có dữ liệu trong khoảng này"
+    "title": "Chưa có dữ liệu trong khoảng này",
+    "invite": "Tạo link mời"
   },
   "error": {
     "title": "Không tải được tổng quan project"

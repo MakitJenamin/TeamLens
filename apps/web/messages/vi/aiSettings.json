@@ -4,7 +4,7 @@
     "title": "API key của tôi",
     "hint": "Key được mã hóa và không hiện lại. Leader cũng không thấy key.",
     "loadError": "Không tải được cấu hình key.",
-    "provider": "Provider",
+    "provider": "Nhà cung cấp",
     "providers": {
       "anthropic": "Anthropic",
       "openai_compatible": "OpenAI-compatible",
@@ -16,7 +16,7 @@
     "baseUrl": "Base URL",
     "model": "Model",
     "modelPlaceholder": {
-      "anthropic": "vd. claude-sonnet-4-5",
+      "anthropic": "vd. claude-sonnet-5-5",
       "openai_compatible": "vd. qwen2.5:3b hoặc gpt-4o-mini",
       "deepseek": "vd. deepseek-flash"
     },
@@ -27,7 +27,7 @@
     "test": "Kiểm tra key",
     "testing": "Đang kiểm tra...",
     "testOk": "Kết nối được {model} ({provider}) sau {latency} ms.",
-    "save": "Lưu",
+    "save": "Lưu key",
     "saving": "Đang lưu...",
     "saved": "Đã lưu cấu hình key.",
     "savedAt": "Cập nhật lần cuối {date}.",

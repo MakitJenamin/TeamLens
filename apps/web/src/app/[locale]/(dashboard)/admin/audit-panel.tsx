@@ -4,13 +4,25 @@ import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { api } from "@/lib/api/client";
-import type { AuditPage } from "@/lib/api/types";
+import type { AuditPage, User } from "@/lib/api/types";
+
+/** Hành động audit có tên hiển thị trong `admin.auditActions` (khóa thay `.` bằng `_`). */
+const AUDIT_ACTIONS = [
+  "session.view", "session.ai", "profile.view", "skill_clusters.view", "member.join", "member.merge",
+  "device.revoke", "consent.revoke", "invite.create", "invite.revoke", "project.create", "user.create",
+  "user.erase", "rule.save", "rule.set_enabled", "rule.restore", "rules.test", "retention.run", "skill_catalog.update",
+] as const;
 
 type Filters = { action: string; actorId: string; from: string; to: string };
 const empty: Filters = { action: "", actorId: "", from: "", to: "" };
 
-export function AuditPanel() {
+export function AuditPanel({ users }: { users: User[] }) {
   const t = useTranslations("admin");
+  const actionLabel = (action: string) => {
+    const key = `auditActions.${action.replaceAll(".", "_")}`;
+    return t.has(key) ? t(key) : action;
+  };
+  const targetLabel = (type: string) => (t.has(`auditTargets.${type}`) ? t(`auditTargets.${type}`) : type);
   const format = useFormatter();
   const [draft, setDraft] = useState<Filters>(empty);
   const [filters, setFilters] = useState<Filters>(empty);
@@ -33,8 +45,14 @@ export function AuditPanel() {
   return <section className="space-y-4 rounded-xl border p-5">
     <h2 className="text-lg font-semibold">{t("audit")}</h2>
     <div className="flex flex-wrap items-end gap-3 text-sm">
-      <label className="grid gap-1">{t("auditAction")}<input className="h-9 rounded-md border bg-background px-2" value={draft.action} onChange={(event) => setDraft({ ...draft, action: event.target.value })} /></label>
-      <label className="grid gap-1">{t("auditActor")}<input className="h-9 rounded-md border bg-background px-2" value={draft.actorId} onChange={(event) => setDraft({ ...draft, actorId: event.target.value })} placeholder="UUID" /></label>
+      <label className="grid gap-1">{t("auditAction")}<select className="h-9 rounded-md border bg-background px-2" value={draft.action} onChange={(event) => setDraft({ ...draft, action: event.target.value })}>
+        <option value="">{t("auditAll")}</option>
+        {AUDIT_ACTIONS.map((action) => <option key={action} value={action}>{actionLabel(action)}</option>)}
+      </select></label>
+      <label className="grid gap-1">{t("auditActor")}<select className="h-9 rounded-md border bg-background px-2" value={draft.actorId} onChange={(event) => setDraft({ ...draft, actorId: event.target.value })}>
+        <option value="">{t("auditAll")}</option>
+        {users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
+      </select></label>
       <label className="grid gap-1">{t("auditFrom")}<input className="h-9 rounded-md border bg-background px-2" type="datetime-local" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} /></label>
       <label className="grid gap-1">{t("auditTo")}<input className="h-9 rounded-md border bg-background px-2" type="datetime-local" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} /></label>
       <button className="bg-primary text-primary-foreground h-9 rounded-md px-4" onClick={apply}>{t("auditFilter")}</button>
@@ -43,7 +61,7 @@ export function AuditPanel() {
     {query.error && <p className="text-destructive text-sm" role="alert">{query.error.message}</p>}
     {rows.length === 0 && !query.isPending && <p className="text-muted-foreground text-sm">{t("auditEmpty")}</p>}
     <div className="overflow-x-auto"><table className="w-full min-w-xl text-sm"><thead><tr className="border-b text-left"><th className="py-2 pr-3">{t("auditTime")}</th><th className="py-2 pr-3">{t("auditActor")}</th><th className="py-2 pr-3">{t("auditAction")}</th><th className="py-2">{t("auditTarget")}</th></tr></thead>
-      <tbody>{rows.map((item) => <tr className="border-b" key={item.id}><td className="py-2 pr-3 whitespace-nowrap">{format.dateTime(new Date(item.at), { dateStyle: "medium", timeStyle: "short" })}</td><td className="py-2 pr-3">{item.actorName ?? t("auditDeleted")}</td><td className="py-2 pr-3">{item.action}</td><td className="py-2 break-all">{item.targetType}: {item.targetId}</td></tr>)}</tbody></table></div>
+      <tbody>{rows.map((item) => <tr className="border-b" key={item.id}><td className="py-2 pr-3 whitespace-nowrap">{format.dateTime(new Date(item.at), { dateStyle: "medium", timeStyle: "short" })}</td><td className="py-2 pr-3">{item.actorName ?? t("auditDeleted")}</td><td className="py-2 pr-3">{actionLabel(item.action)}</td><td className="py-2 break-all">{targetLabel(item.targetType)} <span className="text-muted-foreground font-mono text-xs">{item.targetId}</span></td></tr>)}</tbody></table></div>
     {query.data?.nextCursor && <button className="rounded-md border px-3 py-2 text-sm" onClick={() => { setPrevious(rows); setCursor(query.data!.nextCursor); }}>{t("auditMore")}</button>}
   </section>;
 }

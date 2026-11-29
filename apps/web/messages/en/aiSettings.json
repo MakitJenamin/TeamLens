@@ -16,7 +16,7 @@
     "baseUrl": "Base URL",
     "model": "Model",
     "modelPlaceholder": {
-      "anthropic": "e.g. claude-sonnet-4-5",
+      "anthropic": "e.g. claude-sonnet-5-5",
       "openai_compatible": "e.g. qwen2.5:3b or gpt-4o-mini",
       "deepseek": "e.g. deepseek-flash"
     },
@@ -27,7 +27,7 @@
     "test": "Test key",
     "testing": "Testing...",
     "testOk": "Reached {model} ({provider}) in {latency} ms.",
-    "save": "Save",
+    "save": "Save key",
     "saving": "Saving...",
     "saved": "Key settings saved.",
     "savedAt": "Last updated {date}.",

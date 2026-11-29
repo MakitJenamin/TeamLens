@@ -11,7 +11,7 @@
   "saving": "Đang lưu...",
   "save": "Lưu quy tắc",
   "viewJson": "Xem JSON đầy đủ",
-  "serverDefault": "Mặc định server",
+  "serverDefault": "Mặc định",
   "projectOverride": "Bản riêng của project",
   "needsRerun": "Cần chấm lại",
   "try50": "Thử trên 50 session",
@@ -30,5 +30,6 @@
     "running": "Đang chấm",
     "succeeded": "Hoàn tất",
     "failed": "Thất bại"
-  }
+  },
+  "openSession": "Mở session"
 }

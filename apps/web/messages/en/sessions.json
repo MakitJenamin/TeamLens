@@ -73,7 +73,7 @@
       "noInstructionFiles": "None",
       "bytes": "{bytes} bytes",
       "parent": "Parent session",
-      "children": "Child sessions (subagents)",
+      "children": "Child sessions",
       "workType": "Type of work"
     },
     "openParent": "Open parent session",

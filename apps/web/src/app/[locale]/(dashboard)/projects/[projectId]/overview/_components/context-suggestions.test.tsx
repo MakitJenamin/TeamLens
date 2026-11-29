@@ -99,7 +99,7 @@ describe("ContextSuggestionsCard (C3)", () => {
     const suggestions = within(view).getAllByTestId("context-suggestion");
     expect(suggestions).toHaveLength(2);
     expect(within(suggestions[0]).getByText("CLAUDE.md và AGENTS.md")).toBeInTheDocument();
-    expect(within(suggestions[0]).getByText("no-test-after-edit")).toBeInTheDocument();
+    expect(within(suggestions[0]).getByText("Không test sau khi sửa")).toBeInTheDocument();
     expect(within(suggestions[0]).getByText("Cao")).toBeInTheDocument();
     expect(within(suggestions[0]).getByText("15 lần, 9 session, 3 người")).toBeInTheDocument();
     expect(within(suggestions[1]).getByText("CLAUDE.md")).toBeInTheDocument();

@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api/client";
 import { type OverviewWeek, type ProjectOverview, SCORE_CATEGORIES } from "./overview-types";
 import { barPercent, DEFAULT_RANGE_WEEKS, RANGE_WEEKS, rangeFrom } from "./overview-range";
@@ -24,6 +25,7 @@ import { ContextSuggestionsCard } from "./context-suggestions";
 import { TeamReportCard } from "./team-report";
 import { VIZ_VARS } from "./viz-colors";
 import { ScoresChart, TokensChart } from "./weekly-charts";
+import { useRuleName } from "@/lib/use-rule-name";
 
 const selectClass =
   "border-input bg-background dark:bg-input/30 h-8 rounded-lg border px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -34,6 +36,7 @@ const SEVERITY_VARIANT = { low: "outline", medium: "secondary", high: "destructi
 export function OverviewDashboard({ projectId }: { projectId: string }) {
   const t = useTranslations("overview");
   const tSessions = useTranslations("sessions");
+  const ruleName = useRuleName();
   const format = useFormatter();
   const [weeks, setWeeks] = useState<number>(DEFAULT_RANGE_WEEKS);
   // Cố định thời điểm mở trang để query key và `from` không đổi theo từng lần render.
@@ -94,6 +97,9 @@ export function OverviewDashboard({ projectId }: { projectId: string }) {
           <CardContent className="text-muted-foreground flex flex-col items-center gap-2 py-12 text-center text-sm">
             <InboxIcon className="size-6" />
             <p className="text-foreground font-medium">{t("empty.title")}</p>
+            <Link href={`/admin?project=${projectId}`} className="text-primary font-medium underline-offset-4 hover:underline">
+              {t("empty.invite")}
+            </Link>
           </CardContent>
         </Card>
       )}
@@ -301,7 +307,7 @@ export function OverviewDashboard({ projectId }: { projectId: string }) {
                       className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
                     >
                       <div className="flex flex-col gap-0.5">
-                        <code className="text-sm font-medium">{finding.ruleKey}</code>
+                        <span className="text-sm font-medium">{ruleName(finding.ruleKey)}</span>
                         <span className="text-muted-foreground text-xs">{t(`categories.${finding.category}`)}</span>
                       </div>
                       <div className="flex items-center gap-3 text-sm">

@@ -1,6 +1,5 @@
 {
   "title": "Instruction file suggestions for agents (AI)",
-  "description": "Agents can apply these with the MCP prompt improve-agents-md.",
   "range": "Time range",
   "days": "Last {days} days",
   "suggest": "Suggest instruction file changes",
