@@ -12,14 +12,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { useRouter } from "@/i18n/navigation";
-import type { ProjectSummary } from "@/lib/api/types";
+import type { ProjectSummary, User } from "@/lib/api/types";
 
 export function ProjectSwitcher({
   projects,
   currentProjectId,
+  role,
 }: {
   projects: ProjectSummary[];
   currentProjectId?: string;
+  role: User["role"];
 }) {
   const t = useTranslations("nav");
   const router = useRouter();
@@ -27,6 +29,7 @@ export function ProjectSwitcher({
   const current = projects.find((p) => p.id === currentProjectId);
 
   function roleLabel(p: ProjectSummary) {
+    if (role === "leader") return t("roles.leader");
     return p.isMember ? t("roles.member") : t("notMember");
   }
 
