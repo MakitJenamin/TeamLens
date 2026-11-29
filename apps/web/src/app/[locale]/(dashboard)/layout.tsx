@@ -24,7 +24,7 @@ export default async function DashboardLayout({
   return (
     <SidebarProvider>
       <AppSidebar user={me.user} projects={projects} />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <header className="bg-background/95 supports-backdrop-filter:bg-background/80 sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b px-3 backdrop-blur sm:px-4">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />

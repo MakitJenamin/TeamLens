@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api/client";
 import type { Leaderboard, Project } from "@/lib/api/types";
@@ -11,6 +11,7 @@ const categories = ["overall", "prompt_quality", "context", "correction_loop", "
 
 export function LeaderboardPanel({ projectId, isLeader }: { projectId: string; isLeader: boolean }) {
   const t = useTranslations("leaderboard");
+  const format = useFormatter();
   const [period, setPeriod] = useState<"week" | "month">("week");
   const [category, setCategory] = useState<(typeof categories)[number]>("overall");
   const [at, setAt] = useState("");
@@ -21,6 +22,10 @@ export function LeaderboardPanel({ projectId, isLeader }: { projectId: string; i
     queryFn: () => api.get<Leaderboard>(`/projects/${projectId}/leaderboard?period=${period}&category=${category}${at ? `&at=${at}` : ""}`),
   });
   const data = query.data;
+
+  function formatScore(score: number | null | undefined) {
+    return score == null ? "—" : format.number(score, { maximumFractionDigits: 1 });
+  }
 
   async function setSetting(key: "leaderboardEnabled" | "leaderboardPublic", value: boolean) {
     setSaving(true);
@@ -67,7 +72,7 @@ export function LeaderboardPanel({ projectId, isLeader }: { projectId: string; i
         {data.entries.length === 0 ? <p className="rounded-lg border p-6 text-center">{t("empty")}</p> :
           <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-lg text-sm">
             <thead className="bg-muted/50"><tr><th className="px-4 py-3 text-left">{t("rank")}</th><th className="px-4 py-3 text-left">{t("member")}</th><th className="px-4 py-3 text-right">{t("sessions")}</th><th className="px-4 py-3 text-right">{t("score")}</th></tr></thead>
-            <tbody>{data.entries.map((entry) => <tr key={entry.rank} className="border-t"><td className="px-4 py-3">{entry.rank}</td><td className="px-4 py-3">{entry.name ?? t("anonymous")}{entry.isSelf ? ` (${t("you")})` : ""}</td><td className="px-4 py-3 text-right">{entry.sessions}</td><td className="px-4 py-3 text-right font-medium">{category === "overall" ? entry.overall : entry.scores[category] ?? "—"}</td></tr>)}</tbody>
+            <tbody>{data.entries.map((entry) => <tr key={entry.rank} className="border-t"><td className="px-4 py-3">{entry.rank}</td><td className="px-4 py-3">{entry.name ?? t("anonymous")}{entry.isSelf ? ` (${t("you")})` : ""}</td><td className="px-4 py-3 text-right">{entry.sessions}</td><td className="px-4 py-3 text-right font-medium">{formatScore(category === "overall" ? entry.overall : entry.scores[category])}</td></tr>)}</tbody>
           </table></div>}
       </>}
     </>}

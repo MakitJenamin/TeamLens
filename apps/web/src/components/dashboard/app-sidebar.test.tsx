@@ -72,4 +72,12 @@ describe("AppSidebar", () => {
     renderSidebar({ ...member, role: "leader" });
     expect(screen.getByRole("link", { name: "Quản trị" })).toHaveAttribute("href", "/admin");
   });
+
+  it("project switcher hiện vai trò thật của người dùng", () => {
+    const { unmount } = renderSidebar({ ...member, role: "leader" });
+    expect(screen.getByRole("button", { name: "Chọn project" })).toHaveTextContent("Leader");
+    unmount();
+    renderSidebar(member);
+    expect(screen.getByRole("button", { name: "Chọn project" })).toHaveTextContent("Thành viên");
+  });
 });

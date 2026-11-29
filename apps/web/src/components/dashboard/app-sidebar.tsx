@@ -63,7 +63,7 @@ export function AppSidebar({ user, projects }: { user: User; projects: ProjectSu
         <Link href="/" className="flex h-8 items-center px-2 group-data-[collapsible=icon]:px-0">
           <Logo className="group-data-[collapsible=icon]:[&>span:last-child]:hidden" />
         </Link>
-        <ProjectSwitcher projects={projects} currentProjectId={currentProjectId} />
+        <ProjectSwitcher projects={projects} currentProjectId={currentProjectId} role={user.role} />
       </SidebarHeader>
       <SidebarContent>
         {currentProjectId && (

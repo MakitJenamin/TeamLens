@@ -4,5 +4,5 @@
   "leader": "Trưởng nhóm", "member": "Thành viên", "devices": "Thiết bị", "consents": "Lịch sử đồng ý", "views": "Ai đã xem", "loading": "Đang tải...",
   "noDevices": "Chưa có thiết bị nào.", "noConsents": "Chưa có lần đồng ý nào.", "noViews": "Chưa có ai xem dữ liệu của bạn.", "removedDevice": "Thiết bị không còn tồn tại",
   "revoked": "Đã rút đồng ý", "granted": "Đã cấp đồng ý", "backfillYes": "Có gửi dữ liệu cũ", "backfillNo": "Chỉ gửi dữ liệu mới", "deletedAccount": "Tài khoản không còn tồn tại", "session": "Session", "more": "Xem thêm",
-  "action": { "session.view": "Mở session", "session.ai": "Chạy AI trên session", "profile.view": "Xem hồ sơ" }, "sessionDeleted": "đã xóa"
+  "action": { "session_view": "Mở session", "session_ai": "Chạy AI trên session", "profile_view": "Xem hồ sơ" }, "sessionDeleted": "đã xóa"
 }
