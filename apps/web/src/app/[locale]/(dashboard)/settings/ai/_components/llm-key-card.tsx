@@ -21,15 +21,60 @@ import {
 import { ConfirmDialog } from "./confirm-dialog";
 import { useErrorMessage } from "./error-message";
 
-const PROVIDERS: LlmProvider[] = ["anthropic", "openai_compatible"];
+const DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1";
+
+type PresetId = "anthropic" | "openai_compatible" | "deepseek";
+
+interface ProviderPreset {
+  provider: LlmProvider;
+  /** Base URL cố định (ẩn ô nhập). `null` với OpenAI-compatible thì người dùng tự nhập. */
+  baseUrl: string | null;
+  defaultModel: string;
+  /** Gợi ý model (datalist). */
+  models: string[];
+  keyRequired: boolean;
+}
+
+/** Các thẻ provider trên form. DeepSeek là preset của `openai_compatible`, không phải provider riêng. */
+const PROVIDER_PRESETS: Record<PresetId, ProviderPreset> = {
+  anthropic: { provider: "anthropic", baseUrl: null, defaultModel: "", models: [], keyRequired: true },
+  openai_compatible: {
+    provider: "openai_compatible",
+    baseUrl: null,
+    defaultModel: "",
+    models: [],
+    keyRequired: false,
+  },
+  deepseek: {
+    provider: "openai_compatible",
+    baseUrl: DEEPSEEK_BASE_URL,
+    defaultModel: "deepseek-flash",
+    models: ["deepseek-flash", "deepseek-v4-pro"],
+    keyRequired: true,
+  },
+};
+
+const PRESET_IDS = Object.keys(PROVIDER_PRESETS) as PresetId[];
 
 /** Gợi ý base URL cho OpenAI-compatible (datalist). */
 export const BASE_URL_SUGGESTIONS = [
   "http://localhost:11434/v1",
   "https://api.openai.com/v1",
   "https://openrouter.ai/api/v1",
+  DEEPSEEK_BASE_URL,
   "http://localhost:1234/v1",
 ];
+
+/** Thẻ ứng với key đã lưu: base URL trùng một preset thì chọn preset đó. */
+function presetOf(saved: LlmKey | null): PresetId {
+  if (!saved) return "anthropic";
+  const base = saved.baseUrl?.trim().replace(/\/+$/, "");
+  const match = PRESET_IDS.find((id) => {
+    const preset = PROVIDER_PRESETS[id];
+    return preset.baseUrl !== null && preset.provider === saved.provider && preset.baseUrl === base;
+  });
+  return match ?? saved.provider;
+}
 
 /** Thẻ "API key của tôi": provider, base URL, model, key; Kiểm tra, Lưu, Xóa key. */
 export function LlmKeyCard() {
@@ -71,8 +116,10 @@ function LlmKeyForm({ saved }: { saved: LlmKey | null }) {
   const format = useFormatter();
   const errorMessage = useErrorMessage();
   const id = useId();
-  const [provider, setProvider] = useState<LlmProvider>(saved?.provider ?? "anthropic");
-  const [baseUrl, setBaseUrl] = useState(saved?.baseUrl ?? "");
+  const savedPreset = presetOf(saved);
+  const [presetId, setPresetId] = useState<PresetId>(savedPreset);
+  const preset = PROVIDER_PRESETS[presetId];
+  const [baseUrl, setBaseUrl] = useState(PROVIDER_PRESETS[savedPreset].baseUrl ? "" : (saved?.baseUrl ?? ""));
   const [model, setModel] = useState(saved?.model ?? "");
   const [apiKey, setApiKey] = useState("");
   const [status, setStatus] = useState<Status>(null);
@@ -82,22 +129,22 @@ function LlmKeyForm({ saved }: { saved: LlmKey | null }) {
   const test = useTestLlmKey();
   const remove = useDeleteLlmKey();
   const busy = save.isPending || test.isPending || remove.isPending;
-  const isCompatible = provider === "openai_compatible";
+  const customBaseUrl = preset.provider === "openai_compatible" && preset.baseUrl === null;
 
   /**
    * Body chung cho Lưu và Kiểm tra. Ô key trống: đã có key thì giữ key cũ (bỏ trường);
-   * chưa có key mà là OpenAI-compatible thì gửi chuỗi rỗng (Ollama không cần key).
+   * chưa có key mà provider không bắt buộc key thì gửi chuỗi rỗng (Ollama không cần key).
    */
   function buildBody(): PutLlmKeyRequest | null {
     const trimmedKey = apiKey.trim();
     const body: PutLlmKeyRequest = {
-      provider,
-      baseUrl: isCompatible ? baseUrl.trim() : null,
+      provider: preset.provider,
+      baseUrl: preset.baseUrl ?? (customBaseUrl ? baseUrl.trim() : null),
       model: model.trim(),
     };
     if (trimmedKey) body.apiKey = trimmedKey;
     else if (!saved) {
-      if (!isCompatible) {
+      if (preset.keyRequired) {
         setStatus({ kind: "error", message: t("apiKeyRequired") });
         return null;
       }
@@ -116,7 +163,7 @@ function LlmKeyForm({ saved }: { saved: LlmKey | null }) {
           kind: "ok",
           message: t("testOk", {
             model: res.model,
-            provider: t(`providers.${res.provider}`),
+            provider: t(`providers.${presetId}`),
             latency: res.latencyMs,
           }),
         }),
@@ -142,31 +189,35 @@ function LlmKeyForm({ saved }: { saved: LlmKey | null }) {
     });
   }
 
-  const apiKeyHint = saved ? t("apiKeySaved") : isCompatible ? t("apiKeyOptional") : null;
+  const apiKeyHint = saved ? t("apiKeySaved") : preset.keyRequired ? null : t("apiKeyOptional");
+
+  function choosePreset(next: PresetId) {
+    setPresetId(next);
+    // Về thẻ của key đã lưu thì trả lại model đã lưu, sang thẻ khác thì lấy model mặc định của thẻ.
+    setModel(next === savedPreset ? (saved?.model ?? "") : PROVIDER_PRESETS[next].defaultModel);
+    setStatus(null);
+  }
 
   return (
     <form onSubmit={onSave} className="space-y-4">
       <fieldset disabled={busy} className="space-y-4">
         <fieldset className="grid gap-2">
           <legend className="mb-2 text-sm font-medium">{t("provider")}</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {PROVIDERS.map((value) => (
+          <div className="grid gap-2 sm:grid-cols-3">
+            {PRESET_IDS.map((value) => (
               <label
                 key={value}
                 className={cn(
                   "flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm has-focus-visible:ring-2 has-focus-visible:ring-ring",
-                  provider === value && "border-primary bg-primary/5",
+                  presetId === value && "border-primary bg-primary/5",
                 )}
               >
                 <input
                   type="radio"
                   name="provider"
                   value={value}
-                  checked={provider === value}
-                  onChange={() => {
-                    setProvider(value);
-                    setStatus(null);
-                  }}
+                  checked={presetId === value}
+                  onChange={() => choosePreset(value)}
                   className="mt-0.5 accent-primary"
                 />
                 <span className="grid content-start gap-0.5">
@@ -180,7 +231,7 @@ function LlmKeyForm({ saved }: { saved: LlmKey | null }) {
           </div>
         </fieldset>
 
-        {isCompatible && (
+        {customBaseUrl && (
           <label className="grid gap-1 text-sm font-medium">
             {t("baseUrl")}
             <Input
@@ -205,10 +256,18 @@ function LlmKeyForm({ saved }: { saved: LlmKey | null }) {
           <Input
             name="model"
             required
-            placeholder={t(`modelPlaceholder.${provider}`)}
+            list={preset.models.length > 0 ? `${id}-models` : undefined}
+            placeholder={t(`modelPlaceholder.${presetId}`)}
             value={model}
             onChange={(e) => setModel(e.target.value)}
           />
+          {preset.models.length > 0 && (
+            <datalist id={`${id}-models`}>
+              {preset.models.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          )}
         </label>
 
         <label className="grid gap-1 text-sm font-medium">
