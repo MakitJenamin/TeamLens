@@ -15,12 +15,12 @@
   "backfillYes": "Có gửi dữ liệu cũ",
   "backfillNo": "Chỉ gửi dữ liệu mới",
   "deletedAccount": "Tài khoản không còn tồn tại",
-  "session": "Session",
   "more": "Xem thêm",
   "action": {
     "session_view": "Mở session",
     "session_ai": "Chạy AI trên session",
     "profile_view": "Xem hồ sơ"
   },
-  "sessionDeleted": "đã xóa"
+  "sessionDeleted": "Session đã xóa",
+  "sessionAt": "Session bắt đầu {date}"
 }

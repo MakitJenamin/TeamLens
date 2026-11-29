@@ -29,7 +29,7 @@ export default async function AdminPage({ params, searchParams }: PageProps<"/[l
   if (tab === "settings") {
     panel = <SettingsPanel />;
   } else if (tab === "audit") {
-    panel = <AuditPanel />;
+    panel = <AuditPanel users={await serverApi<User[]>("/users")} />;
   } else if (tab === "users") {
     panel = <UserAdmin users={await serverApi<User[]>("/users")} currentUserId={me.user.id} />;
   } else {

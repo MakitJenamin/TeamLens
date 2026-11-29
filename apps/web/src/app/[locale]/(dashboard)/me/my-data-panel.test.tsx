@@ -33,4 +33,28 @@ describe("MyDataPanel", () => {
     expect(line.textContent).toContain("21:58");
     expect(line.textContent).not.toMatch(/PM|AM/);
   });
+
+  it("thiết bị hiện tên hệ điều hành và trạng thái bằng chữ, session không hiện mã", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-29T12:00:00.000Z"));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/devices"))
+        return jsonResponse([
+          { id: "d-1", name: "LAPTOP-A", os: "windows", cliVersion: "0.2.2", status: "offline", lastSeenAt: "2026-11-27T12:00:00.000Z", createdAt: "2026-11-01T00:00:00.000Z", revokedAt: null },
+        ]);
+      if (url.includes("/me/session-views"))
+        return jsonResponse({
+          items: [{ id: "v-1", action: "session.view", sessionId: "7f0c1d2e-0000-4000-8000-000000000001", sessionStartedAt: "2026-11-28T03:00:00.000Z", actorId: "u-1", actorName: "Leader A", at: "2026-11-29T10:00:00.000Z" }],
+          nextCursor: null,
+        });
+      return jsonResponse([]);
+    });
+    renderWithProviders(<MyDataPanel name="Member" role="member" />);
+
+    expect(await screen.findByText("Windows · Ngoại tuyến 2 ngày · tl 0.2.2")).toBeInTheDocument();
+    expect(await screen.findByText(/Session bắt đầu/)).toBeInTheDocument();
+    expect(screen.queryByText(/7f0c1d2e/)).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
 });

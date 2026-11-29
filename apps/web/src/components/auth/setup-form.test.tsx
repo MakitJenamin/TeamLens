@@ -64,9 +64,9 @@ describe("SetupForm", () => {
     // Chưa gọi API ở bước tài khoản.
     expect(fetchMock).not.toHaveBeenCalled();
     await u.type(screen.getByLabelText("Tên project"), "Đội Web");
-    expect(screen.getByLabelText("Slug")).toHaveValue("doi-web");
+    expect(screen.getByLabelText("Mã project")).toHaveValue("doi-web");
     await u.type(screen.getByLabelText("Mẫu repo 1"), "github.com/acme/*");
-    await u.click(screen.getByRole("button", { name: "Thêm repo" }));
+    await u.click(screen.getByRole("button", { name: "Thêm mẫu repo" }));
     await u.type(screen.getByLabelText("Mẫu repo 2"), "github.com/acme/api");
     await u.click(screen.getByRole("button", { name: "Tạo và lấy link mời" }));
 
@@ -100,9 +100,9 @@ describe("SetupForm", () => {
     const u = userEvent.setup();
     renderWithProviders(<SetupForm />);
     await fillAccount(u);
-    await u.type(screen.getByLabelText("Slug"), "web");
+    await u.type(screen.getByLabelText("Mã project"), "web");
     await u.type(screen.getByLabelText("Tên project"), "Đội Web");
-    expect(screen.getByLabelText("Slug")).toHaveValue("web");
+    expect(screen.getByLabelText("Mã project")).toHaveValue("web");
   });
 
   it("bắt buộc ít nhất một repo pattern khi tạo project", async () => {

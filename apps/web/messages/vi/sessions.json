@@ -28,7 +28,7 @@
     "loadingMore": "Đang tải...",
     "emptyTitle": "Chưa có session nào",
     "errorTitle": "Không tải được danh sách session",
-    "tokensDetail": "Input {input} · output {output} · cache đọc {cacheRead} · cache ghi {cacheWrite}",
+    "tokensDetail": "Đầu vào {input} · đầu ra {output} · cache đọc {cacheRead} · cache ghi {cacheWrite}",
     "children": "{count} session con",
     "noResultsTitle": "Không tìm thấy session khớp",
     "matchTurn": "Lượt #{seq}:"
@@ -73,7 +73,7 @@
       "noInstructionFiles": "Không có",
       "bytes": "{bytes} byte",
       "parent": "Session cha",
-      "children": "Session con (subagent)",
+      "children": "Session con",
       "workType": "Loại việc"
     },
     "openParent": "Mở session cha",

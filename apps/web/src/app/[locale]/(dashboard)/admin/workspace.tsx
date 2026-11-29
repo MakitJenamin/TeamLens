@@ -302,7 +302,6 @@ function ProjectSettings({
         <h2 className="text-lg font-semibold">
           {t("members")} ({members.length})
         </h2>
-        <p className="text-sm text-muted-foreground">{t("membersHint")}</p>
         {candidates.length > 0 && (
           <ActionForm
             reset
@@ -334,7 +333,7 @@ function ProjectSettings({
               </div>
               <ActionForm
                 variant="destructive"
-                label={t("remove")}
+                label={t("removeMember")}
                 confirm={{ title: t("confirmMember", { name: m.name }) }}
                 submit={() => api.delete(path + "/members/" + m.userId)}
               />

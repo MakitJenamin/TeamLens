@@ -1,6 +1,5 @@
 {
   "title": "Đề xuất file hướng dẫn cho agent (AI)",
-  "description": "Agent áp dụng được qua prompt MCP improve-agents-md.",
   "range": "Khoảng thời gian",
   "days": "{days} ngày gần nhất",
   "suggest": "Đề xuất file hướng dẫn",

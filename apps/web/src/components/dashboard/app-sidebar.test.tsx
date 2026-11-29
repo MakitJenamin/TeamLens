@@ -48,7 +48,7 @@ describe("AppSidebar", () => {
       "Hồ sơ của tôi": "/projects/p-2/members/u1",
       "Skill Finder": "/projects/p-2/skills",
       "Thư viện prompt": "/projects/p-2/prompt-library",
-      Leaderboard: "/projects/p-2/leaderboard",
+      "Bảng xếp hạng": "/projects/p-2/leaderboard",
       "Của tôi": "/me",
       "Cài đặt AI": "/settings/ai",
     };
@@ -69,7 +69,7 @@ describe("AppSidebar", () => {
       Session: "/projects/p-2/sessions",
       "Skill Finder": "/projects/p-2/skills",
       "Thư viện prompt": "/projects/p-2/prompt-library",
-      Leaderboard: "/projects/p-2/leaderboard",
+      "Bảng xếp hạng": "/projects/p-2/leaderboard",
       "Quy tắc": "/projects/p-2/rules",
       "Của tôi": "/me",
       "Cài đặt AI": "/settings/ai",

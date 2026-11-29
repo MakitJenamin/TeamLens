@@ -13,6 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { api, ApiError } from "@/lib/api/client";
 import { useLlmKeyStatus } from "../../sessions/_components/session-ai";
 import type { OverviewWeek } from "./overview-types";
+import { useRuleName } from "@/lib/use-rule-name";
 
 type AiLocale = "vi" | "en";
 
@@ -44,6 +45,7 @@ function ApiMessage({ error }: { error: unknown }) {
 function Report({ result }: { result: AiResult }) {
   const t = useTranslations("teamReport");
   const tProfile = useTranslations("profile");
+  const ruleName = useRuleName();
   const format = useFormatter();
   const r = result.result as unknown as TeamReportResult;
   return (
@@ -62,7 +64,7 @@ function Report({ result }: { result: AiResult }) {
             {r.topIssues.map((issue) => (
               <li key={issue.ruleKey} className="flex flex-col gap-1 rounded-md border p-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <code className="bg-muted rounded px-1.5 py-0.5 break-all">{issue.ruleKey}</code>
+                  <span className="font-medium">{ruleName(issue.ruleKey)}</span>
                   <Badge variant={SEVERITY_VARIANT[issue.severity]}>{tProfile(`patterns.severity.${issue.severity}`)}</Badge>
                   <span className="text-muted-foreground">
                     {t("issueStats", { count: issue.count, members: issue.memberCount })}

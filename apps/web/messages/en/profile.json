@@ -37,7 +37,7 @@
   "patterns": {
     "title": "Habits to fix",
     "empty": "None found.",
-    "count": "{count} times",
+    "count": "{count, plural, one {# time} other {# times}}",
     "advice": "Advice",
     "examples": "Examples",
     "noExcerpt": "No excerpt",

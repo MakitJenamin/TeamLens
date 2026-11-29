@@ -20,6 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { api, ApiError } from "@/lib/api/client";
 import { useLlmKeyStatus } from "../../sessions/_components/session-ai";
+import { useRuleName } from "@/lib/use-rule-name";
 
 type AiLocale = "vi" | "en";
 const RANGE_DAYS = [7, 30, 90] as const;
@@ -74,6 +75,7 @@ function CopyButton({ text }: { text: string }) {
 function Result({ projectId, result }: { projectId: string; result: AiResult }) {
   const t = useTranslations("contextSuggestions");
   const tProfile = useTranslations("profile");
+  const ruleName = useRuleName();
   const format = useFormatter();
   const r = result.result as unknown as ContextSuggestionsResult;
   return (
@@ -97,7 +99,7 @@ function Result({ projectId, result }: { projectId: string; result: AiResult }) 
               <ul className="flex flex-wrap items-center gap-2 text-xs">
                 {s.rules.map((rule) => (
                   <li key={rule.ruleKey} className="flex flex-wrap items-center gap-1">
-                    <code className="bg-muted rounded px-1.5 py-0.5 break-all">{rule.ruleKey}</code>
+                    <span className="font-medium">{ruleName(rule.ruleKey)}</span>
                     <Badge variant={SEVERITY_VARIANT[rule.severity]}>{tProfile(`patterns.severity.${rule.severity}`)}</Badge>
                     <span className="text-muted-foreground">
                       {t("ruleStats", { count: rule.count, sessions: rule.sessionCount, members: rule.memberCount })}
@@ -120,7 +122,7 @@ function Result({ projectId, result }: { projectId: string; result: AiResult }) 
             {r.examples.map((e) => (
               <li key={`${e.ruleKey}-${e.sessionId}-${e.turnSeq}`} className="flex flex-col gap-1 rounded-md border p-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <code className="bg-muted rounded px-1.5 py-0.5 break-all">{e.ruleKey}</code>
+                  <span className="font-medium">{ruleName(e.ruleKey)}</span>
                   <Link
                     href={`/projects/${projectId}/sessions/${e.sessionId}#turn-${e.turnSeq}`}
                     className="text-muted-foreground underline-offset-4 hover:underline"
@@ -184,7 +186,6 @@ export function ContextSuggestionsCard({ projectId }: { projectId: string }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <p className="text-muted-foreground text-sm">{t("description")}</p>
         {keyStatus.data &&
           (hasKey ? (
             <div className="flex flex-col gap-3">

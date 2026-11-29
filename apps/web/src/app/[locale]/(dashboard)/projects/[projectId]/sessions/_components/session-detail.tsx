@@ -26,6 +26,7 @@ import { FindingExplain, SessionAiCard } from "./session-ai";
 import { parseFindings, sessionDuration, summarizeToolInput, type SessionFinding } from "./format";
 import { groupNotes, type NoteViewer, TurnNotes, useSessionNotes } from "./session-notes";
 import { TimelinePager, TURNS_PER_PAGE, useTimelinePage } from "./timeline-pages";
+import { useRuleName } from "@/lib/use-rule-name";
 
 /**
  * Finding của session (API của Người 2, contract M1.9). Lỗi, 404 hay dạng lạ đều trả null để ẩn khu vực,
@@ -285,6 +286,7 @@ function SeverityBadge({ severity }: { severity: string }) {
 
 function FindingsPanel({ sessionId, findings }: { sessionId: string; findings: SessionFinding[] }) {
   const t = useTranslations("sessions.findings");
+  const ruleName = useRuleName();
   return (
     <Card>
       <CardHeader>
@@ -298,7 +300,7 @@ function FindingsPanel({ sessionId, findings }: { sessionId: string; findings: S
             {findings.map((f) => (
               <li key={f.id} className="flex flex-wrap items-center gap-2 text-sm">
                 <SeverityBadge severity={f.severity} />
-                <span className="font-mono text-xs">{f.ruleId}</span>
+                <span className="text-xs font-medium">{ruleName(f.ruleId)}</span>
                 <span className="min-w-0 flex-1 break-words">{f.message}</span>
                 {f.turnSeq !== null && (
                   <a href={`#turn-${f.turnSeq}`} className="text-primary text-xs underline-offset-4 hover:underline">
