@@ -242,7 +242,7 @@ Server NestJS có hai nhóm API: `/agent/v1/*` cho CLI (xác thực bằng devic
 
 **Leader chuẩn bị (một lần):**
 
-1. `docker compose up -d` trên VPS, mở web lần đầu.
+1. Trên VPS: `git clone` repo rồi `./setup.sh` (hỏi tên miền, tự sinh mật khẩu và khóa), mở web lần đầu.
 2. Trang `/setup` là một wizard: tạo tài khoản leader (email + mật khẩu) → tạo project đầu tiên + repo pattern → hiện ngay link mời và câu lệnh cài để copy.
 3. Leader gửi link (hoặc câu lệnh) cho cả nhóm qua kênh chat.
 
@@ -411,7 +411,7 @@ Thiết kế đầy đủ, task và vùng sở hữu: [AI_PLAN.md](AI_PLAN.md). 
 Điểm do AI đưa ra (nếu có) không tính vào leaderboard.
 
 **MCP**
-- Một endpoint Streamable HTTP ở `/api/v1/mcp`. Member cài bằng `claude mcp add teamlens -- tl mcp` (`tl mcp` là cầu nối stdio, dùng device token sẵn có). Leader tạo token `tlp_` ở trang "Cài đặt AI" rồi cấu hình agent gọi thẳng endpoint.
+- Một endpoint Streamable HTTP ở `/api/v1/mcp`. Member cài ở bước cuối của `tl join` (chọn agent trong danh sách) hoặc bằng `tl mcp install`: ghi mục `teamlens` chạy `tl mcp` (cầu nối stdio, dùng device token sẵn có) vào config của Claude Code, Codex, Claude Desktop, Cursor. Leader tạo token `tlp_` ở trang "Cài đặt AI" rồi cấu hình agent gọi thẳng endpoint.
 - Tool thấy đúng dữ liệu người dùng thấy trên dashboard. Agent của người dùng là AI, nên MCP không cần key nào trên server.
 - Tool đọc: dự án, thành viên, tổng quan, leaderboard, hồ sơ, tìm và đọc session, finding, rule, cụm skill, thư viện prompt, kết quả AI của chính mình.
 - Tool ghi cho leader: soạn và chạy thử rule, lưu rule, **bật/tắt rule** (ghi audit giá trị cũ và mới, rồi chạy lại rule), thêm ghi chú session.
@@ -471,8 +471,8 @@ Một session chỉ thuộc một project. Nếu một repo khớp pattern của
 
 ### 11.3 Triển khai self-host
 
-- `docker compose up -d` với 4 container: `api` (NestJS, kèm worker pg-boss), `web` (Next.js), `postgres`, `caddy` (reverse proxy, tự cấp HTTPS Let's Encrypt).
-- Cấu hình qua `.env`: `TEAMLENS_PUBLIC_URL`, `DATABASE_URL`, `TEAMLENS_SECRET_KEY`, SMTP (tùy chọn, để gửi invite qua email).
+- `./setup.sh` ở gốc repo ghi `deploy/.env`, cài Docker nếu thiếu rồi chạy `docker compose up -d --build --wait` với 4 container: `api` (NestJS, kèm worker pg-boss), `web` (Next.js), `postgres`, `caddy` (reverse proxy, tự cấp HTTPS Let's Encrypt).
+- Cấu hình qua `deploy/.env`: `TEAMLENS_DOMAIN`, `POSTGRES_PASSWORD`, `TEAMLENS_SECRET_KEY` (setup.sh tự sinh hai biến sau nếu bấm Enter).
 - Lần chạy đầu: wizard `/setup` tạo tài khoản leader đầu tiên, project đầu tiên và repo pattern, rồi hiện link mời + câu lệnh cài cho thành viên (mục 7.1).
 - Cấu hình tối thiểu ước tính cho team 20 người: VPS 2 vCPU, 4 GB RAM, 40 GB SSD (cần đo lại khi có dữ liệu thật).
 - Cài `tl` trên máy thành viên bằng lệnh chung `irm https://github.com/MakitJenamin/TeamLens/releases/latest/download/install.ps1 | iex` (hoặc bản CMD với `install.cmd`), không qua server TeamLens: script (nguồn `deploy/install.ps1`, `deploy/install.cmd`, đính kèm làm asset của mỗi GitHub Release) tải `SHA256SUMS` và `tl-x86_64-pc-windows-msvc.zip` từ `releases/latest/download`, kiểm tra SHA-256 trước khi giải nén, đặt `tl.exe` vào `%LOCALAPPDATA%\teamlens\bin`, thêm vào PATH của user. Script không tham gia nhóm; thành viên chạy tiếp `tl join <link mời>`. (Endpoint `GET /install.ps1?code=` cũ đã gỡ.)
