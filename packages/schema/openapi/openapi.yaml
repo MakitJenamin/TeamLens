@@ -156,6 +156,8 @@ paths:
     $ref: './rules.yaml#/paths/~1api~1v1~1projects~1{projectId}~1rules~1rerun'
   /api/v1/projects/{projectId}/rules/rerun/status:
     $ref: './rules.yaml#/paths/~1api~1v1~1projects~1{projectId}~1rules~1rerun~1status'
+  /api/v1/projects/{projectId}/ai/context-suggestions:
+    $ref: './rules.yaml#/paths/~1api~1v1~1projects~1{projectId}~1ai~1context-suggestions'
   /api/v1/projects/{projectId}/rules:
     $ref: './rules.yaml#/paths/~1api~1v1~1projects~1{projectId}~1rules'
   /api/v1/projects/{projectId}/rules/{key}:
@@ -369,6 +371,18 @@ components:
       $ref: './rules.yaml#/components/schemas/RuleRerunAccepted'
     ProjectRule:
       $ref: './rules.yaml#/components/schemas/ProjectRule'
+    RunContextSuggestionsRequest:
+      $ref: './rules.yaml#/components/schemas/RunContextSuggestionsRequest'
+    ContextSuggestionRule:
+      $ref: './rules.yaml#/components/schemas/ContextSuggestionRule'
+    ContextSuggestion:
+      $ref: './rules.yaml#/components/schemas/ContextSuggestion'
+    ContextSuggestionExample:
+      $ref: './rules.yaml#/components/schemas/ContextSuggestionExample'
+    ContextSuggestionsResult:
+      $ref: './rules.yaml#/components/schemas/ContextSuggestionsResult'
+    ContextSuggestionsSaved:
+      $ref: './rules.yaml#/components/schemas/ContextSuggestionsSaved'
     RuleTestResult:
       $ref: './rules.yaml#/components/schemas/RuleTestResult'
     RuleRerunStatus:

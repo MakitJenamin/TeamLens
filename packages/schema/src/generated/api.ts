@@ -702,6 +702,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{projectId}/ai/context-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * C3 · đề xuất bổ sung file hướng dẫn đã lưu của leader
+         * @description Chỉ trả kết quả của chính người gọi (kind `context_suggestions`, subjectType `project`, theo `locale`), hoặc
+         *     `null`. **Chỉ leader** (member nhận `403`). Không dựng lại dữ liệu nên không ghi audit.
+         */
+        get: operations["getContextSuggestions"];
+        put?: never;
+        /**
+         * C3 · AI đề xuất đoạn nên thêm vào CLAUDE.md hoặc AGENTS.md từ lỗi lặp lại của project (leader)
+         * @description Trả `AiResult` kind `context_suggestions`, subjectType `project` (subjectId là `projectId`), `result` theo
+         *     `ContextSuggestionsResult`. Ghi đè bản cũ của người gọi (cùng project và locale). **Chỉ leader.**
+         *
+         *     **Dữ liệu gửi cho LLM** (key của người gọi), **không có nội dung repo** (server không có): trong khoảng
+         *     `from`/`to` (mặc định 30 ngày, tối đa 90) các **rule bị vi phạm lặp lại** (ít nhất 3 finding và ít nhất 2 session,
+         *     tối đa 8 rule: khóa, nhóm, mức, số finding, số session, số người, lời khuyên của rule); mỗi rule trong 4 rule đầu
+         *     kèm tối đa 2 đoạn trích prompt thật của người dùng làm bằng chứng (mỗi đoạn tối đa 300 ký tự, đã che secret ở máy
+         *     thành viên); và số liệu về file hướng dẫn: số session gốc, số session có và không có file hướng dẫn, các đường dẫn
+         *     file hướng dẫn thường gặp (chỉ đường dẫn và kích thước, không có nội dung), số session theo agent.
+         *
+         *     **AI chỉ trả về đoạn văn nên thêm** (Markdown), lý do và mã rule (`r1`...). Server lọc mã không hợp lệ, tự điền số
+         *     liệu của rule, các đoạn trích làm bằng chứng và thống kê file hướng dẫn. Đoạn văn không được bịa lệnh hay đường dẫn:
+         *     chỗ chưa biết dùng chỗ giữ chỗ như `<lệnh test của project>`. Server **không ghi file nào**; agent có thể áp dụng
+         *     qua MCP (prompt `improve-agents-md`) sau khi leader đồng ý.
+         *
+         *     **Quyền riêng tư:** đoạn trích là prompt của thành viên gửi cho nhà cung cấp LLM nên ghi audit
+         *     `context_suggestions.ai`. Kết quả có `sessionId` của các session làm bằng chứng nên khi leader xóa dữ liệu của người
+         *     gõ (M5.6), kết quả nhắc tới session của họ cũng bị xóa.
+         *
+         *     Lỗi riêng: `409 no_findings` (chưa có rule nào bị vi phạm lặp lại trong khoảng). Chưa có key thì
+         *     `409 llm_key_missing` trước khi đụng dữ liệu.
+         */
+        post: operations["runContextSuggestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{projectId}/rules": {
         parameters: {
             query?: never;
@@ -2227,6 +2274,76 @@ export interface components {
             source: "default" | "project";
             needsRerun: boolean;
         };
+        RunContextSuggestionsRequest: {
+            locale: components["schemas"]["AiLocale"];
+            /**
+             * Format: date-time
+             * @description Chỉ tính finding của session bắt đầu từ mốc này. Mặc định 30 ngày trước `to`; tối đa 90 ngày.
+             */
+            from?: string;
+            /**
+             * Format: date-time
+             * @description Chỉ tính finding của session bắt đầu trước mốc này. Mặc định bây giờ.
+             */
+            to?: string;
+        };
+        /** @description Rule làm căn cứ cho một đề xuất, số liệu do server điền. */
+        ContextSuggestionRule: {
+            ruleKey: string;
+            category: components["schemas"]["ScoreCategory"];
+            /** @enum {string} */
+            severity: "low" | "medium" | "high";
+            /** @description Số finding của rule trong khoảng. */
+            count: number;
+            sessionCount: number;
+            memberCount: number;
+        };
+        ContextSuggestion: {
+            /** @description Tiêu đề ngắn của đề xuất, do AI viết. */
+            title: string;
+            /**
+             * @description File nên thêm vào (`both` khi dùng được cho cả hai).
+             * @enum {string}
+             */
+            target: "CLAUDE.md" | "AGENTS.md" | "both";
+            /** @description Đoạn Markdown nên thêm nguyên văn, tối đa 1500 ký tự. Chỗ chưa biết dùng chỗ giữ chỗ, không bịa lệnh. */
+            text: string;
+            /** @description Vì sao nên thêm, có trích số liệu, do AI viết. */
+            reason: string;
+            /** @description Các rule làm căn cứ (từ dữ liệu của server). */
+            rules: components["schemas"]["ContextSuggestionRule"][];
+        };
+        /** @description Đoạn trích prompt làm bằng chứng đã gửi cho AI (từ dữ liệu của server). */
+        ContextSuggestionExample: {
+            ruleKey: string;
+            sessionId: components["schemas"]["Id"];
+            turnSeq: number;
+            /** @description Tối đa 300 ký tự, đã che secret ở máy thành viên. */
+            excerpt: string;
+        };
+        /** @description `result` của `AiResult` kind `context_suggestions` (C3). Có thể không có đề xuất nào. */
+        ContextSuggestionsResult: {
+            range: {
+                /** Format: date-time */
+                from: string;
+                /** Format: date-time */
+                to: string;
+            };
+            /** @description Thống kê file hướng dẫn của các session gốc trong khoảng (từ dữ liệu của server, không có nội dung file). */
+            instructionFiles: {
+                sessions: number;
+                withFile: number;
+                withoutFile: number;
+            };
+            /** @description Một đến hai câu nhận định chung, do AI viết. */
+            summary: string;
+            suggestions: components["schemas"]["ContextSuggestion"][];
+            examples: components["schemas"]["ContextSuggestionExample"][];
+        };
+        ContextSuggestionsSaved: {
+            /** @description Kết quả `context_suggestions` của người gọi, hoặc null. */
+            result: components["schemas"]["AiResult"] | null;
+        };
         RuleTestResult: {
             sampledSessions: number;
             matchedSessions: number;
@@ -3526,52 +3643,6 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Mã mời không tồn tại (`error`: `invite_not_found`). */
-        InviteNotFound: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "error": "invite_not_found",
-                 *       "message": "Link mời không đúng. Hãy xin leader link mới."
-                 *     }
-                 */
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description Link không dùng được nữa (`error`: `invite_expired`, `invite_used_up` hoặc `invite_revoked`). */
-        InviteUnusable: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "error": "invite_expired",
-                 *       "message": "Link mời đã hết hạn. Hãy xin leader link mới."
-                 *     }
-                 */
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description Quá 10 request/phút từ một IP (`error`: `rate_limited`). Thử lại sau `Retry-After` giây. */
-        RateLimited: {
-            headers: {
-                "Retry-After"?: number;
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "error": "rate_limited",
-                 *       "message": "Thử lại sau ít phút."
-                 *     }
-                 */
-                "application/json": components["schemas"]["Error"];
-            };
-        };
         /** @description Kết quả AI vừa tạo (đã lưu, ghi đè bản cũ của người gọi). */
         AiResultOk: {
             headers: {
@@ -3630,6 +3701,52 @@ export interface components {
                  * @example {
                  *       "error": "llm_timeout",
                  *       "message": "AI trả lời quá lâu. Thử lại sau."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Mã mời không tồn tại (`error`: `invite_not_found`). */
+        InviteNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": "invite_not_found",
+                 *       "message": "Link mời không đúng. Hãy xin leader link mới."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Link không dùng được nữa (`error`: `invite_expired`, `invite_used_up` hoặc `invite_revoked`). */
+        InviteUnusable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": "invite_expired",
+                 *       "message": "Link mời đã hết hạn. Hãy xin leader link mới."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Quá 10 request/phút từ một IP (`error`: `rate_limited`). Thử lại sau `Retry-After` giây. */
+        RateLimited: {
+            headers: {
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": "rate_limited",
+                 *       "message": "Thử lại sau ít phút."
                  *     }
                  */
                 "application/json": components["schemas"]["Error"];
@@ -5140,6 +5257,69 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getContextSuggestions: {
+        parameters: {
+            query?: {
+                locale?: components["schemas"]["AiLocale"];
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả đã lưu hoặc `null`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextSuggestionsSaved"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    runContextSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunContextSuggestionsRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AiResultOk"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Chưa có API key (`llm_key_missing`) hoặc chưa có rule nào bị vi phạm lặp lại trong khoảng (`no_findings`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["LlmKeyRejected"];
+            429: components["responses"]["LlmQuotaExceeded"];
+            502: components["responses"]["LlmProviderError"];
+            504: components["responses"]["LlmTimeout"];
         };
     };
     listProjectRules: {
