@@ -343,7 +343,7 @@ describe('TeamLens API (e2e)', () => {
       await admin.get('/api/v1/projects/khong-phai-uuid').expect(404);
     });
 
-    it('leader đổi vai trò toàn server; không hạ được leader cuối cùng', async () => {
+    it('leader đổi vai trò toàn server; không đổi được vai trò của chính mình', async () => {
       const leader = await loginAs('leader@teamlens.local');
       // member2 có sẵn email + mật khẩu nên nâng được ngay.
       const raised = await leader
@@ -379,10 +379,23 @@ describe('TeamLens API (e2e)', () => {
       });
       await loginAs('moi@teamlens.local');
 
-      // Hạ hết leader khác thì leader cuối cùng bị giữ lại.
+      // Tự đổi vai trò của mình bị chặn kể cả khi còn leader khác (member không đăng nhập
+      // dashboard được), và kể cả khi giữ nguyên vai trò.
       const [{ id: adminId }] = await querySql<{ id: string }>(
         `SELECT id FROM users WHERE email = 'admin@teamlens.local'`,
       );
+      for (const role of ['member', 'leader']) {
+        const self = await leader
+          .patch(`/api/v1/users/${leaderId}`)
+          .send({ role })
+          .expect(400);
+        expect(self.body.error).toBe('cannot_change_own_role');
+      }
+      const [{ role: stillLeader }] = await querySql<{ role: string }>(
+        `SELECT role FROM users WHERE id = '${leaderId}'`,
+      );
+      expect(stillLeader).toBe('leader');
+      // Leader khác vẫn hạ được bình thường.
       for (const id of [adminId, noEmail]) {
         await leader
           .patch(`/api/v1/users/${id}`)
@@ -392,8 +405,8 @@ describe('TeamLens API (e2e)', () => {
       const last = await leader
         .patch(`/api/v1/users/${leaderId}`)
         .send({ role: 'member' })
-        .expect(409);
-      expect(last.body.error).toBe('last_leader');
+        .expect(400);
+      expect(last.body.error).toBe('cannot_change_own_role');
       await leader
         .patch(`/api/v1/users/${adminId}`)
         .send({ role: 'leader' })

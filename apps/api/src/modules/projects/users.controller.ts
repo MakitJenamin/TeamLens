@@ -111,6 +111,7 @@ export class UsersController {
 
   /**
    * Đổi vai trò. Nâng lên leader cần email + mật khẩu nếu user chưa có;
+   * không đổi được vai trò của chính mình (member không có mật khẩu, tự hạ là tự khóa mình khỏi dashboard);
    * không cho hạ leader cuối cùng (khóa các dòng leader để hai request song song không cùng lọt).
    */
   @Patch(':userId')
@@ -120,6 +121,13 @@ export class UsersController {
     @Body({ schema: updateRoleSchema }) body: z.infer<typeof updateRoleSchema>,
   ): Promise<AuthUser> {
     if (!isUuid(userId)) throw notFound('Không tìm thấy người dùng');
+    if (userId === actor.id) {
+      throw new ApiError(
+        400,
+        'cannot_change_own_role',
+        'Không đổi được vai trò của chính mình',
+      );
+    }
     const passwordHash = body.password
       ? await hashPassword(body.password)
       : undefined;

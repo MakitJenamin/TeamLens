@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { ProjectDetail } from "@/lib/api/types";
 import { jsonResponse, renderWithProviders } from "@/test/utils";
-import { ProjectAdmin } from "./workspace";
+import { ProjectAdmin, UserAdmin } from "./workspace";
 
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
@@ -53,5 +53,20 @@ describe("ProjectAdmin", () => {
     await u.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Gỡ" }));
     await waitFor(() => expect(calls).toContain("DELETE /api/v1/projects/p1/repos/r1"));
     expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe("UserAdmin", () => {
+  it("không có nút đổi vai trò ở dòng của chính mình", () => {
+    const users = [
+      { id: "l1", name: "Lan", email: "lan@x.vn", role: "leader" as const },
+      { id: "l2", name: "Long", email: "long@x.vn", role: "leader" as const },
+      { id: "m1", name: "An", email: null, role: "member" as const },
+    ];
+    renderWithProviders(<UserAdmin users={users} currentUserId="l1" />);
+    const row = (name: string) => screen.getByText(name, { selector: "strong" }).closest("li") as HTMLElement;
+    expect(within(row("Lan")).queryByRole("button", { name: "Hạ xuống thành viên" })).toBeNull();
+    expect(within(row("Long")).getByRole("button", { name: "Hạ xuống thành viên" })).toBeInTheDocument();
+    expect(within(row("An")).getByRole("button", { name: "Nâng lên leader" })).toBeInTheDocument();
   });
 });

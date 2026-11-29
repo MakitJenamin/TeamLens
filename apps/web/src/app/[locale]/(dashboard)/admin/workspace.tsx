@@ -154,7 +154,8 @@ export function UserAdmin({ users, currentUserId }: { users: User[]; currentUser
                   {user.email ? ` · ${user.email}` : ""}
                 </p>
               </div>
-              {user.role === "leader" ? (
+              {/* Không đổi vai trò của chính mình: member không có mật khẩu, tự hạ là tự khóa mình (API cũng chặn). */}
+              {user.id === currentUserId ? null : user.role === "leader" ? (
                 <ActionForm
                   label={t("makeMember")}
                   confirm={{
