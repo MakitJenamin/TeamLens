@@ -55,9 +55,11 @@ Trên máy Windows của mỗi người:
    ```powershell
    irm https://github.com/MakitJenamin/TeamLens/releases/latest/download/install.ps1 | iex
    ```
-2. `tl join <link mời>`, Enter.
-3. Code bằng Claude Code hoặc Codex như thường. Session trong repo khớp mẫu tự lên dashboard.
+2. `tl join <link mời>`, Enter. Bước cuối hiện danh sách agent trên máy (Claude Code, Codex, Claude Desktop, Cursor) đã chọn sẵn: Space để bỏ chọn, Enter để cài TeamLens vào agent.
+3. Code bằng Claude Code hoặc Codex như thường. Session trong repo khớp mẫu tự lên dashboard. Hỏi agent về dữ liệu TeamLens ("session hôm qua của tôi mắc vấn đề gì?") cũng được.
 4. `tl open` để vào dashboard, `tl status` để xem trạng thái.
+
+Cài thêm agent sau này: `tl mcp install`. Gỡ khỏi agent: `tl mcp uninstall`.
 
 ## Môi trường dev
 
