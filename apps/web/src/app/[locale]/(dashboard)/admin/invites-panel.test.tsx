@@ -75,6 +75,46 @@ describe("InvitesPanel", () => {
     expect(screen.queryByText(created.url)).not.toBeInTheDocument();
   });
 
+  it("thu hồi link vừa tạo thì khung Link mời mới biến mất", async () => {
+    const u = userEvent.setup();
+    let status = "active";
+    mockApi({
+      "GET /api/v1/projects/p1/invites": () => jsonResponse([{ ...created.invite, status }]),
+      "POST /api/v1/projects/p1/invites": () => jsonResponse(created, 201),
+      "DELETE /api/v1/projects/p1/invites/c": () => {
+        status = "revoked";
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderWithProviders(<InvitesPanel projectId="p1" />);
+    await u.click(await screen.findByRole("button", { name: "Tạo link mời" }));
+    expect(await screen.findByText(created.url)).toBeInTheDocument();
+
+    await u.click(await screen.findByRole("button", { name: "Thu hồi" }));
+    await u.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Thu hồi" }));
+    await waitFor(() => expect(screen.queryByText(created.url)).not.toBeInTheDocument());
+    expect(screen.queryByRole("heading", { name: "Link mời mới" })).toBeNull();
+  });
+
+  it("link vừa tạo hết hiệu lực (hết hạn, hết lượt) thì khung tự ẩn khi danh sách tải lại", async () => {
+    const u = userEvent.setup();
+    let status = "active";
+    mockApi({
+      "GET /api/v1/projects/p1/invites": () => jsonResponse([{ ...created.invite, status }, invites[0]]),
+      "POST /api/v1/projects/p1/invites": () => jsonResponse(created, 201),
+      "DELETE /api/v1/projects/p1/invites/a": () => new Response(null, { status: 204 }),
+    });
+    renderWithProviders(<InvitesPanel projectId="p1" />);
+    await u.click(await screen.findByRole("button", { name: "Tạo link mời" }));
+    expect(await screen.findByText(created.url)).toBeInTheDocument();
+
+    // Link vừa tạo hết hạn trên server; thu hồi link khác làm danh sách tải lại.
+    status = "expired";
+    await u.click(screen.getAllByRole("button", { name: "Thu hồi" })[1]);
+    await u.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Thu hồi" }));
+    await waitFor(() => expect(screen.queryByText(created.url)).not.toBeInTheDocument());
+  });
+
   it("không nhập giới hạn lượt thì gửi maxUses null", async () => {
     const u = userEvent.setup();
     const fetchMock = mockApi({
