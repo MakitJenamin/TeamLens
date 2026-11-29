@@ -34,14 +34,14 @@
     "noValue": "—"
   },
   "patterns": {
-    "title": "Anti-pattern hay mắc",
-    "empty": "Chưa có anti-pattern.",
+    "title": "Thói quen cần sửa",
+    "empty": "Chưa thấy thói quen cần sửa.",
     "count": "{count} lần",
     "advice": "Lời khuyên",
     "examples": "Ví dụ",
     "noExcerpt": "Không có đoạn trích",
     "openSession": "Xem session",
-    "turn": "turn {seq}",
+    "turn": "lượt {seq}",
     "severity": {
       "low": "Thấp",
       "medium": "Trung bình",

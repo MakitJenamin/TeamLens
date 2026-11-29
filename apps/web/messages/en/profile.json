@@ -34,8 +34,8 @@
     "noValue": "—"
   },
   "patterns": {
-    "title": "Common anti-patterns",
-    "empty": "No anti-patterns yet.",
+    "title": "Habits to fix",
+    "empty": "None found.",
     "count": "{count} times",
     "advice": "Advice",
     "examples": "Examples",

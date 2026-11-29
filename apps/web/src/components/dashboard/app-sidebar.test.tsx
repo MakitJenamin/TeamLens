@@ -55,7 +55,7 @@ describe("AppSidebar", () => {
     for (const [label, href] of Object.entries(expected)) {
       expect(screen.getByRole("link", { name: label })).toHaveAttribute("href", href);
     }
-    for (const label of ["Tổng quan", "Thành viên", "Rule"]) {
+    for (const label of ["Tổng quan", "Thành viên", "Quy tắc"]) {
       expect(screen.queryByRole("link", { name: label })).not.toBeInTheDocument();
     }
   });
@@ -70,7 +70,7 @@ describe("AppSidebar", () => {
       "Skill Finder": "/projects/p-2/skills",
       "Thư viện prompt": "/projects/p-2/prompt-library",
       Leaderboard: "/projects/p-2/leaderboard",
-      Rule: "/projects/p-2/rules",
+      "Quy tắc": "/projects/p-2/rules",
       "Của tôi": "/me",
       "Cài đặt AI": "/settings/ai",
     };

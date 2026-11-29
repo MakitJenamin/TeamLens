@@ -15,8 +15,7 @@
   "errors": {
     "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
     "network": "Không kết nối được tới máy chủ.",
-    "dashboardTitle": "Không tải được dữ liệu",
-    "dashboardDescription": "Máy chủ API không phản hồi hoặc trả lỗi."
+    "dashboardTitle": "Không tải được dữ liệu"
   },
   "notFound": {
     "title": "Không tìm thấy trang"

@@ -66,7 +66,7 @@ describe("SessionAiCard", () => {
     mockFetch((url) => (url.endsWith("/me/llm-key") ? jsonResponse({ key: null }) : undefined));
     renderWithProviders(<SessionAiCard sessionId="s-1" />);
 
-    const link = await screen.findByRole("link", { name: "Thêm API key" });
+    const link = await screen.findByRole("link", { name: "Thêm API key AI" });
     expect(link).toHaveAttribute("href", "/settings/ai");
     expect(screen.queryByRole("button", { name: /Tóm tắt/ })).not.toBeInTheDocument();
   });
@@ -81,9 +81,9 @@ describe("SessionAiCard", () => {
     expect(await screen.findByText("Sửa lỗi đăng nhập")).toBeInTheDocument();
     expect(screen.getByText("Sửa lỗi")).toBeInTheDocument();
     expect(screen.getByText("src/login.ts")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Turn 3" })).toHaveAttribute("href", "#turn-3");
+    expect(screen.getByRole("link", { name: "Lượt 3" })).toHaveAttribute("href", "#turn-3");
     expect(screen.getByText(/Chỉ bạn thấy kết quả này · qwen2.5:3b/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Làm lại: Tóm tắt" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Làm lại: Tóm tắt session" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Đánh giá kết quả" })).toBeInTheDocument();
   });
 
@@ -133,8 +133,8 @@ describe("SessionAiCard", () => {
     });
     renderWithProviders(<SessionAiCard sessionId="s-1" />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Tóm tắt" }));
-    expect(await screen.findByText(/Nhà cung cấp AI từ chối API key/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Tóm tắt session" }));
+    expect(await screen.findByText(/API key sai/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Mở Cài đặt AI" })).toHaveAttribute("href", "/settings/ai");
   });
 
@@ -151,8 +151,8 @@ describe("SessionAiCard", () => {
       </>,
     );
 
-    expect(await screen.findByRole("button", { name: "Tóm tắt" })).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Kiểm tra" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Tóm tắt session" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Kiểm tra key" })).toBeInTheDocument();
   });
 
   it("dùng chung cache key với trang Cài đặt AI: chưa có key thì form vẫn hiện", async () => {
@@ -164,8 +164,8 @@ describe("SessionAiCard", () => {
       </>,
     );
 
-    expect(await screen.findByRole("link", { name: "Thêm API key" })).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Kiểm tra" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Thêm API key AI" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Kiểm tra key" })).toBeInTheDocument();
   });
 
   it("API key lỗi (404 cũ): ẩn thẻ AI", async () => {
@@ -201,10 +201,10 @@ describe("FindingExplain", () => {
     });
     renderWithProviders(<FindingExplain sessionId="s-1" findingId="f-1" />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Giải thích" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Giải thích vấn đề" }));
     expect(await screen.findByText("Ba prompt liên tiếp báo vẫn lỗi.")).toBeInTheDocument();
     expect(screen.getByText("Đưa ví dụ tái hiện.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Turn 6" })).toHaveAttribute("href", "#turn-6");
-    expect(screen.getByRole("button", { name: "Làm lại: Giải thích" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Lượt 6" })).toHaveAttribute("href", "#turn-6");
+    expect(screen.getByRole("button", { name: "Làm lại: Giải thích vấn đề" })).toBeInTheDocument();
   });
 });

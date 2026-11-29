@@ -42,6 +42,17 @@ src/app/[locale]/(dashboard)/        # layout có sidebar + các màn hình
 - **Màn hình chưa làm:** dùng `PagePlaceholder` (tiêu đề + mô tả + mã task). Người làm task thay nội dung `page.tsx` tương ứng; sidebar đã có đủ link, không cần sửa.
 - Dark mode theo hệ thống (`next-themes`, class `.dark`); giao diện phải dùng được ở màn hình hẹp.
 
+## Chữ trên UI
+
+Theo [stop-describing-ui](https://github.com/artouc/stop-describing-ui) và [unslop-ui](https://github.com/felipebasurto/unslop-ui): giao diện cho thấy người dùng làm được gì, không tự giải thích. Người dùng có cả người không rành kỹ thuật. Viết chuỗi mới, hỏi lần lượt:
+
+1. Câu giải thích tính năng, lặp lại tiêu đề, nói chuyện nội bộ (lưu ở đâu, ghi audit, chạy nền, từ khóa, cache) hay nói "chưa có/không dùng được" khi màn hình đã cho thấy? Xóa, kể cả khóa trong `messages/` và phần tử chứa nó. Ô trống tốt hơn câu độn.
+2. Nút là động từ + đối tượng ("Tóm tắt session", "Tạo link mời"), không "Chạy", "OK", "Thực hiện". Bảo người dùng đi đâu thì đặt link/nút tới đó thay cho câu.
+3. Luôn giữ, một dòng ngắn: lỗi kèm việc cần làm tiếp ("API key sai. Kiểm tra lại trong Cài đặt AI.", không mã lỗi); hệ quả không hoàn tác được; dữ liệu nào rời máy hoặc gửi cho AI; giới hạn mà người dùng sẽ thử rồi thất bại; lệnh cụ thể; nhãn field và aria-label.
+4. Từ đời thường, mỗi khái niệm một tên trên mọi trang: "vấn đề" (finding), "thói quen cần sửa" (anti-pattern), "session chính" (session gốc), "lượt" (turn), "quy tắc" (rule), "mẫu repo" (repo pattern). Chỉ đổi chữ hiển thị, không đổi tên trong code, API, DB.
+5. Ô nhập dùng placeholder ví dụ (`github.com/acme/*`) thay cho câu hướng dẫn. Trang trống hẳn thì một dòng ngắn nói bước kế tiếp, kèm nút nếu có route.
+6. Không dùng `->`, `→`, `|`, `!` hay `:` nối hai ý; tách dòng hoặc dùng icon lucide. Nhãn dạng "Trạng thái: Đang chạy" vẫn được.
+
 ## Vùng sở hữu
 
 Vùng sở hữu của Người 1, 2, 3: bảng ở `AGENTS.md` gốc, mục 3. Trang mới của Mốc 6 (`settings/ai`, `projects/[projectId]/{skills,prompt-library}`) cần thêm link sidebar bằng PR vùng nền nhỏ. Layout, sidebar, `(auth)/{login,setup,auth}`, `src/lib/api`, `src/i18n`, `proxy.ts`, `next.config.ts` là vùng nền — sửa bằng PR riêng, nhỏ.

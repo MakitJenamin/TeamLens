@@ -48,7 +48,6 @@
     "noPrice": "Chưa có giá",
     "empty": "Chưa có dữ liệu",
     "workTypeTitle": "Theo loại việc",
-    "workTypeHint": "Phân loại tự động bằng từ khóa trong prompt và file bị sửa, chỉ là gần đúng.",
     "workTypeUnclassified": "Chưa phân loại"
   },
   "usage": {
@@ -60,8 +59,8 @@
     "noValue": "—"
   },
   "findings": {
-    "title": "Anti-pattern hay gặp",
-    "empty": "Chưa có anti-pattern.",
+    "title": "Thói quen cần sửa",
+    "empty": "Chưa thấy thói quen cần sửa.",
     "count": "{count} lần",
     "members": "{count} thành viên",
     "severity": {

@@ -180,7 +180,7 @@ describe("Ghi chú của leader theo turn", () => {
     renderWithProviders(<SessionDetailView session={session} viewer={{ id: "u-leader", isLeader: true }} />);
 
     const turn1 = document.getElementById("turn-1")!;
-    await userEvent.click(within(turn1).getByRole("button", { name: "Thêm ghi chú cho turn 1" }));
+    await userEvent.click(within(turn1).getByRole("button", { name: "Thêm ghi chú cho lượt 1" }));
     const save = within(turn1).getByRole("button", { name: "Lưu ghi chú" });
     expect(save).toBeDisabled();
     await userEvent.type(within(turn1).getByRole("textbox"), "  Nên viết test  ");

@@ -49,7 +49,7 @@ describe("RulesPanel", () => {
     expect(undefinedData).toBe(false);
   });
 
-  it("chấm lại xong thì tải lại rule, nhãn 'Cần chạy lại' biến mất", async () => {
+  it("chấm lại xong thì tải lại rule, nhãn 'Cần chấm lại' biến mất", async () => {
     let statusCalls = 0;
     let rulesCalls = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -63,8 +63,8 @@ describe("RulesPanel", () => {
     });
     renderWithProviders(<RulesPanel projectId="p-1" />);
 
-    expect(await screen.findByText("Cần chạy lại")).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText("Cần chạy lại")).not.toBeInTheDocument(), { timeout: 4000 });
+    expect(await screen.findByText("Cần chấm lại")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Cần chấm lại")).not.toBeInTheDocument(), { timeout: 4000 });
     expect(rulesCalls).toBeGreaterThanOrEqual(2);
   });
 });

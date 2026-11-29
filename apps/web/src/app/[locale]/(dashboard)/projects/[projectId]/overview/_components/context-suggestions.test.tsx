@@ -82,7 +82,7 @@ describe("ContextSuggestionsCard (C3)", () => {
   it("chưa có key: chỉ có link tới Cài đặt AI, không có nút", async () => {
     mockApi({ hasKey: false });
     renderCard();
-    const link = await screen.findByRole("link", { name: /Thêm API key AI để đề xuất file hướng dẫn/ });
+    const link = await screen.findByRole("link", { name: "Thêm API key AI" });
     expect(link).toHaveAttribute("href", "/settings/ai");
     expect(screen.queryByRole("button", { name: "Đề xuất file hướng dẫn" })).not.toBeInTheDocument();
   });
@@ -94,7 +94,7 @@ describe("ContextSuggestionsCard (C3)", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Đề xuất file hướng dẫn" }));
 
     const view = await screen.findByTestId("context-result");
-    expect(within(view).getByText("Trong 40 session: 12 có file hướng dẫn, 20 không có.")).toBeInTheDocument();
+    expect(within(view).getByText("12/40 session có file hướng dẫn.")).toBeInTheDocument();
     expect(within(view).getByText(/Phần lớn session chưa có file hướng dẫn/)).toBeInTheDocument();
     const suggestions = within(view).getAllByTestId("context-suggestion");
     expect(suggestions).toHaveLength(2);
@@ -103,7 +103,7 @@ describe("ContextSuggestionsCard (C3)", () => {
     expect(within(suggestions[0]).getByText("Cao")).toBeInTheDocument();
     expect(within(suggestions[0]).getByText("15 lần, 9 session, 3 người")).toBeInTheDocument();
     expect(within(suggestions[1]).getByText("CLAUDE.md")).toBeInTheDocument();
-    expect(within(view).getByRole("link", { name: "Mở turn #3" })).toHaveAttribute("href", "/projects/p-1/sessions/s-1#turn-3");
+    expect(within(view).getByRole("link", { name: "Mở lượt #3" })).toHaveAttribute("href", "/projects/p-1/sessions/s-1#turn-3");
     expect(within(view).getByText("sửa lỗi giỏ hàng đi")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Đề xuất lại" })).toBeInTheDocument();
 
@@ -133,10 +133,10 @@ describe("ContextSuggestionsCard (C3)", () => {
   });
 
   it.each([
-    ["no_findings", 409, /Chưa có lỗi nào lặp lại đủ nhiều/],
-    ["llm_key_invalid", 422, /Nhà cung cấp AI từ chối API key/],
+    ["no_findings", 409, /Chưa có lỗi lặp lại đủ nhiều/],
+    ["llm_key_invalid", 422, /API key sai/],
     ["forbidden", 403, /Chỉ leader mới dùng được/],
-    ["llm_bad_output", 502, /AI trả kết quả sai định dạng/],
+    ["llm_bad_output", 502, /AI trả kết quả lỗi/],
   ])("lỗi %s hiện thông báo dễ hiểu", async (code, status, message) => {
     mockApi({ post: () => jsonResponse({ error: code, message: "x" }, status) });
     renderCard();

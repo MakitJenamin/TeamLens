@@ -65,9 +65,9 @@ describe("SetupForm", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     await u.type(screen.getByLabelText("Tên project"), "Đội Web");
     expect(screen.getByLabelText("Slug")).toHaveValue("doi-web");
-    await u.type(screen.getByLabelText("Repo pattern 1"), "github.com/acme/*");
+    await u.type(screen.getByLabelText("Mẫu repo 1"), "github.com/acme/*");
     await u.click(screen.getByRole("button", { name: "Thêm repo" }));
-    await u.type(screen.getByLabelText("Repo pattern 2"), "github.com/acme/api");
+    await u.type(screen.getByLabelText("Mẫu repo 2"), "github.com/acme/api");
     await u.click(screen.getByRole("button", { name: "Tạo và lấy link mời" }));
 
     expect(await screen.findByText(invite.url)).toBeInTheDocument();
@@ -112,7 +112,7 @@ describe("SetupForm", () => {
     await fillAccount(u);
     await u.type(screen.getByLabelText("Tên project"), "Web");
     await u.click(screen.getByRole("button", { name: "Tạo và lấy link mời" }));
-    expect(await screen.findByText("Nhập ít nhất một repo pattern.")).toBeInTheDocument();
+    expect(await screen.findByText("Nhập ít nhất một mẫu repo.")).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -139,7 +139,7 @@ describe("SetupForm", () => {
     renderWithProviders(<SetupForm />);
     await fillAccount(u);
     await u.type(screen.getByLabelText("Tên project"), "Web");
-    await u.type(screen.getByLabelText("Repo pattern 1"), "???");
+    await u.type(screen.getByLabelText("Mẫu repo 1"), "???");
     await u.click(screen.getByRole("button", { name: "Tạo và lấy link mời" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Repo pattern không hợp lệ");

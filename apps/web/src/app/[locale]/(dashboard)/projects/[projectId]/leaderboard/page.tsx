@@ -19,10 +19,7 @@ export default async function ProjectLeaderboardPage({ params }: PageProps<"/[lo
   if (!me) return redirect({ href: "/login", locale });
 
   return <div className="flex flex-col gap-6">
-    <div className="flex flex-col gap-2">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-      <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">{t("description")}</p>
-    </div>
+    <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
     <LeaderboardPanel projectId={projectId} isLeader={me.user.role === "leader"} />
   </div>;
 }

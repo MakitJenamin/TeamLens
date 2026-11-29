@@ -82,7 +82,7 @@ describe("WeeklyReportCard (B1)", () => {
   it("chưa có key: chỉ có link tới Cài đặt AI, không có nút viết", async () => {
     mockApi({ hasKey: false });
     renderCard();
-    const link = await screen.findByRole("link", { name: /Thêm API key AI để viết báo cáo tuần/ });
+    const link = await screen.findByRole("link", { name: "Thêm API key AI" });
     expect(link).toHaveAttribute("href", "/settings/ai");
     expect(screen.queryByRole("button", { name: "Viết báo cáo tuần" })).not.toBeInTheDocument();
   });
@@ -110,7 +110,7 @@ describe("WeeklyReportCard (B1)", () => {
     expect(within(screen.getByTestId("weekly-focus")).getByText(/Chạy test sau khi sửa/)).toBeInTheDocument();
     expect(within(view).getByText("Cần cải thiện", { selector: '[data-slot="badge"]' })).toBeInTheDocument();
     expect(within(view).getByText("Làm tốt")).toBeInTheDocument();
-    expect(within(view).getByRole("link", { name: "Mở turn #4" })).toHaveAttribute("href", "/projects/p-1/sessions/s-2#turn-4");
+    expect(within(view).getByRole("link", { name: "Mở lượt #4" })).toHaveAttribute("href", "/projects/p-1/sessions/s-2#turn-4");
     expect(screen.getByRole("button", { name: "Viết lại" })).toBeInTheDocument();
 
     const post = requests.find((r) => r.method === "POST");
@@ -129,9 +129,9 @@ describe("WeeklyReportCard (B1)", () => {
 
   it.each([
     ["no_week_data", 409, /chưa có session nào trong tuần đã chọn/],
-    ["llm_key_invalid", 422, /Nhà cung cấp AI từ chối API key/],
+    ["llm_key_invalid", 422, /API key sai/],
     ["validation_error", 400, /Tuần đã chọn không hợp lệ/],
-    ["llm_bad_output", 502, /AI trả kết quả sai định dạng/],
+    ["llm_bad_output", 502, /AI trả kết quả lỗi/],
   ])("lỗi %s hiện thông báo dễ hiểu", async (code, status, message) => {
     mockApi({ post: () => jsonResponse({ error: code, message: "x" }, status) });
     renderCard();

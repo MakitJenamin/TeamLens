@@ -25,7 +25,7 @@
     "apiKeySaved": "Để trống để giữ key cũ.",
     "apiKeyOptional": "Để trống nếu server không cần key (vd. Ollama).",
     "apiKeyRequired": "Cần nhập API key.",
-    "test": "Kiểm tra",
+    "test": "Kiểm tra key",
     "testing": "Đang kiểm tra...",
     "testOk": "Kết nối được {model} ({provider}) sau {latency} ms.",
     "save": "Lưu",

@@ -53,7 +53,7 @@ describe("LlmKeyCard", () => {
     expect(screen.getByText(/Để trống nếu server không cần key/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^API key/)).toHaveAttribute("type", "password");
 
-    await u.click(screen.getByRole("button", { name: "Kiểm tra" }));
+    await u.click(screen.getByRole("button", { name: "Kiểm tra key" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Kết nối được qwen2.5:3b (OpenAI-compatible) sau 812 ms.",
     );
@@ -81,7 +81,7 @@ describe("LlmKeyCard", () => {
     const bodies = mockApi({ "GET /api/v1/me/llm-key": () => jsonResponse({ key: null }) });
     renderWithProviders(<LlmKeyCard />);
     await u.type(await screen.findByLabelText(/^Model/), "claude-sonnet-4-5");
-    await u.click(screen.getByRole("button", { name: "Kiểm tra" }));
+    await u.click(screen.getByRole("button", { name: "Kiểm tra key" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Cần nhập API key.");
     expect(Object.keys(bodies)).toEqual(["GET /api/v1/me/llm-key"]);
   });
@@ -101,7 +101,7 @@ describe("LlmKeyCard", () => {
     expect(screen.getByLabelText(/Base URL/)).toHaveValue("http://localhost:11434/v1");
     expect(screen.getByLabelText(/^API key/)).toHaveValue("");
 
-    await u.click(screen.getByRole("button", { name: "Kiểm tra" }));
+    await u.click(screen.getByRole("button", { name: "Kiểm tra key" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Provider không có model này. Kiểm tra lại tên model.",
     );
@@ -141,14 +141,14 @@ describe("LlmKeyCard", () => {
     ]);
 
     // DeepSeek bắt buộc key.
-    await u.click(screen.getByRole("button", { name: "Kiểm tra" }));
+    await u.click(screen.getByRole("button", { name: "Kiểm tra key" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Cần nhập API key.");
     expect(bodies["POST /api/v1/me/llm-key/test"]).toBeUndefined();
 
     await u.clear(model);
     await u.type(model, "deepseek-v4-pro");
     await u.type(screen.getByLabelText(/^API key/), "sk-test");
-    await u.click(screen.getByRole("button", { name: "Kiểm tra" }));
+    await u.click(screen.getByRole("button", { name: "Kiểm tra key" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Kết nối được deepseek-v4-pro (DeepSeek) sau 640 ms.",
     );

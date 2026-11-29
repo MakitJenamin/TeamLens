@@ -15,8 +15,7 @@
   "errors": {
     "generic": "Something went wrong. Please try again.",
     "network": "Could not reach the server.",
-    "dashboardTitle": "Could not load data",
-    "dashboardDescription": "The API server did not respond or returned an error."
+    "dashboardTitle": "Could not load data"
   },
   "notFound": {
     "title": "Page not found"

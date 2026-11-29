@@ -165,7 +165,6 @@ function Library({ projectId, isLeader }: { projectId: string; isLeader: boolean
         <CardContent className="text-muted-foreground flex flex-col items-center gap-2 py-12 text-center text-sm">
           <InboxIcon className="size-6" />
           <span className="text-foreground font-medium">{t("emptyTitle")}</span>
-          <span>{isLeader ? t("emptyHintLeader") : t("emptyHint")}</span>
         </CardContent>
       </Card>
     );
@@ -275,7 +274,6 @@ function Finder({ projectId }: { projectId: string }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <p className="text-muted-foreground text-sm">{t("finderDescription")}</p>
         {keyStatus.data &&
           (hasKey ? (
             <div className="flex flex-col gap-3">

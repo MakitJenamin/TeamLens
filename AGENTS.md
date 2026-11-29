@@ -105,4 +105,5 @@ Sửa vùng nền: PR riêng, nhỏ, merge sớm rồi báo những người cò
 - Commit theo Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`).
 - Tên biến, hàm, file bằng tiếng Anh; comment, tài liệu và thông báo người dùng bằng tiếng Việt.
 - Mỗi PR phải kèm test hoặc ghi rõ cách đã tự test.
+- Chữ trên dashboard và CLI viết ngắn từ đầu, theo mục "Chữ trên UI" trong `apps/web/AGENTS.md` và `cli/AGENTS.md`.
 - Không commit `.env`, `.codegraph/`, log thật chưa che.

@@ -39,7 +39,7 @@ describe("MergeUser", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Gộp vào…" }));
     await userEvent.selectOptions(screen.getByLabelText("Giữ lại tài khoản"), "m1");
-    await userEvent.click(screen.getByRole("button", { name: "Gộp" }));
+    await userEvent.click(screen.getByRole("button", { name: "Gộp tài khoản" }));
 
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Gộp An (máy 2) vào An?"));
     const [url, init] = fetchMock.mock.calls[0];
@@ -59,11 +59,11 @@ describe("MergeUser", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     renderWithProviders(<MergeUser user={an2} users={users} />);
     await userEvent.click(screen.getByRole("button", { name: "Gộp vào…" }));
-    await userEvent.click(screen.getByRole("button", { name: "Gộp" }));
+    await userEvent.click(screen.getByRole("button", { name: "Gộp tài khoản" }));
     expect(fetchMock).not.toHaveBeenCalled();
 
     confirm.mockReturnValue(true);
-    await userEvent.click(screen.getByRole("button", { name: "Gộp" }));
+    await userEvent.click(screen.getByRole("button", { name: "Gộp tài khoản" }));
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ intoUserId: "l1" });
     expect(await screen.findByRole("alert")).toHaveTextContent("Không gộp leader vào member");
   });

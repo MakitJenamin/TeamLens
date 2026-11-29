@@ -19,8 +19,7 @@ export default async function MePage({ params }: PageProps<"/[locale]/me">) {
   if (!me) return redirect({ href: "/login", locale });
 
   return <div className="space-y-6">
-    <div><h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-      <p className="text-muted-foreground mt-2 max-w-3xl text-sm">{t("description")}</p></div>
+    <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
     <MyDataPanel name={me.user.name} role={me.user.role} />
   </div>;
 }
