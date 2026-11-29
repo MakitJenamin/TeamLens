@@ -1,0 +1,181 @@
+{
+  "name": "get_leaderboard",
+  "description": "Bảng xếp hạng của project theo tuần hoặc tháng UTC (giống trang Bảng xếp hạng của dashboard): chỉ xếp người có ít nhất 5 session gốc và có điểm ở nhóm được chọn. Leader luôn xem được (khi leader tắt bảng xếp hạng thì `entries` rỗng). Member chỉ xem được khi project bật cả bảng xếp hạng lẫn chế độ công khai (nếu không: lỗi `leaderboard_disabled`), và tên, id của người khác là null. `mySessions`/`sessionsNeeded` cho biết người gọi còn thiếu bao nhiêu session để được xếp hạng.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+      "projectId"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Project cần xem (từ `list_projects`)."
+      },
+      "period": {
+        "type": "string",
+        "enum": [
+          "week",
+          "month"
+        ],
+        "default": "week",
+        "description": "Kỳ xếp hạng: tuần (thứ Hai 00:00 UTC) hoặc tháng UTC."
+      },
+      "at": {
+        "type": "string",
+        "format": "date",
+        "description": "Một ngày thuộc kỳ cần xem (YYYY-MM-DD, UTC). Mặc định: hôm nay."
+      },
+      "category": {
+        "type": "string",
+        "enum": [
+          "overall",
+          "prompt_quality",
+          "context",
+          "correction_loop",
+          "session_management",
+          "verification"
+        ],
+        "default": "overall",
+        "description": "Nhóm điểm để xếp hạng; `overall` là điểm tổng."
+      }
+    }
+  },
+  "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "projectId",
+      "period",
+      "category",
+      "from",
+      "to",
+      "leaderboardEnabled",
+      "leaderboardPublic",
+      "mySessions",
+      "sessionsNeeded",
+      "entries"
+    ],
+    "properties": {
+      "projectId": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Định danh (UUID)."
+      },
+      "period": {
+        "type": "string",
+        "enum": [
+          "week",
+          "month"
+        ]
+      },
+      "category": {
+        "type": "string",
+        "enum": [
+          "overall",
+          "prompt_quality",
+          "context",
+          "correction_loop",
+          "session_management",
+          "verification"
+        ]
+      },
+      "from": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "to": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "leaderboardEnabled": {
+        "type": "boolean"
+      },
+      "leaderboardPublic": {
+        "type": "boolean"
+      },
+      "mySessions": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "sessionsNeeded": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5
+      },
+      "entries": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rank",
+            "userId",
+            "name",
+            "isSelf",
+            "sessions",
+            "overall",
+            "scores"
+          ],
+          "properties": {
+            "rank": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "userId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid",
+              "description": "null cho người khác khi người gọi là member."
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "null cho người khác khi người gọi là member."
+            },
+            "isSelf": {
+              "type": "boolean"
+            },
+            "sessions": {
+              "type": "integer",
+              "minimum": 5
+            },
+            "overall": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "scores": {
+              "type": "object",
+              "description": "Điểm 0–100 theo nhóm. Rỗng khi chưa có session nào được chấm; nhóm không có điểm thì vắng mặt.",
+              "propertyNames": {
+                "type": "string",
+                "description": "5 nhóm kỹ năng (SPEC 9.1).",
+                "enum": [
+                  "prompt_quality",
+                  "context",
+                  "correction_loop",
+                  "session_management",
+                  "verification"
+                ]
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

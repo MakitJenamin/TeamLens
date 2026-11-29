@@ -225,6 +225,25 @@ const tools = {
     ),
     outputSchema: clean(S.ProjectOverview),
   },
+  get_leaderboard: {
+    description:
+      'Bảng xếp hạng của project theo tuần hoặc tháng UTC (giống trang Bảng xếp hạng của dashboard): chỉ xếp người có ít nhất 5 session gốc và có điểm ở nhóm được chọn. Leader luôn xem được (khi leader tắt bảng xếp hạng thì `entries` rỗng). Member chỉ xem được khi project bật cả bảng xếp hạng lẫn chế độ công khai (nếu không: lỗi `leaderboard_disabled`), và tên, id của người khác là null. `mySessions`/`sessionsNeeded` cho biết người gọi còn thiếu bao nhiêu session để được xếp hạng.',
+    inputSchema: obj(
+      {
+        projectId: uuid('Project cần xem (từ `list_projects`).'),
+        period: { type: 'string', enum: ['week', 'month'], default: 'week', description: 'Kỳ xếp hạng: tuần (thứ Hai 00:00 UTC) hoặc tháng UTC.' },
+        at: { type: 'string', format: 'date', description: 'Một ngày thuộc kỳ cần xem (YYYY-MM-DD, UTC). Mặc định: hôm nay.' },
+        category: {
+          type: 'string',
+          enum: S.Leaderboard.properties.category.enum,
+          default: 'overall',
+          description: 'Nhóm điểm để xếp hạng; `overall` là điểm tổng.',
+        },
+      },
+      ['projectId'],
+    ),
+    outputSchema: clean(S.Leaderboard),
+  },
   get_member_profile: {
     description:
       'Hồ sơ một thành viên trong một project: điểm theo nhóm kỹ năng so với trung bình team, diễn biến theo tuần, các mẫu lỗi hay gặp kèm lời khuyên và ví dụ (đã che secret). Member chỉ xem được hồ sơ của chính mình; leader xem được mọi thành viên (có ghi audit).',
