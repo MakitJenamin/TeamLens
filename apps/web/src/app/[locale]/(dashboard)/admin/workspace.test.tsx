@@ -57,7 +57,7 @@ describe("ProjectAdmin", () => {
 });
 
 describe("UserAdmin", () => {
-  it("không có nút đổi vai trò ở dòng của chính mình", () => {
+  it("không có nút đổi vai trò và Gộp vào… ở dòng của chính mình", () => {
     const users = [
       { id: "l1", name: "Lan", email: "lan@x.vn", role: "leader" as const },
       { id: "l2", name: "Long", email: "long@x.vn", role: "leader" as const },
@@ -68,5 +68,8 @@ describe("UserAdmin", () => {
     expect(within(row("Lan")).queryByRole("button", { name: "Hạ xuống thành viên" })).toBeNull();
     expect(within(row("Long")).getByRole("button", { name: "Hạ xuống thành viên" })).toBeInTheDocument();
     expect(within(row("An")).getByRole("button", { name: "Nâng lên leader" })).toBeInTheDocument();
+    expect(within(row("Lan")).queryByRole("button", { name: "Gộp vào…" })).toBeNull();
+    expect(within(row("Long")).getByRole("button", { name: "Gộp vào…" })).toBeInTheDocument();
+    expect(within(row("An")).getByRole("button", { name: "Gộp vào…" })).toBeInTheDocument();
   });
 });

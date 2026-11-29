@@ -191,7 +191,8 @@ export function UserAdmin({ users, currentUserId }: { users: User[]; currentUser
                   )}
                 </ActionForm>
               )}
-              <MergeUser user={user} users={users} />
+              {/* Gộp xóa user nguồn: không gộp tài khoản đang đăng nhập (API trả cannot_merge_self). */}
+              {user.id !== currentUserId && <MergeUser user={user} users={users} />}
               <EraseUser user={user} currentUserId={currentUserId} />
             </li>
           ))}

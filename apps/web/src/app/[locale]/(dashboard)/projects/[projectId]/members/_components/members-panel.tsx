@@ -169,7 +169,8 @@ function MemberCard({
             confirmLabel={t("confirmRemoveAction")}
             onConfirm={() => remove.mutate()}
           />
-          <MergeUser user={user} users={users} />
+          {/* Gộp xóa user nguồn: không gộp tài khoản đang đăng nhập (API trả cannot_merge_self). */}
+          {!isSelf && <MergeUser user={user} users={users} />}
         </div>
       </CardHeader>
       <CardContent>

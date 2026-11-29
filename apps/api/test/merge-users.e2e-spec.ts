@@ -234,8 +234,28 @@ describe('POST /api/v1/users/:userId/merge (e2e)', () => {
         .expect(404);
       expect(res.body.error).toBe('not_found');
     }
+    // Người gọi là user nguồn (tài khoản sẽ bị xóa) → chặn, kể cả gộp vào leader khác.
+    const otherLeader = await insertUser({
+      email: 'leader-khac@teamlens.local',
+      name: 'Leader khác',
+      role: 'leader',
+      password: PASSWORD,
+    });
+    for (const into of [intoId, otherLeader]) {
+      const self = await leader
+        .post(`/api/v1/users/${leaderId}/merge`)
+        .send({ intoUserId: into })
+        .expect(400);
+      expect(self.body.error).toBe('cannot_merge_self');
+    }
+    expect(
+      await querySql(
+        'SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL',
+        [leaderId],
+      ),
+    ).toHaveLength(1);
     const mismatch = await leader
-      .post(`/api/v1/users/${leaderId}/merge`)
+      .post(`/api/v1/users/${otherLeader}/merge`)
       .send({ intoUserId: intoId })
       .expect(409);
     expect(mismatch.body.error).toBe('role_mismatch');
