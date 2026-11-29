@@ -110,7 +110,7 @@ describe("TeamReportCard (B2)", () => {
     const view = await screen.findByTestId("team-report");
     expect(within(view).getByText("Tuần có nhiều session hơn, verification vẫn thấp.")).toBeInTheDocument();
     expect(within(view).getByText("Từ 15 lên 20 session.")).toBeInTheDocument();
-    expect(within(view).getByText("no-test-after-edit")).toBeInTheDocument();
+    expect(within(view).getByText("Không test sau khi sửa")).toBeInTheDocument();
     expect(within(view).getByText("Cao")).toBeInTheDocument();
     expect(within(view).getByText("9 lần, 3 người")).toBeInTheDocument();
     expect(within(view).getByText("Thiếu chạy test sau khi sửa.")).toBeInTheDocument();

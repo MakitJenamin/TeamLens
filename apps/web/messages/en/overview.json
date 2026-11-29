@@ -61,8 +61,8 @@
   "findings": {
     "title": "Habits to fix",
     "empty": "None found.",
-    "count": "{count} times",
-    "members": "{count} members",
+    "count": "{count, plural, one {# time} other {# times}}",
+    "members": "{count, plural, one {# member} other {# members}}",
     "severity": {
       "low": "Low",
       "medium": "Medium",
@@ -70,7 +70,8 @@
     }
   },
   "empty": {
-    "title": "No data in this range"
+    "title": "No data in this range",
+    "invite": "Create invite link"
   },
   "error": {
     "title": "Could not load the project overview"

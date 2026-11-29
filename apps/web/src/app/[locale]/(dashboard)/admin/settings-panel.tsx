@@ -96,7 +96,7 @@ function RedactionSection({ settings, onSaved }: SectionProps) {
       ))}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="rounded-md border px-3 py-2 text-sm" disabled={items.length >= MAX_PATTERNS} onClick={() => setItems([...items, { id: "", name: "", regex: "" }])}>{t("settingsAddPattern")}</button>
-        <button type="button" className={buttonClass} disabled={busy} onClick={save}>{t("settingsSave")}</button>
+        <button type="button" className={buttonClass} disabled={busy} onClick={save}>{t("settingsSavePatterns")}</button>
       </div>
       <p className="text-muted-foreground text-xs">{t("settingsRedactionNote")}</p>
       {message && <p className="text-sm" role="status">{message}</p>}
@@ -143,7 +143,7 @@ function RetentionSection({ settings, onSaved }: SectionProps) {
           ? t("settingsRetentionLastRun", { at: format.dateTime(new Date(settings.retentionLastRun.at), { dateStyle: "medium", timeStyle: "short" }) })
           : t("settingsRetentionNeverRun")}
       </p>
-      <button type="button" className={buttonClass} disabled={busy || !valid} onClick={save}>{t("settingsSave")}</button>
+      <button type="button" className={buttonClass} disabled={busy || !valid} onClick={save}>{t("settingsSaveRetention")}</button>
       {message && <p className="text-sm" role="status">{message}</p>}
       {error && <p className="text-destructive text-sm" role="alert">{error}</p>}
     </section>
@@ -178,7 +178,7 @@ function ConsentSection({ settings, onSaved }: SectionProps) {
       <p className="text-muted-foreground text-sm">{t("settingsConsentVersion", { version: settings.consentText.version })}</p>
       <textarea className="min-h-48 w-full rounded-md border bg-background p-2 text-sm" aria-label={t("settingsConsent")} value={text} onChange={(event) => { setText(event.target.value); setConfirming(false); }} />
       {!confirming ? (
-        <button type="button" className={buttonClass} disabled={!changed || !text.trim()} onClick={() => setConfirming(true)}>{t("settingsSave")}</button>
+        <button type="button" className={buttonClass} disabled={!changed || !text.trim()} onClick={() => setConfirming(true)}>{t("settingsSaveConsent")}</button>
       ) : (
         <div className="space-y-2 rounded-md border border-destructive p-3 text-sm" role="alertdialog" aria-label={t("settingsConsentConfirmTitle")}>
           <p className="font-medium">{t("settingsConsentConfirmTitle")}</p>

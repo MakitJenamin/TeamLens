@@ -91,7 +91,7 @@ describe("OverviewDashboard", () => {
     expect(screen.getByText("80%")).toBeInTheDocument();
 
     // Anti-pattern kèm mức độ bằng chữ, không chỉ bằng màu.
-    expect(screen.getByText("no-test-after-edit")).toBeInTheDocument();
+    expect(screen.getByText("Không test sau khi sửa")).toBeInTheDocument();
     expect(screen.getByText("Cao")).toBeInTheDocument();
     expect(screen.getByText("15 lần")).toBeInTheDocument();
     expect(screen.getByText("2 thành viên")).toBeInTheDocument();

@@ -135,7 +135,7 @@ describe("MembersPanel", () => {
     expect(within(anCard).getByText(/Session gần nhất/)).toBeInTheDocument();
     const badge = (name: string) => screen.getByRole("listitem", { name });
     expect(badge("AN-ON")).toHaveTextContent("Đang chạy");
-    expect(badge("AN-OFF")).toHaveTextContent("Offline 3 ngày");
+    expect(badge("AN-OFF")).toHaveTextContent("Ngoại tuyến 3 ngày");
     expect(badge("AN-PAUSE")).toHaveTextContent("Tạm dừng");
     expect(badge("AN-REV")).toHaveTextContent("Đã thu hồi");
     expect(within(screen.getByRole("listitem", { name: "AN-REV" })).queryByRole("button")).toBeNull();

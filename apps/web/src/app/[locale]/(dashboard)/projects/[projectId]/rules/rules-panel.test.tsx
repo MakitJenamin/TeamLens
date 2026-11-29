@@ -3,6 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse, renderWithProviders } from "@/test/utils";
 import { RulesPanel } from "./rules-panel";
 
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, ...props }: { href: string } & React.ComponentProps<"a">) => <a href={href} {...props} />,
+}));
+
 const RULE = {
   key: "edit-churn",
   category: "correction_loop",
@@ -44,7 +48,11 @@ describe("RulesPanel", () => {
     renderWithProviders(<RulesPanel projectId="p-1" />);
 
     expect(await screen.findByText("Chưa có lần chạy nào")).toBeInTheDocument();
-    await screen.findByRole("heading", { name: "edit-churn" });
+    await screen.findByRole("heading", { name: "Sửa đi sửa lại cùng chỗ" });
+    // Nhóm và mức độ hiện bằng chữ, không phải mã thô.
+    expect(screen.getByText("Vòng sửa lỗi · Trung bình")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Mức độ" })).toHaveDisplayValue("Trung bình");
+    expect(screen.queryByText("correction_loop · medium")).not.toBeInTheDocument();
     const undefinedData = consoleError.mock.calls.some((args) => String(args[0]).includes("cannot be undefined"));
     expect(undefinedData).toBe(false);
   });

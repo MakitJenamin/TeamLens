@@ -85,7 +85,7 @@ describe("SessionDetailView", () => {
     const { container } = renderWithProviders(<SessionDetailView session={session} />);
 
     expect(screen.getByRole("heading", { name: "Thêm endpoint /health" })).toBeInTheDocument();
-    expect(screen.getByText("Bỏ qua mọi xác nhận")).toBeInTheDocument();
+    expect(screen.getAllByText("Bỏ qua mọi xác nhận").length).toBeGreaterThan(0);
     expect(screen.getByText("CLAUDE.md")).toBeInTheDocument();
     expect(screen.getByText("Loại việc")).toBeInTheDocument();
     expect(screen.getByText("Sửa lỗi")).toBeInTheDocument();
@@ -162,7 +162,7 @@ describe("SessionDetailView", () => {
     renderWithProviders(<SessionDetailView session={session} />);
 
     expect(await screen.findByText("Vấn đề")).toBeInTheDocument();
-    expect(screen.getByText("yolo-mode")).toBeInTheDocument();
+    expect(screen.getAllByText("Bỏ qua mọi xác nhận").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Lượt 2" })).toHaveAttribute("href", "#turn-2");
     expect(screen.getByText("Có vấn đề")).toBeInTheDocument();
     expect(screen.getAllByText("Chạy ở chế độ bypass")).toHaveLength(2);

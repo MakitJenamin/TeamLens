@@ -5,9 +5,13 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { api } from "@/lib/api/client";
 import type { Device, MyConsent, SessionViewPage } from "@/lib/api/types";
+import { osLabel } from "@/lib/os-label";
+import { deviceBadge } from "../projects/[projectId]/members/_components/device-status";
 
 export function MyDataPanel({ name, role }: { name: string; role: "leader" | "member" }) {
   const t = useTranslations("me");
+  const tStatus = useTranslations("members.status");
+  const status = (device: Device) => { const badge = deviceBadge(device, new Date()); return "count" in badge ? tStatus(badge.key, { count: badge.count }) : tStatus(badge.key); };
   const format = useFormatter();
   const [cursor, setCursor] = useState<string | null>(null);
   const [pages, setPages] = useState<SessionViewPage["items"]>([]);
@@ -26,7 +30,7 @@ export function MyDataPanel({ name, role }: { name: string; role: "leader" | "me
         {devices.isPending && <p className="text-muted-foreground mt-3 text-sm">{t("loading")}</p>}
         {devices.error && <p className="text-destructive mt-3 text-sm">{devices.error.message}</p>}
         {devices.data?.length === 0 && <p className="text-muted-foreground mt-3 text-sm">{t("noDevices")}</p>}
-        <ul className="mt-3 divide-y">{devices.data?.map((device) => <li key={device.id} className="py-3 text-sm"><strong>{device.name}</strong><p className="text-muted-foreground">{device.os} · {device.status} · {device.cliVersion}</p></li>)}</ul>
+        <ul className="mt-3 divide-y">{devices.data?.map((device) => <li key={device.id} className="py-3 text-sm"><strong>{device.name}</strong><p className="text-muted-foreground">{osLabel(device.os)} · {status(device)} · tl {device.cliVersion}</p></li>)}</ul>
       </section>
       <section className="rounded-xl border p-5"><h2 className="text-lg font-semibold">{t("consents")}</h2>
         {consents.isPending && <p className="text-muted-foreground mt-3 text-sm">{t("loading")}</p>}
@@ -42,7 +46,7 @@ export function MyDataPanel({ name, role }: { name: string; role: "leader" | "me
       {views.error && <p className="text-destructive mt-3 text-sm">{views.error.message}</p>}
       {allViews.length === 0 && !views.isPending && <p className="text-muted-foreground mt-3 text-sm">{t("noViews")}</p>}
       <ul className="mt-3 divide-y">{allViews.map((view) => <li key={view.id} className="py-3 text-sm"><strong>{view.actorName ?? t("deletedAccount")}</strong> · {t(`action.${view.action.replaceAll(".", "_")}`)}
-        <p className="text-muted-foreground">{date(view.at)}{view.sessionId && <> · {t("session")} {view.sessionId} ({view.sessionStartedAt ? date(view.sessionStartedAt) : t("sessionDeleted")})</>}</p></li>)}</ul>
+        <p className="text-muted-foreground">{date(view.at)}{view.sessionId && <> · {view.sessionStartedAt ? t("sessionAt", { date: date(view.sessionStartedAt) }) : t("sessionDeleted")}</>}</p></li>)}</ul>
       {views.data?.nextCursor && <button className="mt-3 rounded-md border px-3 py-2 text-sm" onClick={() => { setPages(allViews); setCursor(views.data!.nextCursor); }}>{t("more")}</button>}
     </section>
   </div>;

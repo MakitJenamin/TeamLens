@@ -64,7 +64,7 @@ describe("LlmKeyCard", () => {
       apiKey: "",
     });
 
-    await u.click(screen.getByRole("button", { name: "Lưu" }));
+    await u.click(screen.getByRole("button", { name: "Lưu key" }));
     await waitFor(() => expect(bodies["PUT /api/v1/me/llm-key"]).toHaveLength(1));
     expect(bodies["PUT /api/v1/me/llm-key"][0]).toEqual({
       provider: "openai_compatible",
@@ -111,7 +111,7 @@ describe("LlmKeyCard", () => {
     const model = screen.getByLabelText(/^Model/);
     await u.clear(model);
     await u.type(model, "llama3");
-    await u.click(screen.getByRole("button", { name: "Lưu" }));
+    await u.click(screen.getByRole("button", { name: "Lưu key" }));
     await waitFor(() => expect(bodies["PUT /api/v1/me/llm-key"]).toHaveLength(1));
     expect(bodies["PUT /api/v1/me/llm-key"][0]).toEqual({
       provider: "openai_compatible",
@@ -152,7 +152,7 @@ describe("LlmKeyCard", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Kết nối được deepseek-v4-pro (DeepSeek) sau 640 ms.",
     );
-    await u.click(screen.getByRole("button", { name: "Lưu" }));
+    await u.click(screen.getByRole("button", { name: "Lưu key" }));
     await waitFor(() => expect(bodies["PUT /api/v1/me/llm-key"]).toHaveLength(1));
     const expected = {
       provider: "openai_compatible",
@@ -186,7 +186,7 @@ describe("LlmKeyCard", () => {
     await u.click(screen.getByRole("radio", { name: /DeepSeek/ }));
     expect(screen.getByLabelText(/^Model/)).toHaveValue("deepseek-v4-pro");
 
-    await u.click(screen.getByRole("button", { name: "Lưu" }));
+    await u.click(screen.getByRole("button", { name: "Lưu key" }));
     await waitFor(() => expect(bodies["PUT /api/v1/me/llm-key"]).toHaveLength(1));
     expect(bodies["PUT /api/v1/me/llm-key"][0]).toEqual({
       provider: "openai_compatible",

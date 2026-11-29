@@ -22,6 +22,8 @@ export function LeaderboardPanel({ projectId, isLeader }: { projectId: string; i
     queryFn: () => api.get<Leaderboard>(`/projects/${projectId}/leaderboard?period=${period}&category=${category}${at ? `&at=${at}` : ""}`),
   });
   const data = query.data;
+  // Member khi leader chưa công khai bảng: chỉ hiện một dòng, không hiện bộ lọc vô dụng.
+  const hidden = query.error instanceof ApiError && query.error.code === "leaderboard_disabled";
 
   function formatScore(score: number | null | undefined) {
     return score == null ? "—" : format.number(score, { maximumFractionDigits: 1 });
@@ -39,6 +41,8 @@ export function LeaderboardPanel({ projectId, isLeader }: { projectId: string; i
       setSaving(false);
     }
   }
+
+  if (hidden) return <p className="text-muted-foreground rounded-lg border p-6 text-center">{t("private")}</p>;
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-end gap-3">
@@ -64,7 +68,7 @@ export function LeaderboardPanel({ projectId, isLeader }: { projectId: string; i
     </div>}
     {saveError && <p className="text-destructive" role="alert">{saveError}</p>}
     {query.isPending && <p className="text-muted-foreground">{t("loading")}</p>}
-    {query.error && <p className="text-destructive" role="alert">{query.error instanceof ApiError && query.error.code === "leaderboard_disabled" ? t("private") : query.error.message}</p>}
+    {query.error && <p className="text-destructive" role="alert">{query.error.message}</p>}
     {data && <>
       <p className="text-muted-foreground text-sm">{t("range", leaderboardRange(data.from, data.to))}</p>
       {!data.leaderboardEnabled ? <p>{t("disabled")}</p> : <>

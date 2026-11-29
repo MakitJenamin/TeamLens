@@ -99,6 +99,9 @@ export function LoginForm({ next }: { next?: string }) {
             </Button>
           </FieldGroup>
         </form>
+        <p className="text-muted-foreground mt-4 text-center text-sm">
+          {t.rich("login.memberHint", { code: (chunks) => <code className="bg-muted rounded px-1 font-mono">{chunks}</code> })}
+        </p>
       </CardContent>
     </Card>
   );

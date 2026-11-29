@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api/client";
 import type { User } from "@/lib/api/types";
+import { osLabel } from "@/lib/os-label";
 import { MergeUser } from "../../../../admin/merge-user";
 import { deviceBadge, isRecentJoin, RECENT_JOIN_DAYS } from "./device-status";
 
@@ -209,7 +210,7 @@ function DeviceRow({ projectId, device, now }: { projectId: string; device: Devi
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{device.name}</p>
           <p className="text-muted-foreground text-xs">
-            {device.os} · tl {device.cliVersion}
+            {osLabel(device.os)} · tl {device.cliVersion}
           </p>
         </div>
       </div>

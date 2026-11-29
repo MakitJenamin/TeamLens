@@ -32,8 +32,8 @@
     "consentRevoked": "Đã rút đồng ý",
     "revoked": "Đã thu hồi",
     "neverSeen": "Chưa từng kết nối",
-    "offlineRecent": "Offline dưới 1 giờ",
-    "offlineHours": "Offline {count} giờ",
-    "offlineDays": "Offline {count} ngày"
+    "offlineRecent": "Ngoại tuyến dưới 1 giờ",
+    "offlineHours": "Ngoại tuyến {count} giờ",
+    "offlineDays": "Ngoại tuyến {count} ngày"
   }
 }
