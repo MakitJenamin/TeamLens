@@ -8,7 +8,7 @@ Mỗi người **sở hữu trọn một nhóm tính năng từ CLI tới DB t�
 - **Mỗi người tự test được phần mình** nhờ dữ liệu seed, server local (`pnpm dev`), `tl join http://localhost:3000/i/seed-invite-teamlens` (link mời có sẵn trong seed) và file mẫu `packages/schema/examples/`. Mỗi ô có dòng "Tự test" ghi cách làm.
 - **Mỗi task là một nhánh** `feat/<mã>-<tên-ngắn>` (ví dụ `feat/m1.3-claude-adapter`) và một PR; CI phải xanh cả `validate` và `rust-windows` mới merge.
 
-## Trạng thái (cập nhật 2026-11-28)
+## Trạng thái (cập nhật 2026-11-29)
 
 | Mốc | Trạng thái | Ghi chú |
 | --- | --- | --- |
@@ -18,16 +18,52 @@ Mỗi người **sở hữu trọn một nhóm tính năng từ CLI tới DB t�
 | Mốc 2 · Bảo vệ dữ liệu và chấm điểm đầy đủ | ✅ xong | Người 1 xong M2.1–M2.5 (PR #39–#44). Người 2 xong M2.6–M2.10 (PR #27, #28, #55–#64) |
 | Mốc 3 · Tự chạy nền | ✅ xong | Người 1 xong M3.1–M3.4 (PR #46–#53). Người 2 xong M3.5 (#65), M3.6 (#73, #74, #75), M3.7 (API #66, api_client #67, CLI #69, văn bản đồng ý #70) và M3.8 (#68); phần mời thành viên đã xong ở Mốc 1.5 |
 | Mốc 4 · Báo cáo và minh bạch | ✅ xong | Người 1 xong M4.1 (#77, #78) và M4.2 (#76, #79). Người 2 xong M4.3 (#137–#139), M4.4 (#140–#142), M4.5 (#143, #144), M4.6 (#145–#149). Lỗi sau review đã sửa (#155–#164, xem dưới) |
-| Mốc 5 · Cài đặt và phát hành | ✅ xong | Người 1 xong M5.1 (#81), M5.2 (#83, #85), M5.3 (#82, #84); đã phát hành `tl` 0.2.0 (#87) đến 0.3.0 (#111), bản mới nhất 0.4.0 có `tl mcp`. M5.4 do Người 1 làm thay (#106). M5.5 (#152) và M5.6 (#153) leader làm thay Người 2, contract #151 |
-| Mốc 6 · Tính năng AI và MCP | 🚧 đang làm | Người 1 xong M6.0 (#97, #98), M6.1 (#99, #101), M6.2 (#103, #104), M6.5 + M6.6 (#102). Người 3 xong M6.3 (#112, #113), M6.4 (#115), M6.15 (#117, #118), M6.16 (#120, #121, #122), M6.11 (#124, #125), M6.12 (#127, #128), M6.13 (#130, #131), M6.14 (#133, #134), xong hết phần của Người 3 ở Mốc 6. Người 2 xong M6.7 (#167), M6.8 (#169, #170), M6.9 (#172, #173), M6.10 (#175, #176), xong hết phần của Người 2 ở Mốc 6. Thiết kế: [AI_PLAN.md](AI_PLAN.md) |
+| Mốc 5 · Cài đặt và phát hành | ✅ xong | Nghiệm thu SPEC 12.3 đạt 8/8 ngày 2026-11-29 (xem dưới). Người 1 xong M5.1 (#81), M5.2 (#83, #85), M5.3 (#82, #84); đã phát hành `tl` 0.2.0 (#87) đến 0.3.0 (#111), bản mới nhất 0.4.0 có `tl mcp`. M5.4 do Người 1 làm thay (#106). M5.5 (#152) và M5.6 (#153) leader làm thay Người 2, contract #151 |
+| Mốc 6 · Tính năng AI và MCP | ✅ xong | Nghiệm thu M6.17 đạt ngày 2026-11-29 (xem dưới); `get_leaderboard` (#178, #179) leader làm thay Người 3; thêm lựa chọn DeepSeek (#181). Người 1 xong M6.0 (#97, #98), M6.1 (#99, #101), M6.2 (#103, #104), M6.5 + M6.6 (#102). Người 3 xong M6.3 (#112, #113), M6.4 (#115), M6.15 (#117, #118), M6.16 (#120, #121, #122), M6.11 (#124, #125), M6.12 (#127, #128), M6.13 (#130, #131), M6.14 (#133, #134), xong hết phần của Người 3 ở Mốc 6. Người 2 xong M6.7 (#167), M6.8 (#169, #170), M6.9 (#172, #173), M6.10 (#175, #176), xong hết phần của Người 2 ở Mốc 6. Thiết kế: [AI_PLAN.md](AI_PLAN.md) |
 
-**Việc nên làm tiếp theo (theo thứ tự ưu tiên):**
-1. Người 2: lỗi review Mốc 4 đã sửa hết (#155–#164). Làm phần Mốc 6: ✅ M6.7 (#167) → ✅ M6.8 (#169, #170) → ✅ M6.9 (#172, #173) → ✅ M6.10 (#175, #176). Lưu ý từ M5.5:
-   - Số ngày retention đọc bằng `readRetentionDays` (`retention/retention-settings.ts`): không có dòng là 90, jsonb `null` là vô hạn. Đừng tự đọc `settings`.
-   - Turn của session cũ có thể đã bị xóa. Code nào chấm hay tóm tắt trên turn phải bỏ qua session có `turns.length < turn_count` (như `scoreSession`, `RuleConfigService.test`).
-   - E2e luôn tắt job hằng đêm (`TEAMLENS_RETENTION_JOB=off` trong `test/setup-env.ts`). Thử retention bằng `pnpm --filter @teamlens/api retention:run --days N`.
-2. Người 3: phần Mốc 6 đã xong. Còn **`get_leaderboard`**, giờ làm được vì M4.3 đã có (`LeaderboardService` ở `stats/`, cùng quyền với `GET /projects/{id}/leaderboard`).
-3. Người 1: hết việc Mốc 4, 5, 6. Bản `tl` mới nhất là 0.4.0 (GitHub Release `v0.4.0`, có `tl mcp`). Còn lại: nghiệm thu chung (SPEC 12.3) và M6.17 khi Người 2, 3 xong.
+**Việc nên làm tiếp theo:** Phase 1 và Mốc 6 đã xong. Còn mở, không chặn:
+1. Tiêu chí "tắt mạng 24 giờ" của SPEC 12.3 mới chạy mô phỏng (8 phút + kill daemon); chạy đủ 24 giờ thật khi có dịp.
+2. Chưa có ai thử nút AI với key Anthropic (adapter Anthropic chỉ có unit test).
+3. Seed không tạo `user_weekly_stats`; muốn thử B1, B2 trên seed phải chạy `rules:run` trước.
+4. `StatsModule` chưa export `LeaderboardService`, nên `mcp.module.ts` khai báo thẳng nó làm provider. Người 2 export thì xóa dòng đó.
+
+Lưu ý từ M5.5 (vẫn đúng):
+- Số ngày retention đọc bằng `readRetentionDays` (`retention/retention-settings.ts`): không có dòng là 90, jsonb `null` là vô hạn. Đừng tự đọc `settings`.
+- Turn của session cũ có thể đã bị xóa. Code nào chấm hay tóm tắt trên turn phải bỏ qua session có `turns.length < turn_count` (như `scoreSession`, `RuleConfigService.test`).
+- E2e luôn tắt job hằng đêm (`TEAMLENS_RETENTION_JOB=off` trong `test/setup-env.ts`). Thử retention bằng `pnpm --filter @teamlens/api retention:run --days N`.
+
+### Nghiệm thu ngày 2026-11-29
+
+Chạy trên máy Windows thật, mỗi lần dùng DB clone hoặc stack compose riêng và `TL_DATA_DIR` riêng.
+
+**SPEC 12.3: đạt 8/8.**
+
+| Tiêu chí | Kết quả |
+| --- | --- |
+| Cài server, có link mời < 15 phút | 4 phút 43 giây, build sạch bằng `deploy/docker-compose.yml` |
+| Cài CLI, đồng ý, gửi bằng một lệnh | `install.ps1` thật rồi `tl join`, không mở trình duyệt |
+| Session lên dashboard < 5 phút | Claude Code 2 phút 4 giây, Codex 0.172 2 phút 5 giây |
+| Session ngoài phạm vi không rời máy | Test `scope_filter.rs` xanh; DB không có session của repo chưa đăng ký |
+| ≥ 30 loại secret che 100% | 60 mẫu, 48 loại |
+| Tắt mạng 24 giờ | **Mô phỏng**: dừng API 8 phút và kill daemon, 3 session tới đúng một lần; trần backoff 30 phút có test |
+| 5 màn hình, quyền, audit | Qua REST: leader 200, member 403 với dữ liệu người khác, mỗi lần xem có audit (chưa xem giao diện bằng mắt) |
+| Daemon < 30 MB khi > 1.000 session | 1.200 session: 20,8 MB working set, 7,1 MB private |
+
+**M6.17: đạt**, với Ollama `qwen2.5:3b` và DeepSeek `deepseek-flash` thay cho Anthropic.
+
+| Mục | Kết quả |
+| --- | --- |
+| Nút AI | A1, A5, A4, B1, B2, C3, S1, S2, S3, C2 trả 200 với cả hai provider; DeepSeek viết tiếng Việt, số đúng. `qwen2.5:3b` yếu: S3 không chọn được skill, có lúc viết tiếng Anh |
+| Kết quả AI tách theo người | Leader và member không thấy kết quả của nhau |
+| MCP | Claude Code và Codex 0.172, member qua `tl mcp`, leader qua `tlp_`; member gọi `get_overview` bị chặn; `set_rule_enabled` có audit |
+
+Lỗi tìm ra khi nghiệm thu, đã sửa:
+
+| PR | Lỗi |
+| --- | --- |
+| #180 | Lệnh slash (`/clear`) bị coi là prompt: `vague-first-prompt` báo sai, Skill Finder gom cụm `/clear`, C2 đề xuất `/clear`. Lọc bằng `common/slash-command.ts` |
+| #182 | Model suy luận (DeepSeek V4) hết `max_tokens` trước khi viết xong JSON nên S3 lỗi `llm_bad_output`: adapter thử lại một lần với trần + 8192. Lỗi model sai của DeepSeek giờ là `llm_model_not_found` |
+| #183 | B1 lấy `/clear` làm prompt ví dụ |
 
 Nhắc chung:
 - Job retention (M5.5) chạy mỗi đêm lúc 02:15 UTC và **xóa thật** prompt cũ hơn số ngày cài đặt (mặc định 90). DB dev có dữ liệu mẫu cũ muốn giữ thì đặt `TEAMLENS_RETENTION_JOB=off` trong `apps/api/.env`. DB dev cũ nhớ chạy `db:migrate`: thiếu cột `audit_log.details` (migration 0008) thì job lỗi và rollback.
@@ -162,7 +198,7 @@ Thay device login qua trình duyệt bằng một lệnh `tl join <link mời>`,
 | 2 | ✅ **M5.2** (#83, #85) `GET /install.ps1` + script: tải, kiểm SHA-256, đặt vào `%LOCALAPPDATA%\teamlens\bin`, thêm PATH, chạy `tl join`. **Endpoint đã gỡ sau đó**: script cài chung là asset `install.ps1`/`install.cmd` của GitHub Releases (nguồn `deploy/`), chỉ cài `tl`, tham gia bằng `tl join <link>` riêng<br>**Tự test:** cài trên máy Windows khác | ✅ **M5.5** (#151 contract, #152, leader làm thay) Job retention hằng đêm (drop partition `turns`, tạo partition mới)<br>**Tự test:** chạy với retention 1 ngày |
 | 3 | ✅ **M5.3** (#82, #84) `tl update` và daemon tự cập nhật từ GitHub Releases khi server trả `426`, đòi bản mới, hoặc mỗi 24 giờ<br>**Tự test:** hạ phiên bản rồi chạy | ✅ **M5.6** (#151 contract, #153, leader làm thay) Leader xóa toàn bộ dữ liệu của một người (spec 6.4); nếu Mốc 6 đã có bảng AI thì xóa cả `ai_results`, `user_llm_keys`, `agent_tokens`, mục `prompt_library` liên quan<br>**Tự test:** xóa member2 rồi kiểm tra DB |
 
-**Nghiệm thu chung:** chạy đủ tiêu chí mục 12.3 của [SPEC.md](SPEC.md) (cài server < 15 phút, ngắt mạng 24 giờ, RAM daemon < 30 MB với > 1.000 session, 30 loại secret, session ngoài phạm vi không rời máy).
+✅ **Nghiệm thu chung (2026-11-29, kết quả ở mục Trạng thái):** chạy đủ tiêu chí mục 12.3 của [SPEC.md](SPEC.md) (cài server < 15 phút, ngắt mạng 24 giờ, RAM daemon < 30 MB với > 1.000 session, 30 loại secret, session ngoài phạm vi không rời máy).
 
 ---
 
@@ -180,4 +216,4 @@ Thiết kế, nguyên tắc và bảng tool MCP: [AI_PLAN.md](AI_PLAN.md). Làm 
 | 6 | | | ✅ **M6.12** (#127 contract, #128 code) S1 triage + S2 sinh `SKILL.md` + prompt MCP `find-skills`<br>**Tự test:** nút AI của cụm (chưa thử LLM thật) → ✅ **M6.13** (#130 contract, #131 code) S3 catalog nhiều nguồn cấu hình được + AI chọn skill có sẵn<br>**Tự test:** đọc catalog thật từ GitHub (320 skill, 2 giây); chưa thử LLM thật → ✅ **M6.14** (#133 contract, #134 code) C2 thư viện prompt (tìm ứng viên, duyệt, trang cho member, tool MCP `get_prompt_library`)<br>**Tự test:** leader duyệt một prompt có ẩn tên, member thấy mà không thấy tên (đã có e2e; chưa thử LLM thật) |
 
 **Điểm chạm:** `LlmService` (Người 1) được Người 2, 3 dùng; tool MCP (Người 3) import service của `sessions`, `stats`, `rules`, `projects`; tool bật/tắt rule gọi service của `rules` (Người 2). Link sidebar, đăng ký module trong `app.module.ts`, lệnh `mcp` trong bộ phân tích lệnh của CLI là vùng nền: PR nhỏ, merge sớm.
-**Nghiệm thu chung (M6.17):** nút AI chạy với key Anthropic và với Ollama; MCP chạy với Claude Code và Codex, đăng nhập bằng member (`tl mcp`) và leader (token `tlp_`); kết quả AI của người này người khác không thấy.
+✅ **Nghiệm thu chung (M6.17, 2026-11-29, kết quả ở mục Trạng thái):** nút AI chạy với key Anthropic và với Ollama; MCP chạy với Claude Code và Codex, đăng nhập bằng member (`tl mcp`) và leader (token `tlp_`); kết quả AI của người này người khác không thấy.

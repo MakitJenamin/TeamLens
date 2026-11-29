@@ -56,7 +56,7 @@ Các lệnh dưới đây chạy ở gốc repo; đặt `alias tlc='docker compo
 
 ## Thử trên máy (không cần tên miền)
 
-Đặt trong `deploy/.env`: `TEAMLENS_DOMAIN=localhost`, `TEAMLENS_PUBLIC_URL=https://localhost:8443`, `HTTP_PORT=8080`, `HTTPS_PORT=8443`, rồi `up -d --build` như trên và mở `https://localhost:8443` (Caddy dùng chứng chỉ nội bộ, trình duyệt sẽ cảnh báo). CLI `tl` không tin chứng chỉ nội bộ này, nên chỉ thử được `tl join` với tên miền thật.
+Đặt trong `deploy/.env`: `TEAMLENS_DOMAIN=localhost`, `TEAMLENS_PUBLIC_URL=https://localhost:8443`, `HTTP_PORT=8080`, `HTTPS_PORT=8443`, rồi `up -d --build` như trên và mở `https://localhost:8443` (Caddy dùng chứng chỉ nội bộ, trình duyệt sẽ cảnh báo). CLI `tl` không tin chứng chỉ nội bộ này. Muốn thử cả luồng `tl join` trên máy thì chạy qua HTTP: `TEAMLENS_DOMAIN=:80`, `TEAMLENS_PUBLIC_URL=http://localhost:8088`, `HTTP_PORT=8088` (nghiệm thu SPEC 12.3 chạy cách này). Chỉ dùng HTTP để thử, không dùng khi chạy thật.
 
 ## Gặp lỗi
 
