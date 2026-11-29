@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api/client";
 import type { ProjectRule, RuleRerunAccepted, RuleRerunStatus, RuleTestResult } from "@/lib/api/types";
 
@@ -19,9 +19,19 @@ export function RulesPanel({ projectId }: { projectId: string }) {
   const rules = useQuery({ queryKey: ["rules", projectId], queryFn: () => api.get<ProjectRule[]>(`/projects/${projectId}/rules`) });
   const rerun = useQuery({
     queryKey: ["rules-rerun", projectId],
-    queryFn: () => api.get<RuleRerunStatus | null>(`/projects/${projectId}/rules/rerun/status`),
+    // API trả body rỗng khi chưa từng chạy; TanStack Query không nhận `undefined`.
+    queryFn: async () => (await api.get<RuleRerunStatus | null>(`/projects/${projectId}/rules/rerun/status`)) ?? null,
     refetchInterval: (query) => statusActive(query.state.data) ? 1000 : false,
   });
+  // Một lần chấm lại mới xong (finishedAt đổi) thì tải lại danh sách rule để bỏ nhãn "Cần chạy lại".
+  const finishedAt = rerun.data?.finishedAt ?? null;
+  const seenFinishedAt = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!rerun.isSuccess) return;
+    if (seenFinishedAt.current !== undefined && finishedAt !== seenFinishedAt.current)
+      void client.invalidateQueries({ queryKey: ["rules", projectId] });
+    seenFinishedAt.current = finishedAt;
+  }, [finishedAt, rerun.isSuccess, client, projectId]);
   const selected = rules.data?.find((item) => item.key === selectedKey) ?? rules.data?.[0];
 
   async function refresh() {
