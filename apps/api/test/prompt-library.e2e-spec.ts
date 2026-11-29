@@ -379,5 +379,21 @@ describe('Thư viện prompt mẫu C2: ứng viên (AI) và thư viện đã duy
       await querySql('DELETE FROM sessions WHERE id = $1', [sessionIds.s2]);
       expect((await leader.get(libraryUrl()).expect(200)).body.items).toEqual([]);
     });
+
+    it('session mở đầu bằng lệnh slash (`/clear`): ứng viên và mục duyệt dùng prompt thật đầu tiên', async () => {
+      const leader = await loginAs('leader@pl.local');
+      const clear =
+        '<command-name>/clear</command-name>\n            <command-message>clear</command-message>\n            <command-args></command-args>';
+      const id = await makeSession('slash', m1, { scores: [96, 96], prompt: clear });
+      await addTurn(id, 3, 'user', 'prompt', GOOD(10), 2);
+
+      fake.enqueue({ picks: [{ candidate: 'p1', title: 'Prompt sau /clear', why: 'Có bối cảnh và yêu cầu test.' }] });
+      const res = await leader.post(candidatesUrl()).send({ locale: 'vi' }).expect(200);
+      expect(res.body.result.candidates[0]).toMatchObject({ sessionId: id, turnSeq: 3, prompt: GOOD(10) });
+      expect(fake.calls[0].user).not.toContain('<command-name>');
+
+      const added = await leader.post(libraryUrl()).send({ sessionId: id }).expect(201);
+      expect(added.body).toMatchObject({ turnSeq: 3, prompt: GOOD(10) });
+    });
   });
 });
