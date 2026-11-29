@@ -179,6 +179,12 @@ describe('Trang Thành viên kèm trạng thái thiết bị (M4.2)', () => {
     // Member không xem được (kể cả là thành viên project).
     const member = request.agent(server);
     await member.post('/api/v1/auth/login').send(memberCredentials).expect(200);
+    // Trang Của tôi đọc `GET /devices`: cùng trạng thái hiệu lực, heartbeat cũ là offline.
+    const own = await member.get('/api/v1/devices').expect(200);
+    const ownStatus = (name: string) =>
+      own.body.find((d: { name: string }) => d.name === name).status;
+    expect(ownStatus('AN-STALE')).toBe('offline');
+    expect(ownStatus('AN-PAUSED')).toBe('paused');
     await member.get(`/api/v1/projects/${projectId}/member-status`).expect(403);
     await request(server)
       .get(`/api/v1/projects/${projectId}/member-status`)
