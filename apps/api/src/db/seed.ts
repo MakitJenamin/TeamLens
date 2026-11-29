@@ -1,10 +1,18 @@
 // Script `pnpm db:seed`: dữ liệu mẫu cho dev. Chạy lại nhiều lần an toàn (idempotent).
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { readEnv } from '../config/env.js';
 import { randomToken, sha256 } from '../common/crypto.js';
 import { hashPassword } from '../common/passwords.js';
 import { readConsentText } from '../modules/consent/consent-text.service.js';
 import { DEVICE_TOKEN_PREFIX } from '../modules/device/device.service.js';
+import {
+  installDefaultRules,
+  scoreSession,
+} from '../modules/rules/score-session.js';
+import {
+  refreshWeeklyStats,
+  weekWindow,
+} from '../modules/stats/refresh-weekly-stats.js';
 import { createDatabase, type Database } from './client.js';
 import {
   consents,
@@ -18,6 +26,7 @@ import {
   type TurnKind,
   type TurnRole,
   users,
+  userWeeklyStats,
 } from './schema/index.js';
 
 const SEED_PASSWORD = 'teamlens123';
@@ -432,7 +441,7 @@ async function upsertSessions(
   db: Database,
   userIds: Record<UserKey, string>,
   projectId: string,
-): Promise<number> {
+): Promise<string[]> {
   const today = new Date();
   today.setUTCHours(8, 0, 0, 0);
   const sessionIds: Record<string, string> = {};
@@ -493,7 +502,50 @@ async function upsertSessions(
       })),
     );
   }
-  return SEED_SESSIONS.length;
+  return Object.values(sessionIds);
+}
+
+/**
+ * Chấm session seed bằng đúng đường của `rules:run` và worker (`scoreSession`): finding, `session_scores`,
+ * `user_weekly_stats`. Ngày session tính theo ngày chạy seed nên có thể đã sang tuần khác: tính lại mọi tuần
+ * đã có của user seed trong project, tuần không còn session thì `refreshWeeklyStats` tự xóa dòng.
+ */
+async function scoreSeedSessions(
+  db: Database,
+  projectId: string,
+  userIds: string[],
+  sessionIds: string[],
+): Promise<number> {
+  await installDefaultRules(db);
+  for (const id of sessionIds) await scoreSession(db, id);
+  const weeks = await db
+    .select({ userId: userWeeklyStats.userId, week: userWeeklyStats.week })
+    .from(userWeeklyStats)
+    .where(
+      and(
+        eq(userWeeklyStats.projectId, projectId),
+        inArray(userWeeklyStats.userId, userIds),
+      ),
+    );
+  for (const { userId, week } of weeks) {
+    await db.transaction((tx) =>
+      refreshWeeklyStats(tx, {
+        userId,
+        projectId,
+        ...weekWindow(new Date(week)),
+      }),
+    );
+  }
+  const [{ n }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(userWeeklyStats)
+    .where(
+      and(
+        eq(userWeeklyStats.projectId, projectId),
+        inArray(userWeeklyStats.userId, userIds),
+      ),
+    );
+  return n;
 }
 
 /** Mã mời biết trước của project `teamlens`, để test `tl join` bằng tay (chỉ dữ liệu dev). */
@@ -595,10 +647,16 @@ async function main(): Promise<void> {
         tx as unknown as Database,
         userIds,
       );
-      const count = await upsertSessions(
+      const sessionIds = await upsertSessions(
         tx as unknown as Database,
         userIds,
         projectIds.teamlens,
+      );
+      const weekRows = await scoreSeedSessions(
+        tx as unknown as Database,
+        projectIds.teamlens,
+        Object.values(userIds),
+        sessionIds,
       );
       const [{ n }] = await tx
         .select({ n: sql<number>`count(*)::int` })
@@ -612,7 +670,7 @@ async function main(): Promise<void> {
         userIds.leader,
       );
       console.log(
-        `Seed xong: ${SEED_USERS.length} user, ${SEED_PROJECTS.length} project, ${count} session, ${n} turn.`,
+        `Seed xong: ${SEED_USERS.length} user, ${SEED_PROJECTS.length} project, ${sessionIds.length} session, ${n} turn, ${weekRows} dòng thống kê tuần.`,
       );
       console.log(
         `Đăng nhập dashboard: ${SEED_USERS[0].email} / ${SEED_PASSWORD} (member không có mật khẩu, dùng \`tl open\`).`,
