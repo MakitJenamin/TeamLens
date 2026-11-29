@@ -90,7 +90,7 @@
 
 | Ai | Cách cài | Token |
 | --- | --- | --- |
-| Member | `claude mcp add teamlens -- tl mcp` | Device token có sẵn từ `tl join`; `tl mcp` tự lấy trong Credential Manager |
+| Member | Bước cuối của `tl join` (chọn agent trong danh sách), hoặc `tl mcp install` bất cứ lúc nào. Ghi `teamlens` vào Claude Code, Codex, Claude Desktop, Cursor | Device token có sẵn từ `tl join`; `tl mcp` tự lấy trong Credential Manager |
 | Leader | Vào **"Cài đặt AI" → "Token cho agent"**, tạo token `tlp_…`, rồi `claude mcp add --transport http teamlens https://<server>/api/v1/mcp --header "Authorization: Bearer tlp_…"` | Token cá nhân: DB chỉ lưu SHA-256 (như device token), thu hồi được, có `last_used_at` |
 
 - Server có **một** endpoint MCP (Streamable HTTP) ở `/api/v1/mcp`. Đặt dưới `/api/` để dùng lại rewrite của web và Caddy sẵn có, không phải sửa `next.config` hay `Caddyfile`. Route đánh dấu `@Public()` và dùng guard riêng, nhận cả device token `tld_` lẫn token cá nhân `tlp_`.

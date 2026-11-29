@@ -43,7 +43,7 @@ pub enum Command {
     Resume(resume::ResumeArgs),
     /// Xem, đồng ý lại hoặc rút đồng ý
     Consent(consent::ConsentArgs),
-    /// Cầu nối MCP cho Claude Code, Codex (stdio)
+    /// MCP cho agent AI; cài vào agent: `tl mcp install`
     Mcp(mcp::McpArgs),
     /// Chế độ nền (do Task Scheduler gọi)
     #[command(hide = true)]

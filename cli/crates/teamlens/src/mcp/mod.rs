@@ -11,6 +11,8 @@
 //!   (có `id`), để agent đọc được lý do thay vì chờ mãi. Notification (không có `id`) lỗi thì chỉ log.
 //! - Xử lý tuần tự từng message: giữ đúng thứ tự phản hồi, đủ cho bộ tool hiện tại.
 
+pub mod install;
+
 use std::io::Write;
 
 use serde_json::{json, Value};

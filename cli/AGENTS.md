@@ -83,7 +83,7 @@ Dòng nhắc (`update::notice`, gọi trong `main.rs` sau khi lệnh chạy xong
 - Mọi lỗi bị nuốt, không đổi kết quả hay mã thoát của lệnh. Tôn trọng `TL_UPDATE_BASE_URL`/`TL_UPDATE_VERSION`/`TL_UPDATE_API_URL`.
 - Test cần stderr là terminal: `NoticeOptions { stderr_is_terminal: true, .. }` (xem `tests/update_notice.rs`). Chạy thật thì chạy trong cửa sổ terminal, không qua pipe.
 
-## `tl mcp` — cầu nối MCP cho Claude Code, Codex (M6.4)
+## `tl mcp` — cầu nối MCP cho agent (M6.4); `tl mcp install`
 
 Module `crates/teamlens/src/mcp/` (Người 3), lệnh ở `commands/mcp.rs`. Server MCP của TeamLens là `POST /api/v1/mcp` (HTTP, không giữ phiên); agent nói MCP qua stdio. `tl mcp` đọc từng dòng JSON-RPC 2.0 từ stdin, chuyển nguyên văn lên server bằng device token trong Credential Manager (`ApiClient::mcp_post`), in phản hồi ra stdout mỗi message một dòng. Không có logic tool ở CLI (tool nằm ở `apps/api/src/modules/mcp/`).
 
@@ -91,9 +91,28 @@ Module `crates/teamlens/src/mcp/` (Người 3), lệnh ở `commands/mcp.rs`. Se
 - Lỗi mạng, token hỏng, server báo lỗi: trả **lỗi JSON-RPC (`-32000`) cho đúng request** (có `id`, tiếng Việt, kèm cách sửa) để agent đọc được lý do. Notification lỗi thì chỉ log. Dòng không phải JSON: `-32700`, `id: null`. Batch lỗi: một lỗi cho mỗi request.
 - Chưa `tl join` hoặc mất token: thoát mã 1 trước khi đọc stdin, in `Máy này chưa tham gia TeamLens` và gợi ý `tl join <link mời>` ra stderr.
 - Xử lý tuần tự từng message. Server luôn trả JSON; nếu gặp `text/event-stream` thì lấy từng sự kiện `data:`.
-- Cài vào agent (dùng device token sẵn có, không cần cấu hình thêm): **Claude Code** `claude mcp add teamlens -- tl mcp`; **Codex** thêm vào `~/.codex/config.toml` mục `[mcp_servers.teamlens]` với `command = "tl"` và `args = ["mcp"]` (cú pháp Codex theo hiểu biết chung, **chưa thử trên máy**; Claude Code đã thử thật). Leader dùng token `tlp_` qua HTTP trực tiếp, xem `apps/api/src/modules/mcp/README.md`.
-- Có từ bản `tl` 0.4.0.
-- Test: `tests/mcp_bridge.rs` (wiremock). Thử thật: `TL_DATA_DIR=<thư mục tạm> tl join <link>` rồi cấu hình agent chạy `tl mcp` với cùng `TL_DATA_DIR`.
+- Người gõ tay `tl mcp` (stdin là terminal): in 2 dòng nhắc ra **stderr** (`tl mcp install`) rồi thoát mã 0, không chờ stdin.
+- Leader dùng token `tlp_` qua HTTP trực tiếp, xem `apps/api/src/modules/mcp/README.md`.
+
+### Cài vào agent: `tl join` (bước cuối), `tl mcp install`, `tl mcp uninstall`
+
+Module `crates/teamlens/src/mcp/install.rs`. Bảng `CLIENTS` là nguồn duy nhất của agent hỗ trợ (thêm agent mới: thêm một dòng):
+
+| `--agent` | File cấu hình | Mục ghi | Có trên máy khi có |
+| --- | --- | --- | --- |
+| `claude-code` (CLI + app desktop) | `~/.claude.json` (hoặc `$CLAUDE_CONFIG_DIR/.claude.json`) | `mcpServers.teamlens` = `{"type":"stdio","command":<tl.exe>,"args":["mcp"]}` (scope user) | `~/.claude.json` hoặc `~/.claude/` |
+| `codex` (CLI + app) | `~/.codex/config.toml` (hoặc `$CODEX_HOME`) | `[mcp_servers.teamlens]` `command`, `args = ["mcp"]` | `~/.codex/` |
+| `claude-desktop` | `%APPDATA%\Claude\claude_desktop_config.json` | `mcpServers.teamlens` = `{command,args}` | `%APPDATA%\Claude\` |
+| `cursor` | `~/.cursor/mcp.json` | `mcpServers.teamlens` = `{command,args}` | `~/.cursor/` |
+
+- `command` là **đường dẫn tuyệt đối của `tl.exe` đang chạy** (app desktop không thấy PATH mới). Bản cài thật: `%LOCALAPPDATA%	eamlensin	l.exe`; chạy bằng `cargo run` thì là `target\debug	l.exe` (chỉ hợp khi dev). Đang đặt `TL_DATA_DIR` thì mục ghi kèm `env.TL_DATA_DIR` để `tl mcp` đọc đúng thư mục dữ liệu.
+- Chỉ đụng mục `teamlens`: JSON giữ nguyên thứ tự khóa và nguyên văn các khóa khác (`IndexMap<String, Box<RawValue>>`, không bật `preserve_order` vì làm đổi snapshot adapter); TOML sửa bằng `toml_edit`, giữ comment. Mục đã đúng thì không ghi (chạy lại không đổi file); đường dẫn cũ thì sửa (`đã cập nhật`).
+- Sao lưu `<file>.teamlens.bak` một lần, trước lần sửa đầu tiên. Đọc file ngay trước khi ghi (Claude Code ghi `~/.claude.json` liên tục), ghi file tạm cùng thư mục rồi đổi tên. JSON/TOML hỏng thì bỏ qua agent đó (`chưa làm được (... lỗi cú pháp ...)`), không ghi đè.
+- `tl join`: sau khi lưu token và bật chạy nền, stdin và stdout đều là terminal thì hiện danh sách đánh dấu (`dialoguer::MultiSelect`, Space chọn, Enter cài), agent có trên máy được chọn sẵn, agent không thấy hiện `(không thấy trên máy)`. Không phải terminal thì chỉ in `` Cài TeamLens vào agent: `tl mcp install`. ``. Bước này nằm ở `join::run` (không ở `run_with`), lỗi không làm `join` thất bại.
+- `tl mcp install [--agent <id>]...`: không có `--agent` thì hiện cùng danh sách (không phải terminal thì báo lỗi kèm cách dùng `--agent`); có thì cài luôn. `tl mcp uninstall` và `tl uninstall` gỡ mục `teamlens` ở mọi agent, giữ mục khác.
+- Test: `tests/mcp_install.rs` (thư mục tạm qua `AgentDirs::under`, không đụng home thật; chọn giả qua trait `Chooser`).
+- Có từ bản `tl` 0.4.0; `tl mcp install` và bước cài trong `tl join` từ 0.5.0.
+- Test cầu nối: `tests/mcp_bridge.rs` (wiremock). Thử thật: `TL_DATA_DIR=<thư mục tạm> tl join <link>` rồi `tl mcp install --agent ...` cùng `TL_DATA_DIR` (mục ghi kèm `env`).
 
 ## Quy ước
 
