@@ -73,7 +73,7 @@
   "settingsRemove": "Remove",
   "settingsTest": "Test",
   "settingsRedaction": "Custom redaction patterns",
-  "settingsRedactionHelp": "Regex in Rust regex crate syntax (no lookaround or backreferences). Use a (?P\u003csecret\u003e...) group to redact only part of a match.",
+  "settingsRedactionHelp": "Regex in Rust regex crate syntax (no lookaround or backreferences). Use a (?P'<'secret'>'...) group to redact only part of a match.",
   "settingsRedactionNote": "New patterns only apply to data the CLI sends after its next config refresh; stored data is not changed.",
   "settingsSample": "Sample text to test (never stored)",
   "settingsAddPattern": "Add pattern",

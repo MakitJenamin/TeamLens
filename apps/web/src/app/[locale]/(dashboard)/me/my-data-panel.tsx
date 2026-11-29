@@ -1,13 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { api } from "@/lib/api/client";
 import type { Device, MyConsent, SessionViewPage } from "@/lib/api/types";
 
 export function MyDataPanel({ name, role }: { name: string; role: "leader" | "member" }) {
   const t = useTranslations("me");
+  const format = useFormatter();
   const [cursor, setCursor] = useState<string | null>(null);
   const [pages, setPages] = useState<SessionViewPage["items"]>([]);
   const devices = useQuery({ queryKey: ["my-devices"], queryFn: () => api.get<Device[]>("/devices") });
@@ -17,7 +18,7 @@ export function MyDataPanel({ name, role }: { name: string; role: "leader" | "me
     queryFn: () => api.get<SessionViewPage>(`/me/session-views?limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
   });
   const allViews = cursor ? [...pages, ...(views.data?.items ?? [])] : (views.data?.items ?? []);
-  const date = (value: string) => new Date(value).toLocaleString();
+  const date = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" });
   return <div className="space-y-6">
     <section className="rounded-xl border p-5"><h2 className="text-lg font-semibold">{name}</h2><p className="text-muted-foreground text-sm">{role === "leader" ? t("leader") : t("member")}</p></section>
     <div className="grid gap-6 lg:grid-cols-2">

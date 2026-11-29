@@ -1,3 +1,4 @@
+import { createTranslator, IntlErrorCode } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -37,6 +38,28 @@ describe("loadMessages", () => {
   it("vi và en có cùng bộ khóa", async () => {
     const [viMessages, enMessages] = await Promise.all([loadMessages("vi"), loadMessages("en")]);
     expect(keyPaths(enMessages).sort()).toEqual(keyPaths(viMessages).sort());
+  });
+
+  it("mọi chuỗi dịch là ICU hợp lệ (vd. `<tên>` bị hiểu là thẻ mở thiếu thẻ đóng)", async () => {
+    for (const locale of ["vi", "en"] as const) {
+      const messages = await loadMessages(locale);
+      const invalid: string[] = [];
+      const t = createTranslator({
+        locale,
+        messages,
+        onError: (error) => {
+          if (error.code === IntlErrorCode.INVALID_MESSAGE) invalid.push(error.message);
+        },
+      });
+      for (const key of keyPaths(messages)) {
+        try {
+          (t as unknown as (key: string) => string)(key);
+        } catch {
+          // Thiếu tham số không phải lỗi cú pháp; onError đã gom INVALID_MESSAGE.
+        }
+      }
+      expect(invalid).toEqual([]);
+    }
   });
 
   it("không khóa nào chứa dấu chấm (next-intl báo INVALID_KEY)", async () => {
