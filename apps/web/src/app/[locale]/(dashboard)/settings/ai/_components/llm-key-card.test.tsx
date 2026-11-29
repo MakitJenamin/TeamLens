@@ -120,6 +120,81 @@ describe("LlmKeyCard", () => {
     });
   });
 
+  it("chọn DeepSeek: ẩn base URL, model mặc định deepseek-flash, gửi body openai_compatible", async () => {
+    const u = userEvent.setup();
+    const bodies = mockApi({
+      "GET /api/v1/me/llm-key": () => jsonResponse({ key: null }),
+      "POST /api/v1/me/llm-key/test": () =>
+        jsonResponse({ ok: true, provider: "openai_compatible", model: "deepseek-v4-pro", latencyMs: 640 }),
+      "PUT /api/v1/me/llm-key": () => jsonResponse({ key: null }),
+    });
+    renderWithProviders(<LlmKeyCard />);
+
+    await u.click(await screen.findByRole("radio", { name: /DeepSeek/ }));
+    expect(screen.queryByLabelText(/Base URL/)).not.toBeInTheDocument();
+    const model = screen.getByLabelText(/^Model/);
+    expect(model).toHaveValue("deepseek-flash");
+    const suggestions = document.getElementById(model.getAttribute("list") ?? "");
+    expect([...(suggestions?.querySelectorAll("option") ?? [])].map((o) => o.value)).toEqual([
+      "deepseek-flash",
+      "deepseek-v4-pro",
+    ]);
+
+    // DeepSeek bắt buộc key.
+    await u.click(screen.getByRole("button", { name: "Kiểm tra" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Cần nhập API key.");
+    expect(bodies["POST /api/v1/me/llm-key/test"]).toBeUndefined();
+
+    await u.clear(model);
+    await u.type(model, "deepseek-v4-pro");
+    await u.type(screen.getByLabelText(/^API key/), "sk-test");
+    await u.click(screen.getByRole("button", { name: "Kiểm tra" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Kết nối được deepseek-v4-pro (DeepSeek) sau 640 ms.",
+    );
+    await u.click(screen.getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(bodies["PUT /api/v1/me/llm-key"]).toHaveLength(1));
+    const expected = {
+      provider: "openai_compatible",
+      baseUrl: "https://api.deepseek.com/v1",
+      model: "deepseek-v4-pro",
+      apiKey: "sk-test",
+    };
+    expect(bodies["POST /api/v1/me/llm-key/test"][0]).toEqual(expected);
+    expect(bodies["PUT /api/v1/me/llm-key"][0]).toEqual(expected);
+  });
+
+  it("key DeepSeek đã lưu mở lại đúng thẻ DeepSeek", async () => {
+    const u = userEvent.setup();
+    const bodies = mockApi({
+      "GET /api/v1/me/llm-key": () =>
+        jsonResponse({
+          key: { ...savedKey, baseUrl: "https://api.deepseek.com/v1/", model: "deepseek-v4-pro" },
+        }),
+      "PUT /api/v1/me/llm-key": () => jsonResponse({ key: null }),
+    });
+    renderWithProviders(<LlmKeyCard />);
+
+    expect(await screen.findByRole("radio", { name: /DeepSeek/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /OpenAI-compatible/ })).not.toBeChecked();
+    expect(screen.queryByLabelText(/Base URL/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^Model/)).toHaveValue("deepseek-v4-pro");
+
+    // Sang OpenAI-compatible: base URL trống để tự nhập, không mang URL DeepSeek theo.
+    await u.click(screen.getByRole("radio", { name: /OpenAI-compatible/ }));
+    expect(screen.getByLabelText(/Base URL/)).toHaveValue("");
+    await u.click(screen.getByRole("radio", { name: /DeepSeek/ }));
+    expect(screen.getByLabelText(/^Model/)).toHaveValue("deepseek-v4-pro");
+
+    await u.click(screen.getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(bodies["PUT /api/v1/me/llm-key"]).toHaveLength(1));
+    expect(bodies["PUT /api/v1/me/llm-key"][0]).toEqual({
+      provider: "openai_compatible",
+      baseUrl: "https://api.deepseek.com/v1",
+      model: "deepseek-v4-pro",
+    });
+  });
+
   it("Xóa key phải xác nhận bằng dialog", async () => {
     const u = userEvent.setup();
     const confirmSpy = vi.spyOn(window, "confirm");
