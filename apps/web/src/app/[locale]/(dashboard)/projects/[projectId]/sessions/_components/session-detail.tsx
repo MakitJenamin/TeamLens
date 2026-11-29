@@ -13,7 +13,7 @@ import {
   ZapOffIcon,
 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,6 +25,7 @@ import { DiffView } from "./diff-view";
 import { FindingExplain, SessionAiCard } from "./session-ai";
 import { parseFindings, sessionDuration, summarizeToolInput, type SessionFinding } from "./format";
 import { groupNotes, type NoteViewer, TurnNotes, useSessionNotes } from "./session-notes";
+import { TimelinePager, TURNS_PER_PAGE, useTimelinePage } from "./timeline-pages";
 
 /**
  * Finding của session (API của Người 2, contract M1.9). Lỗi, 404 hay dạng lạ đều trả null để ẩn khu vực,
@@ -63,8 +64,21 @@ interface NotesContext {
   byTurn: Map<number | null, SessionNote[]>;
 }
 
-export function SessionDetailView({ session, viewer = null }: { session: SessionDetail; viewer?: NoteViewer | null }) {
+export function SessionDetailView({
+  session,
+  viewer = null,
+  initialPage,
+}: {
+  session: SessionDetail;
+  viewer?: NoteViewer | null;
+  /** `?page` của URL lúc tải trang (trang dòng thời gian). */
+  initialPage?: string;
+}) {
   const t = useTranslations("sessions");
+  const seqs = useMemo(() => session.turns.map((turn) => turn.seq), [session.turns]);
+  const pages = useTimelinePage(seqs, initialPage);
+  const pageTurns = session.turns.slice((pages.page - 1) * TURNS_PER_PAGE, pages.page * TURNS_PER_PAGE);
+  const changePage = (next: number) => pages.goTo(next, "timeline-heading");
   const findings = useSessionFindings(session.id).data ?? null;
   const findingsByTurn = new Map<number, SessionFinding[]>();
   for (const f of findings ?? []) {
@@ -116,19 +130,23 @@ export function SessionDetailView({ session, viewer = null }: { session: Session
       )}
 
       <section className="flex flex-col gap-3" aria-labelledby="timeline-heading">
-        <h2 id="timeline-heading" className="text-lg font-semibold">
+        <h2 id="timeline-heading" className="scroll-mt-16 text-lg font-semibold">
           {t("detail.timeline")}
         </h2>
         {session.turns.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("detail.noTurns")}</p>
         ) : (
-          <TurnTimeline
-            projectId={session.projectId}
-            turns={session.turns}
-            findingsByTurn={findingsByTurn}
-            childrenByTurn={placement.byTurn}
-            notes={notes}
-          />
+          <>
+            <TimelinePager page={pages.page} count={pages.count} total={session.turns.length} onChange={changePage} />
+            <TurnTimeline
+              projectId={session.projectId}
+              turns={pageTurns}
+              findingsByTurn={findingsByTurn}
+              childrenByTurn={placement.byTurn}
+              notes={notes}
+            />
+            <TimelinePager page={pages.page} count={pages.count} total={session.turns.length} onChange={changePage} />
+          </>
         )}
       </section>
 
@@ -461,7 +479,27 @@ export function ChildSessionBlock({ child, projectId }: { child: SessionChild; p
           ) : detail.data.turns.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("noTurns")}</p>
           ) : (
-            <TurnTimeline projectId={projectId} turns={detail.data.turns} childrenByTurn={placement.byTurn} notes={null} />
+            <>
+              {/* Lồng trong trang cha chỉ hiện trang đầu; xem hết ở trang riêng (có phân trang). */}
+              <TurnTimeline
+                projectId={projectId}
+                turns={detail.data.turns.slice(0, TURNS_PER_PAGE)}
+                childrenByTurn={placement.byTurn}
+                notes={null}
+              />
+              {detail.data.turns.length > TURNS_PER_PAGE && (
+                <p className="text-muted-foreground mt-3 flex flex-wrap items-center gap-2 text-sm">
+                  {t("childMore", { count: detail.data.turns.length - TURNS_PER_PAGE })}
+                  <Link
+                    href={`/projects/${projectId}/sessions/${child.id}`}
+                    className="text-primary flex items-center gap-1 underline-offset-4 hover:underline"
+                  >
+                    {t("openChildPage")}
+                    <ExternalLinkIcon className="size-3" aria-hidden />
+                  </Link>
+                </p>
+              )}
+            </>
           )}
         </div>
       )}

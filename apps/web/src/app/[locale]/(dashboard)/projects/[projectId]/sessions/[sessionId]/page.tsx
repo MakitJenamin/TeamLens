@@ -16,8 +16,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: t("detail.title") };
 }
 
-export default async function SessionDetailPage({ params }: Props) {
+export default async function SessionDetailPage({ params, searchParams }: Props) {
   const { locale, sessionId } = await params;
+  const { page } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("sessions");
 
@@ -42,5 +43,7 @@ export default async function SessionDetailPage({ params }: Props) {
   const me = await serverApiOrNull<MeResponse>("/auth/me");
   const viewer: NoteViewer | null = me ? { id: me.user.id, isLeader: me.user.role === "leader" } : null;
 
-  return <SessionDetailView session={session} viewer={viewer} />;
+  return (
+    <SessionDetailView session={session} viewer={viewer} initialPage={typeof page === "string" ? page : undefined} />
+  );
 }
