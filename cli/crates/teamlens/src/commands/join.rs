@@ -13,6 +13,9 @@
 //! 5. Đăng ký `tl daemon` chạy nền khi đăng nhập Windows (Task Scheduler, M3.8) và chạy ngay.
 //!    Việc này nằm ở [`run`], không ở [`run_with`], để test không đụng Task Scheduler thật.
 //!    Đăng ký lỗi thì chỉ cảnh báo: người dùng vẫn đã tham gia và dùng được `tl sync`.
+//! 6. Cài TeamLens MCP vào agent trên máy: danh sách đánh dấu, agent tìm thấy được chọn sẵn
+//!    ([`crate::mcp::install::offer`]). Cũng nằm ở [`run`]; không phải terminal thì chỉ in gợi ý
+//!    `tl mcp install`.
 
 use std::io::{BufRead, Write};
 use std::path::Path;
@@ -125,8 +128,28 @@ pub async fn run(ctx: &AppContext, args: JoinArgs, out: &mut dyn Write) -> Resul
     let stdin = std::io::stdin();
     let mut input = stdin.lock();
     run_with(ctx, args, &sources.adapter_refs(), &mut input, out).await?;
+    drop(input);
     setup_background(out);
+    setup_mcp(out);
     Ok(())
+}
+
+/// Bước cuối: cài TeamLens MCP vào agent trên máy (danh sách đánh dấu). Không phải terminal thì chỉ
+/// in gợi ý `tl mcp install`. Lỗi không làm `join` thất bại.
+fn setup_mcp(out: &mut dyn Write) {
+    use crate::mcp::install::{self, AgentDirs, Launch, TerminalChooser};
+    let (Some(dirs), Ok(launch)) = (AgentDirs::from_env(), Launch::current()) else {
+        say(out, install::INSTALL_HINT);
+        return;
+    };
+    let _ = writeln!(out);
+    let mut chooser = TerminalChooser;
+    let chooser: Option<&mut dyn install::Chooser> = if install::interactive() {
+        Some(&mut chooser)
+    } else {
+        None
+    };
+    install::offer(&dirs, &launch, chooser, out);
 }
 
 /// Kết quả đăng ký chạy nền sau khi tham gia.

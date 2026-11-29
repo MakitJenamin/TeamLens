@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 use teamlens::api_client::{sse_data_events, ApiClient};
-use teamlens::commands::mcp::{self, McpArgs};
+use teamlens::commands::mcp;
 use teamlens::config::Config;
 use teamlens::context::AppContext;
 use teamlens::error::AppError;
@@ -215,7 +215,9 @@ async fn chua_tham_gia_thi_bao_loi_va_goi_y_tl_join() {
     let dir = TempDir::new().unwrap();
     let ctx = ctx(&dir);
     let mut out: Vec<u8> = Vec::new();
-    let err = mcp::run(&ctx, McpArgs {}, &mut out).await.unwrap_err();
+    let err = mcp::run_bridge(&ctx, false, &mut out, &mut Vec::new())
+        .await
+        .unwrap_err();
     assert!(matches!(err, AppError::User { .. }));
     assert!(err.to_string().contains("chưa tham gia"));
     assert!(err.hint().unwrap().contains("tl join"));
@@ -235,7 +237,24 @@ async fn co_cau_hinh_nhung_mat_token_cung_bao_chua_tham_gia() {
     })
     .unwrap();
     let mut out: Vec<u8> = Vec::new();
-    let err = mcp::run(&ctx, McpArgs {}, &mut out).await.unwrap_err();
+    let err = mcp::run_bridge(&ctx, false, &mut out, &mut Vec::new())
+        .await
+        .unwrap_err();
     assert!(err.to_string().contains("chưa tham gia"));
     assert!(out.is_empty());
+}
+
+#[tokio::test]
+async fn go_tay_trong_terminal_thi_nhac_ra_stderr_va_thoat() {
+    let dir = TempDir::new().unwrap();
+    let ctx = ctx(&dir);
+    let (mut out, mut err): (Vec<u8>, Vec<u8>) = (Vec::new(), Vec::new());
+    // Chưa tham gia nhưng vẫn thoát 0: không đọc stdin, không đụng token.
+    mcp::run_bridge(&ctx, true, &mut out, &mut err)
+        .await
+        .unwrap();
+    assert!(out.is_empty(), "stdout chỉ dành cho giao thức");
+    let err = String::from_utf8(err).unwrap();
+    assert_eq!(err.lines().count(), 2);
+    assert!(err.contains("`tl mcp install`"));
 }

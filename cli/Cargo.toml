@@ -29,11 +29,15 @@ rusqlite = { version = "0.43", features = ["bundled"] }
 
 # Dữ liệu
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# raw_value + indexmap: `tl mcp install` sửa file cấu hình agent mà giữ nguyên thứ tự khóa và nội dung khác.
+serde_json = { version = "1", features = ["raw_value"] }
+indexmap = { version = "2", features = ["serde"] }
 regex = "1"
 uuid = { version = "1", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 toml = "1"
+# Sửa `~/.codex/config.toml` mà giữ nguyên comment, thứ tự (`tl mcp install`).
+toml_edit = "0.25"
 # Nén gzip body gửi `POST /agent/v1/ingest` (M1.7).
 flate2 = "1"
 
@@ -47,6 +51,8 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 directories = "6"
 keyring = { version = "3", features = ["windows-native"] }
 webbrowser = "1"
+# Danh sách chọn agent khi cài MCP (`tl join`, `tl mcp install`).
+dialoguer = { version = "0.12", default-features = false }
 windows = { version = "0.62", features = [
   "Win32_Foundation",
   "Win32_Security",

@@ -5,7 +5,8 @@
 //! báo); (2) gỡ task Task Scheduler và dừng daemon do task chạy (M3.8) để nhả file đang giữ;
 //! (3) xóa token trong Credential Manager; (4) xóa các file TeamLens trong thư mục dữ liệu
 //! (`config.toml`, `state.db`, log, cache cấu hình; **chỉ đúng các file này**, không xóa cả thư mục
-//! vì `TL_DATA_DIR` có thể trỏ tới nơi khác). Không tự xóa `tl.exe` (không xóa được file đang
+//! vì `TL_DATA_DIR` có thể trỏ tới nơi khác); (5) gỡ mục `teamlens` khỏi cấu hình agent (giữ mục
+//! khác, xem [`crate::mcp::install`]). Không tự xóa `tl.exe` (không xóa được file đang
 //! chạy): chỉ nhắc người dùng. Dữ liệu đã gửi vẫn nằm trên server theo retention.
 
 use std::io::{BufRead, Write};
@@ -56,6 +57,14 @@ pub async fn run(
     let stdin = std::io::stdin();
     let mut input = stdin.lock();
     let report = run_with(ctx, &args, platform.as_ref(), &mut input, out).await?;
+    if let Some(dirs) = crate::mcp::install::AgentDirs::from_env() {
+        for (client, outcome) in crate::mcp::install::uninstall_all(&dirs) {
+            say(
+                out,
+                &format!("  - TeamLens trong {}: {}", client.label, outcome.text()),
+            );
+        }
+    }
     if let Ok(exe) = std::env::current_exe() {
         let _ = writeln!(out, "Còn lại: tự xóa {} và bỏ khỏi PATH.", exe.display());
     }
