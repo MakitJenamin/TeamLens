@@ -1,7 +1,5 @@
 # TeamLens production: api (NestJS + worker pg-boss), web (Next.js), postgres, caddy (HTTPS).
-# Cài đặt: xem deploy/README.md. Tóm tắt:
-#   cp deploy/.env.example deploy/.env   # sửa TEAMLENS_DOMAIN, mật khẩu, khóa bí mật
-#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+# Cài đặt: `./setup.sh` ở gốc repo (tạo deploy/.env rồi chạy compose). Chi tiết: deploy/README.md.
 #
 # Chỉ Caddy mở cổng ra ngoài (80, 443). api, web, postgres chỉ nằm trong mạng nội bộ của compose:
 # API và web tin `X-Forwarded-For` từ mạng nội bộ (giới hạn tần suất link mời theo IP), nên mở thẳng

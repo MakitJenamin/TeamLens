@@ -31,7 +31,6 @@ done
 
 if [ -f .env ]; then
   sed -i "s|^TEAMLENS_DOMAIN=.*|TEAMLENS_DOMAIN=$domain|" .env
-  echo "Giữ mật khẩu và khóa cũ trong deploy/.env."
 else
   while true; do
     read -rsp "Mật khẩu Postgres (Enter để tự sinh): " password
@@ -45,7 +44,7 @@ else
     echo
     key="${key:-$(random_key)}"
     if is_valid_key "$key"; then break; fi
-    echo "Khóa phải là 32 byte dạng base64. Bấm Enter để tự sinh."
+    echo "Khóa sai định dạng. Bấm Enter để tự sinh."
   done
   cat > .env <<EOF
 TEAMLENS_DOMAIN=$domain
@@ -53,7 +52,7 @@ POSTGRES_PASSWORD=$password
 TEAMLENS_SECRET_KEY=$key
 EOF
   chmod 600 .env
-  echo "Đã tạo deploy/.env. Cất một bản sao ở nơi an toàn: mất file này thì mọi người phải nhập lại API key AI."
+  echo "Hãy sao lưu deploy/.env. Mất file này thì mọi người phải nhập lại API key AI."
 fi
 
 sudo_if_needed() {
@@ -61,7 +60,7 @@ sudo_if_needed() {
 }
 if ! command -v docker >/dev/null 2>&1; then
   echo "Đang cài Docker..."
-  curl -fsSL https://get.docker.com | sudo_if_needed sh
+  curl -fsSL https://get.docker.com | sudo_if_needed sh >/dev/null
 fi
 docker=(docker)
 if ! docker info >/dev/null 2>&1; then
@@ -71,14 +70,14 @@ fi
 if [ "$domain" != "localhost" ]; then
   resolved="$(getent ahostsv4 "$domain" | awk '{print $1; exit}' || true)"
   if [ -z "$resolved" ]; then
-    echo "Cảnh báo: $domain chưa trỏ về IP nào. Tạo bản ghi A trỏ về máy này, HTTPS sẽ tự có sau khi DNS cập nhật."
+    echo "$domain chưa trỏ về máy này. Tạo bản ghi A trỏ về IP của VPS."
   elif ! hostname -I 2>/dev/null | tr ' ' '\n' | grep -qx "$resolved"; then
-    echo "Lưu ý: $domain trỏ về $resolved, khác IP của máy này ($(hostname -I | awk '{print $1}')). Bỏ qua nếu VPS dùng IP public riêng."
+    echo "$domain đang trỏ về $resolved, máy này là $(hostname -I | awk '{print $1}')."
   fi
 fi
 
 "${docker[@]}" compose up -d --build --wait
 
 echo
-echo "Xong. Mở https://$domain để tạo tài khoản leader."
-echo "Cần mở cổng 80 và 443 trên tường lửa của VPS."
+echo "Mở https://$domain để bắt đầu."
+echo "Nhớ mở cổng 80 và 443 trên tường lửa của VPS."
