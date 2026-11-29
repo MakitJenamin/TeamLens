@@ -13,7 +13,7 @@ Một endpoint duy nhất `/api/v1/mcp` (Streamable HTTP, JSON-RPC 2.0) cho Clau
 | `mcp-tool-registry.ts` | Sổ đăng ký tool; `loadToolDefinition(name)` đọc `packages/schema/mcp/<name>.json` qua `@teamlens/schema/mcp/*.json`. |
 | `mcp-redact.ts` | Cửa ra che secret: `redactDeep` chạy trên mọi kết quả tool (cả `content` lẫn `structuredContent`). |
 | `mcp-prompts.ts` | MCP prompt (M6.16): `coach-me`, `find-skills`, `weekly-review`; đọc từ `packages/schema/mcp/prompts/*.json`, `prompts/list` ẩn prompt của leader với member. |
-| `tools/` | Mỗi nhóm tool một file, kế thừa `BaseMcpTool` (`base-tool.ts`: nạp định nghĩa từ contract, tự đăng ký, `parseArgs` bằng zod, `truncateText`). 18 tool: 13 tool đọc (M6.15, M6.11, M6.14) và 5 tool ghi cho leader (M6.16, `write-tools.ts`). Tool đọc: `whoami`; `list_projects`, `list_members`, `get_overview`, `get_member_profile` (`project-tools.ts`); `search_sessions`, `get_session`, `get_findings` (`session-tools.ts`); `list_rules`, `get_rule`, `get_my_ai_results` (`rule-and-ai-tools.ts`). Bảng đầy đủ ở `packages/schema/mcp/README.md`. |
+| `tools/` | Mỗi nhóm tool một file, kế thừa `BaseMcpTool` (`base-tool.ts`: nạp định nghĩa từ contract, tự đăng ký, `parseArgs` bằng zod, `truncateText`). 19 tool: 14 tool đọc (M6.15, M6.11, M6.14) và 5 tool ghi cho leader (M6.16, `write-tools.ts`). Tool đọc: `whoami`; `list_projects`, `list_members`, `get_overview`, `get_leaderboard`, `get_member_profile` (`project-tools.ts`); `search_sessions`, `get_session`, `get_findings` (`session-tools.ts`); `list_rules`, `get_rule`, `get_my_ai_results` (`rule-and-ai-tools.ts`). Bảng đầy đủ ở `packages/schema/mcp/README.md`. |
 
 ## Quy tắc
 
@@ -25,7 +25,7 @@ Một endpoint duy nhất `/api/v1/mcp` (Streamable HTTP, JSON-RPC 2.0) cho Clau
 
 ## Tool đọc (M6.15)
 
-Mỗi tool chỉ **gọi service đã có** của module khác (nên quyền và audit giống hệt dashboard); các module đó export service cho MCP: `SessionsService` (`sessions`), `OverviewService`, `ProfileService` (`stats`), `FindingsService`, `RulesQueryService` (`rules`), `ProjectsService`, `LlmService`.
+Mỗi tool chỉ **gọi service đã có** của module khác (nên quyền và audit giống hệt dashboard); các module đó export service cho MCP: `SessionsService` (`sessions`), `OverviewService`, `ProfileService`, `LeaderboardService` (`stats`; `StatsModule` chưa export nên `mcp.module.ts` khai báo thẳng làm provider, dịch vụ chỉ cần DB), `FindingsService`, `RulesQueryService` (`rules`), `ProjectsService`, `LlmService`.
 
 - **Quyền:** member chỉ thấy dữ liệu của mình (session, hồ sơ, danh sách thành viên chỉ có chính mình); leader thấy tất cả. `get_overview` chỉ leader. Tool đọc dữ liệu của người khác ghi audit qua service tương ứng (`session.view` ở `get_session`, `get_findings`; `profile.view` ở `get_member_profile`). `search_sessions` cũng cần vào được project (`canAccessProject`, bước thay cho `@ProjectAccess()` của controller).
 - **Bảo vệ ngữ cảnh của agent:** `limit` tối đa 50 (mặc định 20). `get_session` phân trang turn theo `fromSeq`/`page.nextFromSeq`, cắt mỗi đoạn văn dài ở 2000 ký tự (cờ `textTruncated`/`truncated`), diff chỉ có đường dẫn và số dòng, không có `tool.input`.
@@ -34,7 +34,7 @@ Mỗi tool chỉ **gọi service đã có** của module khác (nên quyền và
 - `list_rules`/`get_rule` đọc qua `RulesQueryService` (chỉ đọc): rule riêng của project ghi đè rule mặc định cùng khóa, giống `score-session.ts`. M4.4 mở rộng dịch vụ này khi làm màn quản lý rule.
 - `get_skill_clusters` (M6.11, `tools/skill-tools.ts`) gọi `SkillsService` của module `skills` (Skill Finder S0), cùng quyền và audit như REST.
 - `get_prompt_library` (M6.14, `tools/prompt-library-tools.ts`) gọi `PromptLibraryService` của module `prompt-library`, cùng quyền và cùng cách ẩn tên như REST.
-- **Chưa có:** `get_leaderboard`. M4.3 đã xong, nên làm được bằng cách gọi `LeaderboardService` của `stats` (cùng quyền: member chỉ thấy khi project bật công khai, tên người khác là `null`).
+- `get_leaderboard` gọi `LeaderboardService` với đúng query của REST (`period`, `at`, `category`, lấy từ `leaderboardQuerySchema` của controller), sau bước `canAccessProject` thay cho `@ProjectAccess()`. Cùng quyền: member chỉ xem khi project bật cả bảng xếp hạng lẫn công khai (không thì `leaderboard_disabled`), id và tên người khác là `null`; leader tắt bảng thì `entries` rỗng. Không ghi audit, như REST.
 - Test: `test/mcp-read-tools.e2e-spec.ts` gọi từng tool bằng member và leader và **kiểm mỗi kết quả thật bằng Ajv theo `outputSchema` trong contract**, nên lệch schema là test đỏ.
 
 ## Tool ghi cho leader và prompt (M6.16)

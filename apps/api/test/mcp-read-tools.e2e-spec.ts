@@ -21,6 +21,7 @@ const TOOL_NAMES = [
   'add_session_note',
   'draft_rule',
   'get_findings',
+  'get_leaderboard',
   'get_member_profile',
   'get_my_ai_results',
   'get_overview',
@@ -445,6 +446,65 @@ describe('Tool MCP đọc (M6.15, e2e)', () => {
       const bad = await call(m1Token, 'get_my_ai_results', { subjectType: 'khong-co', subjectId: s1 });
       expect(bad.isError).toBe(true);
       expect(bad.text).toContain('Tham số không hợp lệ');
+    });
+  });
+
+  describe('get_leaderboard', () => {
+    const at = '2026-10-05';
+    const setPublic = (value: boolean) =>
+      querySql(
+        `UPDATE projects SET settings = settings || jsonb_build_object('leaderboardPublic', $2::boolean) WHERE id = $1`,
+        [projectP, value],
+      );
+    beforeAll(async () => {
+      await querySql(
+        `INSERT INTO user_weekly_stats (user_id, project_id, week, sessions, scores)
+         VALUES ($1,$3,'${at}',5,'{"context":80}'::jsonb), ($2,$3,'${at}',6,'{"context":90}'::jsonb)`,
+        [m1, m2, projectP],
+      );
+    });
+    afterAll(async () => {
+      await setPublic(false);
+    });
+
+    it('leader thấy bảng xếp hạng có tên, khớp schema REST', async () => {
+      const board = await ok(leaderToken, 'get_leaderboard', { projectId: projectP, at });
+      expect(board).toMatchObject({ projectId: projectP, period: 'week', category: 'overall', leaderboardPublic: false });
+      expect(board.entries).toEqual([
+        { rank: 1, userId: m2, name: 'Member Hai', isSelf: false, sessions: 6, overall: 90, scores: { context: 90 } },
+        { rank: 2, userId: m1, name: 'Member Một', isSelf: false, sessions: 5, overall: 80, scores: { context: 80 } },
+      ]);
+      const month = await ok(leaderToken, 'get_leaderboard', { projectId: projectP, at, period: 'month', category: 'context' });
+      expect(month).toMatchObject({ period: 'month', category: 'context' });
+    });
+
+    it('member khi chưa công khai → lỗi leaderboard_disabled', async () => {
+      const denied = await call(m1Token, 'get_leaderboard', { projectId: projectP, at });
+      expect(denied.isError).toBe(true);
+      expect(denied.text).toContain('Bảng xếp hạng chưa được công khai');
+    });
+
+    it('member khi công khai: tên và id người khác là null', async () => {
+      await setPublic(true);
+      const board = await ok(m1Token, 'get_leaderboard', { projectId: projectP, at });
+      expect(board.mySessions).toBe(5);
+      expect(board.entries).toEqual([
+        { rank: 1, userId: null, name: null, isSelf: false, sessions: 6, overall: 90, scores: { context: 90 } },
+        { rank: 2, userId: m1, name: 'Member Một', isSelf: true, sessions: 5, overall: 80, scores: { context: 80 } },
+      ]);
+      expect(JSON.stringify(board)).not.toContain(m2);
+      expect(JSON.stringify(board)).not.toContain('Member Hai');
+    });
+
+    it('project không thuộc → lỗi quyền; tham số lạ → lỗi tham số', async () => {
+      const denied = await call(m1Token, 'get_leaderboard', { projectId: projectQ });
+      expect(denied.isError).toBe(true);
+      expect(denied.text).toContain('không có quyền');
+      const bad = await call(leaderToken, 'get_leaderboard', { projectId: projectP, period: 'year' });
+      expect(bad.isError).toBe(true);
+      expect(bad.text).toContain('Tham số không hợp lệ');
+      const extra = await call(leaderToken, 'get_leaderboard', { projectId: projectP, foo: 1 });
+      expect(extra.isError).toBe(true);
     });
   });
 });

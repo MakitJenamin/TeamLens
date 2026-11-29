@@ -34,7 +34,7 @@ pnpm --filter @teamlens/api retention:run [--days N]  # chạy job retention nga
 | `src/modules/projects` | project, thành viên, repo pattern, user. |
 | `src/modules/{agent,sessions,invites,consent,rules,stats,admin,retention}` | Module tính năng của Mốc 1–4, xem `README.md` trong từng thư mục. |
 | `tools/regex-validator` | Helper Rust (crate riêng, ngoài workspace `cli/`) kiểm pattern redaction bằng đúng crate `regex` của CLI; `admin/regex-validator.service.ts` gọi qua stdin/stdout, đường dẫn đổi bằng env `REGEX_VALIDATOR_BIN`. Chưa build thì lưu pattern trả 503. |
-| `src/modules/{llm,ai-settings,mcp,skills,prompt-library}` | Mốc 6: lõi gọi LLM và `ai_results` (`llm`); API key BYO và token `tlp_` (`ai-settings`); endpoint MCP `/api/v1/mcp` (`mcp`, khung, 18 tool đọc và ghi cho leader, prompt, xem README); Skill Finder (`skills`, S0 gom cụm prompt, nút AI S1, S2, S3 chọn skill trong catalog GitHub, xem README) và thư viện prompt mẫu (`prompt-library`, C2: leader tìm ứng viên rồi duyệt, thành viên xem, xem README). Thiết kế ở [docs/AI_PLAN.md](../../docs/AI_PLAN.md). |
+| `src/modules/{llm,ai-settings,mcp,skills,prompt-library}` | Mốc 6: lõi gọi LLM và `ai_results` (`llm`); API key BYO và token `tlp_` (`ai-settings`); endpoint MCP `/api/v1/mcp` (`mcp`, khung, 19 tool đọc và ghi cho leader, prompt, xem README); Skill Finder (`skills`, S0 gom cụm prompt, nút AI S1, S2, S3 chọn skill trong catalog GitHub, xem README) và thư viện prompt mẫu (`prompt-library`, C2: leader tìm ứng viên rồi duyệt, thành viên xem, xem README). Thiết kế ở [docs/AI_PLAN.md](../../docs/AI_PLAN.md). |
 
 ## Quy ước
 

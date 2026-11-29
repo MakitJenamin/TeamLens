@@ -6,6 +6,7 @@ import { PromptLibraryModule } from '../prompt-library/prompt-library.module.js'
 import { RulesModule } from '../rules/rules.module.js';
 import { SessionsModule } from '../sessions/sessions.module.js';
 import { SkillsModule } from '../skills/skills.module.js';
+import { LeaderboardService } from '../stats/leaderboard.service.js';
 import { StatsModule } from '../stats/stats.module.js';
 import { McpAuthGuard } from './mcp-auth.guard.js';
 import { McpAuthService } from './mcp-auth.service.js';
@@ -13,6 +14,7 @@ import { McpToolRegistry } from './mcp-tool-registry.js';
 import { McpController } from './mcp.controller.js';
 import { McpService } from './mcp.service.js';
 import {
+  GetLeaderboardTool,
   GetMemberProfileTool,
   GetOverviewTool,
   ListMembersTool,
@@ -61,10 +63,14 @@ import {
     McpAuthGuard,
     McpToolRegistry,
     McpService,
+    // StatsModule chưa export LeaderboardService; dịch vụ chỉ cần DB (toàn cục) nên khai báo thẳng ở đây
+    // thay vì sửa module của Người 2.
+    LeaderboardService,
     WhoamiTool,
     ListProjectsTool,
     ListMembersTool,
     GetOverviewTool,
+    GetLeaderboardTool,
     GetMemberProfileTool,
     SearchSessionsTool,
     GetSessionTool,
