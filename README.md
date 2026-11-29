@@ -41,11 +41,9 @@ git clone https://github.com/MakitJenamin/TeamLens.git && cd TeamLens && ./setup
 
 Nhập tên miền, bấm Enter hai lần để tự sinh mật khẩu Postgres và khóa bí mật. Script cài Docker nếu chưa có, build và chạy server, HTTPS tự có.
 
-**4. Sao lưu `deploy/.env`** về máy bạn. Mất file này thì mọi người phải nhập lại API key AI.
+**4. Mở `https://<tên miền>`**: tạo tài khoản leader, project, mẫu repo (vd. `github.com/congty/*`), rồi nhận **link mời**.
 
-**5. Mở `https://<tên miền>`**: tạo tài khoản leader, project, mẫu repo (vd. `github.com/congty/*`), rồi nhận **link mời**.
-
-**6. Cập nhật bản mới:** `cd TeamLens && git pull && ./setup.sh`, Enter để giữ tên miền.
+**5. Cập nhật bản mới:** `cd TeamLens && git pull && ./setup.sh`, Enter để giữ tên miền.
 
 Sao lưu DB, xem log, xử lý lỗi: [deploy/README.md](deploy/README.md).
 
