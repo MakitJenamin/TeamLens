@@ -299,6 +299,7 @@ export interface paths {
          * Đổi vai trò của user (leader)
          * @description Nâng member lên leader thì phải kèm `email` và `password` nếu user chưa có (để đăng nhập dashboard).
          *     Hạ leader xuống member thì giữ nguyên email/mật khẩu. Server luôn phải còn ít nhất một leader.
+         *     Không đổi được vai trò của chính mình (member không có mật khẩu, tự hạ là tự khóa mình khỏi dashboard).
          */
         patch: operations["updateUserRole"];
         trace?: never;
@@ -4526,12 +4527,21 @@ export interface operations {
                     "application/json": components["schemas"]["User"];
                 };
             };
-            /** @description Body sai (`validation_error`), hoặc nâng lên leader mà thiếu email/mật khẩu (`credentials_required`). */
+            /**
+             * @description Body sai (`validation_error`), nâng lên leader mà thiếu email/mật khẩu (`credentials_required`),
+             *     hoặc đổi vai trò của chính người đang đăng nhập (`cannot_change_own_role`).
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "error": "cannot_change_own_role",
+                     *       "message": "Không đổi được vai trò của chính mình."
+                     *     }
+                     */
                     "application/json": components["schemas"]["Error"];
                 };
             };
