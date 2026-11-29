@@ -3,6 +3,7 @@
   "tagline": "See how your team works with AI coding agents",
   "loading": "Loading...",
   "retry": "Try again",
+  "cancel": "Cancel",
   "backHome": "Back to home",
   "taskLabel": "Task: {code}",
   "comingSoon": "This screen is under construction.",

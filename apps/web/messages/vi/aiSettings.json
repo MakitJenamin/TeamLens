@@ -1,6 +1,5 @@
 {
   "title": "Cài đặt AI",
-  "cancel": "Hủy",
   "llmKey": {
     "title": "API key của tôi",
     "hint": "Key được mã hóa và không hiện lại. Leader cũng không thấy key.",

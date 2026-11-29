@@ -3,6 +3,7 @@
   "tagline": "Xem team làm việc với AI coding agent",
   "loading": "Đang tải...",
   "retry": "Thử lại",
+  "cancel": "Hủy",
   "backHome": "Về trang chủ",
   "taskLabel": "Task: {code}",
   "comingSoon": "Màn hình này đang được xây dựng.",
