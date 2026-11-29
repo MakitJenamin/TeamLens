@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { AiResult, SessionAiResults } from "@teamlens/schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse, renderWithProviders } from "@/test/utils";
+import { LlmKeyCard } from "../../../../settings/ai/_components/llm-key-card";
 import { FindingExplain, SessionAiCard } from "./session-ai";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -135,6 +136,36 @@ describe("SessionAiCard", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Tóm tắt" }));
     expect(await screen.findByText(/Nhà cung cấp AI từ chối API key/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Mở Cài đặt AI" })).toHaveAttribute("href", "/settings/ai");
+  });
+
+  it("dùng chung cache key với trang Cài đặt AI: có key thì vẫn hiện nút, form không vỡ", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/me/llm-key")) return jsonResponse(KEY);
+      if (url.includes("/sessions/s-1/ai?")) return jsonResponse(EMPTY);
+      if (url.endsWith("/me/agent-tokens")) return jsonResponse([]);
+    });
+    renderWithProviders(
+      <>
+        <SessionAiCard sessionId="s-1" />
+        <LlmKeyCard />
+      </>,
+    );
+
+    expect(await screen.findByRole("button", { name: "Tóm tắt" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Kiểm tra" })).toBeInTheDocument();
+  });
+
+  it("dùng chung cache key với trang Cài đặt AI: chưa có key thì form vẫn hiện", async () => {
+    mockFetch((url) => (url.endsWith("/me/llm-key") ? jsonResponse({ key: null }) : undefined));
+    renderWithProviders(
+      <>
+        <SessionAiCard sessionId="s-1" />
+        <LlmKeyCard />
+      </>,
+    );
+
+    expect(await screen.findByRole("link", { name: "Thêm API key" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Kiểm tra" })).toBeInTheDocument();
   });
 
   it("API key lỗi (404 cũ): ẩn thẻ AI", async () => {

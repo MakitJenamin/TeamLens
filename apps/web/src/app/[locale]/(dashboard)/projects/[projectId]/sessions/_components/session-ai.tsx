@@ -21,14 +21,16 @@ import { api, ApiError } from "@/lib/api/client";
 type AiLocale = "vi" | "en";
 type TurnRef = { seq: number; note: string };
 
-/** Key AI của người xem (chỉ đọc, trang Cài đặt AI quản lý). Lỗi thì `undefined` để ẩn thẻ AI. */
+/**
+ * Key AI của người xem (chỉ đọc, trang Cài đặt AI quản lý). Lỗi thì `undefined` để ẩn thẻ AI.
+ * Dùng chung cache `["me", "llm-key"]` với trang Cài đặt AI, nên dữ liệu trong cache phải cùng
+ * dạng `LlmKey | null`; `hasKey` chỉ tính ở `select`.
+ */
 export function useLlmKeyStatus() {
   return useQuery({
     queryKey: ["me", "llm-key"],
-    queryFn: async () => {
-      const body = await api.get<{ key?: LlmKey | null }>("/me/llm-key");
-      return { hasKey: Boolean(body && typeof body === "object" && body.key) };
-    },
+    queryFn: async () => (await api.get<{ key?: LlmKey | null }>("/me/llm-key"))?.key ?? null,
+    select: (key: LlmKey | null) => ({ hasKey: Boolean(key) }),
     retry: false,
     staleTime: 60_000,
   });
