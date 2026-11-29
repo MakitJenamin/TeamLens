@@ -70,7 +70,7 @@ export function AppSidebar({ user, projects }: { user: User; projects: ProjectSu
           <SidebarGroup>
             <SidebarGroupLabel>{t("project")}</SidebarGroupLabel>
             <SidebarGroupContent>
-              <NavLinks items={projectNavItems(currentProjectId)} />
+              <NavLinks items={projectNavItems(currentProjectId, { id: user.id, isLeader: user.role === "leader" })} />
             </SidebarGroupContent>
           </SidebarGroup>
         )}

@@ -40,8 +40,28 @@ const member: User = {
 };
 
 describe("AppSidebar", () => {
-  it("có đủ link theo project đang chọn và đánh dấu link active", () => {
+  it("member: không có link trang chỉ leader vào được, có Hồ sơ của tôi", () => {
     renderSidebar(member);
+
+    const expected: Record<string, string> = {
+      Session: "/projects/p-2/sessions",
+      "Hồ sơ của tôi": "/projects/p-2/members/u1",
+      "Skill Finder": "/projects/p-2/skills",
+      "Thư viện prompt": "/projects/p-2/prompt-library",
+      Leaderboard: "/projects/p-2/leaderboard",
+      "Của tôi": "/me",
+      "Cài đặt AI": "/settings/ai",
+    };
+    for (const [label, href] of Object.entries(expected)) {
+      expect(screen.getByRole("link", { name: label })).toHaveAttribute("href", href);
+    }
+    for (const label of ["Tổng quan", "Thành viên", "Rule"]) {
+      expect(screen.queryByRole("link", { name: label })).not.toBeInTheDocument();
+    }
+  });
+
+  it("leader: có đủ link theo project đang chọn và đánh dấu link active", () => {
+    renderSidebar({ ...member, role: "leader" });
 
     const expected: Record<string, string> = {
       "Tổng quan": "/projects/p-2/overview",
