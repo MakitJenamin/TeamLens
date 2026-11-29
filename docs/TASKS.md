@@ -24,6 +24,24 @@ Mỗi người **sở hữu trọn một nhóm tính năng từ CLI tới DB t�
 **Việc nên làm tiếp theo:** Phase 1 và Mốc 6 đã xong. Còn mở, không chặn:
 1. Tiêu chí "tắt mạng 24 giờ" của SPEC 12.3 mới chạy mô phỏng (8 phút + kill daemon); chạy đủ 24 giờ thật khi có dịp.
 2. Chưa có ai thử nút AI với key Anthropic (adapter Anthropic chỉ có unit test).
+3. Chưa đo giao diện ở bề rộng điện thoại bằng cửa sổ thật (Chrome đang phóng to, mới đo trong iframe 400px và 1000px).
+
+### Nghiệm thu giao diện trên Chrome ngày 2026-11-29
+
+Hai đợt nghiệm thu trên chỉ kiểm giao diện qua REST và test component. Đợt này bấm thật trên Chrome của máy dev (leader, member, vi, en, `/setup` trên DB trống), ảnh ở `TeamLens-evidence/{ui-chrome,final-look}/` trên máy leader. Đã sửa:
+
+| PR | Sửa |
+| --- | --- |
+| #188, #192 | Khóa dịch có dấu chấm làm next-intl báo lỗi mọi trang; chuỗi có `<...>` vỡ; trang tràn ngang (`<main>` thiếu `min-w-0`); nhãn vai trò ở project switcher; số và ngày theo locale |
+| #189, #195 | Tiêu đề session và bằng chứng gửi cho AI (C3) bỏ lệnh slash |
+| #190 | Thẻ AI trên trang session và Cài đặt AI dùng chung cache key khác dạng dữ liệu nên nút AI bị ẩn |
+| #191, #193 | Trang Quy tắc lỗi khi chưa chấm lại; sidebar của member có link chết |
+| #196, #197, #205 | Rút gọn chữ theo stop-describing-ui cho người không rành kỹ thuật, quy tắc ghi ở mục "Chữ trên UI" của `apps/web/AGENTS.md` |
+| #198 | Hộp xác nhận của app thay `window.confirm`; hồ sơ ghi tên người |
+| #199 | Dòng thời gian session chia trang 50 lượt, `?page=N`, link `#turn-N` mở đúng trang |
+| #200–#204 | Không cho đổi vai trò của chính mình (`cannot_change_own_role`) hay gộp tài khoản đang đăng nhập (`cannot_merge_self`); khung Link mời mới không hiện link đã thu hồi |
+| #206 | `GET /devices` trả trạng thái hiệu lực, Của tôi và Thành viên hiện cùng một trạng thái |
+| #186, #187 | `StatsModule` export `LeaderboardService`; seed tự chấm điểm và tạo `user_weekly_stats` |
 
 Lưu ý từ M5.5 (vẫn đúng):
 - Số ngày retention đọc bằng `readRetentionDays` (`retention/retention-settings.ts`): không có dòng là 90, jsonb `null` là vô hạn. Đừng tự đọc `settings`.
