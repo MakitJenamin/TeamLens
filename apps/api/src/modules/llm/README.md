@@ -76,7 +76,7 @@ Ném bằng `llmError(code)`; filter lỗi chung trả `{ error, message }`.
 | 409 | `llm_key_missing` | Người gọi chưa nhập key (hoặc key đã lưu không giải mã được) |
 | 422 | `llm_key_invalid` | Provider báo key sai (401/403) |
 | 429 | `llm_quota_exceeded` | Hết quota / rate limit (429, `insufficient_quota`) |
-| 422 | `llm_model_not_found` | Model không tồn tại (404 / `model_not_found`) |
+| 422 | `llm_model_not_found` | Model không tồn tại (404 / `model_not_found` / DeepSeek 400 "supported API model names") |
 | 504 | `llm_timeout` | Quá 60 giây |
 | 502 | `llm_provider_error` | Lỗi khác từ provider / không kết nối được |
 | 502 | `llm_bad_output` | Đầu ra không đúng JSON schema sau 1 lần thử lại |
@@ -110,9 +110,9 @@ Người dùng trong test phải có key: `app.get(LlmKeyService).saveKey(userId
 ## Adapter thật
 
 - `AnthropicAdapter`: `POST {base}/v1/messages` (base mặc định `https://api.anthropic.com`, nhập có hay không có `/v1` đều được), header `x-api-key`, `anthropic-version: 2023-06-01`. Ép JSON bằng tool bắt buộc `respond` (`tool_choice: { type: 'tool', name: 'respond' }`, `input_schema` = JSON Schema). Token: `usage.input_tokens/output_tokens`.
-- `OpenAiCompatibleAdapter`: `POST {base}/chat/completions`, `Authorization: Bearer <key>` (key rỗng thì bỏ header, dùng cho Ollama). `response_format: json_schema` (`strict: true` khi schema hợp lệ cho strict mode, tức mọi object có `additionalProperties: false` và đủ `required`; không thì `strict: false`). Server trả 400 nhắc `response_format` thì thử lại bằng `json_object`; model đòi `max_completion_tokens` thì đổi tên tham số. Token: `usage.prompt_tokens/completion_tokens`.
+- `OpenAiCompatibleAdapter`: `POST {base}/chat/completions`, `Authorization: Bearer <key>` (key rỗng thì bỏ header, dùng cho Ollama). `response_format: json_schema` (`strict: true` khi schema hợp lệ cho strict mode, tức mọi object có `additionalProperties: false` và đủ `required`; không thì `strict: false`). Server trả 400 nhắc `response_format` thì thử lại bằng `json_object`; model đòi `max_completion_tokens` thì đổi tên tham số; model suy luận (DeepSeek V4, o-series) hết trần (`finish_reason: length` mà có token suy luận) thì thử lại một lần với trần cộng `REASONING_HEADROOM_TOKENS` (8192). Token: `usage.prompt_tokens/completion_tokens`, cộng cả lần bị cắt.
 - Schema gốc không phải object thì được bọc thành `{ value: ... }` khi gửi và bóc lại khi nhận.
-- Phân loại lỗi HTTP (`adapters/http.ts`): 401/403 → `llm_key_invalid`; 429 hoặc `insufficient_quota` → `llm_quota_exceeded`; 404 hoặc `model_not_found` → `llm_model_not_found`; bị hủy → `llm_timeout`; lỗi mạng, 5xx, còn lại → `llm_provider_error`.
+- Phân loại lỗi HTTP (`adapters/http.ts`): 401/403 → `llm_key_invalid`; 429 hoặc `insufficient_quota` → `llm_quota_exceeded`; 404, `model_not_found` hoặc thông báo kiểu DeepSeek ("supported API model names") → `llm_model_not_found`; bị hủy → `llm_timeout`; lỗi mạng, 5xx, còn lại → `llm_provider_error`.
 
 ## Thử thật với một provider
 

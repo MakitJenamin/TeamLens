@@ -4,6 +4,7 @@ import { AnthropicAdapter } from './anthropic.adapter.js';
 import {
   isStrictCompatible,
   OpenAiCompatibleAdapter,
+  REASONING_HEADROOM_TOKENS,
 } from './openai-compatible.adapter.js';
 
 const SCHEMA = {
@@ -272,6 +273,46 @@ describe('OpenAiCompatibleAdapter', () => {
     expect(sent(1).body).not.toHaveProperty('max_tokens');
   });
 
+  it('model suy luận hết trần token thì thử lại với trần cao hơn và cộng dồn token', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        json(200, {
+          choices: [
+            {
+              message: { content: '{"ok":', reasoning_content: 'nghĩ...' },
+              finish_reason: 'length',
+            },
+          ],
+          usage: {
+            prompt_tokens: 20,
+            completion_tokens: 100,
+            completion_tokens_details: { reasoning_tokens: 95 },
+          },
+        }),
+      )
+      .mockResolvedValueOnce(ok('{"ok":true}'));
+    const out = await adapter.complete(request({ baseUrl: base }));
+    expect(out).toEqual({
+      text: '{"ok":true}',
+      inputTokens: 40,
+      outputTokens: 104,
+    });
+    expect(sent(0).body.max_tokens).toBe(100);
+    expect(sent(1).body.max_tokens).toBe(100 + REASONING_HEADROOM_TOKENS);
+  });
+
+  it('hết trần mà không suy luận thì không thử lại', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(200, {
+        choices: [{ message: { content: '{"ok":' }, finish_reason: 'length' }],
+        usage: { prompt_tokens: 20, completion_tokens: 100 },
+      }),
+    );
+    const out = await adapter.complete(request({ baseUrl: base }));
+    expect(out.text).toBe('{"ok":');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('schema có property tùy chọn thì strict false', () => {
     expect(isStrictCompatible(SCHEMA)).toBe(true);
     expect(
@@ -343,6 +384,17 @@ describe('OpenAiCompatibleAdapter', () => {
         error: {
           message: 'The model `gpt-x` does not exist',
           code: 'model_not_found',
+        },
+      },
+      'llm_model_not_found',
+    ],
+    [
+      400,
+      {
+        error: {
+          message:
+            'The supported API model names are deepseek-flash, deepseek-v4-pro, but you passed x.',
+          type: 'invalid_request_error',
         },
       },
       'llm_model_not_found',
