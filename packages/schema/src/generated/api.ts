@@ -4598,12 +4598,21 @@ export interface operations {
                     };
                 };
             };
-            /** @description Body sai (`validation_error`) hoặc gộp vào chính nó (`same_user`). */
+            /**
+             * @description Body sai (`validation_error`), gộp vào chính nó (`same_user`), hoặc người gọi là `userId`
+             *     (`cannot_merge_self`): gộp sẽ xóa tài khoản đang đăng nhập. Gộp người khác vào chính mình vẫn được.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "error": "cannot_merge_self",
+                     *       "message": "Không gộp được tài khoản đang đăng nhập vào tài khoản khác."
+                     *     }
+                     */
                     "application/json": components["schemas"]["Error"];
                 };
             };
