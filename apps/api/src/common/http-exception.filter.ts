@@ -5,6 +5,7 @@ import {
   HttpException,
   Logger,
 } from '@nestjs/common';
+import { DrizzleQueryError } from 'drizzle-orm';
 import type { Response } from 'express';
 import type { ApiErrorBody } from './api-error.js';
 
@@ -68,10 +69,28 @@ export class HttpExceptionFilter implements ExceptionFilter {
       res.status(status).json(fallback);
       return;
     }
-    // Không log nội dung request (có thể chứa prompt, token, mật khẩu).
-    this.logger.error(
-      exception instanceof Error ? exception.stack : String(exception),
-    );
+    this.logger.error(describeError(exception));
     res.status(500).json(INTERNAL);
   }
+}
+
+/**
+ * Message của `DrizzleQueryError` chứa câu SQL và params (nội dung turn,
+ * token...), `detail`/`where` của lỗi Postgres cũng chứa giá trị. Chỉ log tên,
+ * mã SQLSTATE, message của `cause` và stack frame.
+ */
+function describeError(exception: unknown): string {
+  if (!(exception instanceof DrizzleQueryError)) {
+    return exception instanceof Error
+      ? (exception.stack ?? '')
+      : String(exception);
+  }
+  const cause = exception.cause as (Error & { code?: string }) | undefined;
+  const reason = cause
+    ? `${cause.name}${cause.code ? ` ${cause.code}` : ''}: ${cause.message}`
+    : 'không rõ nguyên nhân';
+  const frames = (exception.stack ?? '')
+    .split('\n')
+    .filter((line) => line.startsWith('    at '));
+  return [`DrizzleQueryError: ${reason}`, ...frames].join('\n');
 }
