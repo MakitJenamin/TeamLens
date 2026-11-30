@@ -70,32 +70,44 @@ pub struct JoinOutcome {
     pub server_url: String,
     pub user_id: String,
     pub device_id: String,
-    pub project_slug: String,
+    /// Project máy được gửi session: một với link mời, mọi project của tài khoản với link kết nối.
+    pub project_slugs: Vec<String>,
     /// `true` khi server cấp token mới (máy mới, `201`).
     pub new_token: bool,
     pub backfill: bool,
     pub text_version: String,
 }
 
-/// Link mời đã tách.
-#[derive(Clone, PartialEq, Eq)]
-pub struct InviteLink {
-    pub server_url: String,
-    pub code: String,
+/// Loại link `tl join` nhận, suy ra từ đường dẫn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JoinLinkKind {
+    /// `/i/<mã>`: link mời nhóm, vào project và có thể tạo user mới.
+    Invite,
+    /// `/d/<mã>`: link kết nối máy vào một tài khoản có sẵn.
+    Device,
 }
 
-// Mã mời là bí mật: không in ra log debug.
-impl std::fmt::Debug for InviteLink {
+/// Link đã tách.
+#[derive(Clone, PartialEq, Eq)]
+pub struct JoinLink {
+    pub server_url: String,
+    pub code: String,
+    pub kind: JoinLinkKind,
+}
+
+// Mã là bí mật: không in ra log debug.
+impl std::fmt::Debug for JoinLink {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("InviteLink")
+        f.debug_struct("JoinLink")
             .field("server_url", &self.server_url)
             .field("code", &"<ẩn>")
+            .field("kind", &self.kind)
             .finish()
     }
 }
 
-/// Tách `https://<server>[/đường-dẫn]/i/<mã>[/][?...][#...]` thành địa chỉ server và mã.
-pub fn parse_invite_url(input: &str) -> Result<InviteLink, AppError> {
+/// Tách `https://<server>[/đường-dẫn]/{i,d}/<mã>[/][?...][#...]` thành địa chỉ server, mã và loại.
+pub fn parse_join_link(input: &str) -> Result<JoinLink, AppError> {
     let invalid = || {
         AppError::user(
             format!("Link mời không đúng định dạng: \"{}\"", input.trim()),
@@ -108,7 +120,14 @@ pub fn parse_invite_url(input: &str) -> Result<InviteLink, AppError> {
         .next()
         .unwrap_or_default()
         .trim_end_matches('/');
-    let (base, code) = without_extra.rsplit_once("/i/").ok_or_else(invalid)?;
+    let (prefix, code) = without_extra.rsplit_once('/').ok_or_else(invalid)?;
+    let (base, kind) = if let Some(base) = prefix.strip_suffix("/i") {
+        (base, JoinLinkKind::Invite)
+    } else if let Some(base) = prefix.strip_suffix("/d") {
+        (base, JoinLinkKind::Device)
+    } else {
+        return Err(invalid());
+    };
     let valid_code = (10..=100).contains(&code.len())
         && code
             .bytes()
@@ -117,9 +136,10 @@ pub fn parse_invite_url(input: &str) -> Result<InviteLink, AppError> {
         return Err(invalid());
     }
     let server_url = normalize_server_url(base).map_err(|_| invalid())?;
-    Ok(InviteLink {
+    Ok(JoinLink {
         server_url,
         code: code.to_owned(),
+        kind,
     })
 }
 
@@ -229,7 +249,22 @@ pub async fn run_with(
             "Chạy `tl join https://<server>/i/<mã>` với link leader gửi.",
         ));
     };
-    let link = parse_invite_url(url)?;
+    let link = parse_join_link(url)?;
+    match link.kind {
+        JoinLinkKind::Invite => join_invite(ctx, args, link, adapters, input, out).await,
+        JoinLinkKind::Device => connect_device(ctx, args, link, adapters, input, out).await,
+    }
+}
+
+/// `tl join <link mời>`: vào project của link, máy mới thì tạo user member.
+async fn join_invite(
+    ctx: &AppContext,
+    args: JoinArgs,
+    link: JoinLink,
+    adapters: &[&dyn Adapter],
+    input: &mut dyn BufRead,
+    out: &mut dyn Write,
+) -> Result<JoinOutcome, AppError> {
     let server_url = link.server_url.clone();
     let public = ApiClient::new(&server_url, None)?;
 
@@ -376,16 +411,32 @@ pub async fn run_with(
         server_url,
         user_id: result.user_id,
         device_id: result.device_id,
-        project_slug: result.project.slug,
+        project_slugs: vec![result.project.slug],
         new_token,
         backfill,
         text_version: preview.consent.version,
     })
 }
 
+/// `tl join <link kết nối>`: gắn máy vào tài khoản có sẵn của link.
+async fn connect_device(
+    _ctx: &AppContext,
+    _args: JoinArgs,
+    _link: JoinLink,
+    _adapters: &[&dyn Adapter],
+    _input: &mut dyn BufRead,
+    _out: &mut dyn Write,
+) -> Result<JoinOutcome, AppError> {
+    Err(AppError::NotImplemented {
+        command: "join <link kết nối>",
+        task: "DL4",
+    })
+}
+
 /// Tài khoản đã có trên máy cho server này.
 struct Existing {
     token: String,
+    user_id: String,
     name: String,
 }
 
@@ -402,6 +453,7 @@ async fn existing_account(
     match client.whoami().await {
         Ok(me) => Ok(Some(Existing {
             token,
+            user_id: me.user.id,
             name: me.user.name,
         })),
         Err(e)
@@ -665,17 +717,31 @@ mod tests {
 
     #[test]
     fn tach_link_moi() {
-        let l = parse_invite_url(" https://tl.congty.com/i/AbcDEF_123-xyz ").unwrap();
+        let l = parse_join_link(" https://tl.congty.com/i/AbcDEF_123-xyz ").unwrap();
         assert_eq!(l.server_url, "https://tl.congty.com");
         assert_eq!(l.code, "AbcDEF_123-xyz");
+        assert_eq!(l.kind, JoinLinkKind::Invite);
 
-        let l = parse_invite_url("http://localhost:3121/i/AbcDEF_123-xyz/?utm=1#x").unwrap();
+        let l = parse_join_link("http://localhost:3121/i/AbcDEF_123-xyz/?utm=1#x").unwrap();
         assert_eq!(l.server_url, "http://localhost:3121");
         assert_eq!(l.code, "AbcDEF_123-xyz");
 
         // Server đặt dưới đường dẫn con.
-        let l = parse_invite_url("https://congty.com/teamlens/i/AbcDEF_123-xyz").unwrap();
+        let l = parse_join_link("https://congty.com/teamlens/i/AbcDEF_123-xyz").unwrap();
         assert_eq!(l.server_url, "https://congty.com/teamlens");
+    }
+
+    #[test]
+    fn tach_link_ket_noi_may() {
+        let l = parse_join_link("https://tl.congty.com/d/AbcDEF_123-xyz/?x=1").unwrap();
+        assert_eq!(l.server_url, "https://tl.congty.com");
+        assert_eq!(l.code, "AbcDEF_123-xyz");
+        assert_eq!(l.kind, JoinLinkKind::Device);
+
+        // Đường dẫn con tên `d` hoặc `i` không làm lẫn loại link.
+        let l = parse_join_link("https://congty.com/d/i/AbcDEF_123-xyz").unwrap();
+        assert_eq!(l.server_url, "https://congty.com/d");
+        assert_eq!(l.kind, JoinLinkKind::Invite);
     }
 
     #[test]
@@ -688,17 +754,24 @@ mod tests {
             "https://tl.congty.com/i/co dau cach",
             "https://tl.congty.com/i/AbcDEF_123/xyz",
             "https:///i/AbcDEF_123-xyz",
+            "https://tl.congty.com/x/AbcDEF_123-xyz",
+            "https://tl.congty.com/d/ngan",
         ] {
-            let e = parse_invite_url(bad).unwrap_err();
+            let e = parse_join_link(bad).unwrap_err();
             assert!(e.to_string().contains("Link mời"), "{bad}: {e}");
             assert!(e.hint().unwrap().contains("/i/"));
         }
     }
 
     #[test]
-    fn debug_khong_lo_ma_moi() {
-        let l = parse_invite_url("https://tl.congty.com/i/AbcDEF_123-xyz").unwrap();
-        assert!(!format!("{l:?}").contains("AbcDEF"));
+    fn debug_khong_lo_ma() {
+        for url in [
+            "https://tl.congty.com/i/AbcDEF_123-xyz",
+            "https://tl.congty.com/d/AbcDEF_123-xyz",
+        ] {
+            let l = parse_join_link(url).unwrap();
+            assert!(!format!("{l:?}").contains("AbcDEF"));
+        }
     }
 
     /// Platform giả: ghi lại lời gọi, trả lỗi theo cấu hình.

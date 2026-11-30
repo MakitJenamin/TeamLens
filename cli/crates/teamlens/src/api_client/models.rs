@@ -107,6 +107,83 @@ impl std::fmt::Debug for JoinResult {
     }
 }
 
+/// Tài khoản trong `DeviceLinkPreview`: máy sẽ được gắn vào user này.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceLinkAccount {
+    /// So với `whoami` của token đang có để biết máy có đổi tài khoản không.
+    pub id: String,
+    pub name: String,
+    /// Vai trò toàn server: `leader` hoặc `member`.
+    pub role: String,
+}
+
+/// Trả về `200` của `GET /agent/v1/device-links/{code}`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceLinkPreview {
+    /// `TEAMLENS_PUBLIC_URL` của server.
+    pub server_url: String,
+    pub account: DeviceLinkAccount,
+    /// Các project của tài khoản (có thể rỗng); session ngoài repo của chúng không rời máy.
+    pub projects: Vec<JoinProject>,
+    pub consent: ConsentText,
+    pub expires_at: String,
+}
+
+/// Body `POST /agent/v1/device-links/redeem`. Như `JoinRequest` nhưng không có `name`.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RedeemDeviceLinkRequest {
+    pub code: String,
+    pub device_name: String,
+    pub os: String,
+    pub cli_version: String,
+    pub consent: JoinConsent,
+}
+
+// Mã kết nối là bí mật: không in ra log debug.
+impl std::fmt::Debug for RedeemDeviceLinkRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RedeemDeviceLinkRequest")
+            .field("code", &"<ẩn>")
+            .field("device_name", &self.device_name)
+            .field("os", &self.os)
+            .field("cli_version", &self.cli_version)
+            .field("consent", &self.consent)
+            .finish()
+    }
+}
+
+/// Trả về `201`/`200` của `POST /agent/v1/device-links/redeem`.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceLinkResult {
+    /// Device token `tld_...`; chỉ có khi máy mới được gắn (`201`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub access_token: Option<String>,
+    pub user_id: String,
+    pub device_id: String,
+    pub role: String,
+    /// Tên tài khoản.
+    pub name: String,
+    pub projects: Vec<JoinProject>,
+}
+
+// Không in token ra log debug.
+impl std::fmt::Debug for DeviceLinkResult {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DeviceLinkResult")
+            .field("access_token", &self.access_token.as_ref().map(|_| "<ẩn>"))
+            .field("user_id", &self.user_id)
+            .field("device_id", &self.device_id)
+            .field("role", &self.role)
+            .field("name", &self.name)
+            .field("projects", &self.projects)
+            .finish()
+    }
+}
+
 /// Trả về `200` của `POST /agent/v1/web-login`.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -471,5 +548,74 @@ mod consent_tests {
             status.granted_at.as_deref(),
             Some("2026-11-26T08:00:00.000Z")
         );
+    }
+}
+
+#[cfg(test)]
+mod device_link_tests {
+    use super::*;
+    use serde_json::json;
+
+    /// Khớp `DeviceLinkPreview` trong `packages/schema/openapi/device-links.yaml`.
+    #[test]
+    fn preview_doc_dung_contract() {
+        let p: DeviceLinkPreview = serde_json::from_value(json!({
+            "serverUrl": "https://tl.congty.com",
+            "account": { "id": "u1", "name": "Nguyễn A", "role": "leader" },
+            "projects": [{ "id": "p1", "name": "Shop", "slug": "shop",
+                           "repoPatterns": ["github.com/acme/shop"] }],
+            "consent": { "version": "v1", "text": "Văn bản" },
+            "expiresAt": "2026-12-01T08:30:00.000Z"
+        }))
+        .unwrap();
+        assert_eq!(p.account.id, "u1");
+        assert_eq!(p.projects[0].repo_patterns, ["github.com/acme/shop"]);
+    }
+
+    #[test]
+    fn redeem_request_dung_contract_va_debug_an_ma() {
+        let body = RedeemDeviceLinkRequest {
+            code: "BiMatKetNoi123".into(),
+            device_name: "LAPTOP-01".into(),
+            os: "windows".into(),
+            cli_version: "0.6.0".into(),
+            consent: JoinConsent {
+                text_version: "v1".into(),
+                backfill: false,
+            },
+        };
+        assert_eq!(
+            serde_json::to_value(&body).unwrap(),
+            json!({
+                "code": "BiMatKetNoi123",
+                "deviceName": "LAPTOP-01",
+                "os": "windows",
+                "cliVersion": "0.6.0",
+                "consent": { "textVersion": "v1", "backfill": false }
+            })
+        );
+        assert!(!format!("{body:?}").contains("BiMatKetNoi"));
+    }
+
+    #[test]
+    fn result_doc_dung_contract_va_debug_an_token() {
+        let r: DeviceLinkResult = serde_json::from_value(json!({
+            "accessToken": "tld_bi_mat",
+            "userId": "u1",
+            "deviceId": "d1",
+            "role": "leader",
+            "name": "Nguyễn A",
+            "projects": []
+        }))
+        .unwrap();
+        assert_eq!(r.access_token.as_deref(), Some("tld_bi_mat"));
+        assert!(!format!("{r:?}").contains("tld_bi_mat"));
+
+        // `200` (máy đã thuộc tài khoản này): không có token.
+        let r: DeviceLinkResult = serde_json::from_value(json!({
+            "userId": "u1", "deviceId": "d1", "role": "member", "name": "B", "projects": []
+        }))
+        .unwrap();
+        assert_eq!(r.access_token, None);
     }
 }
