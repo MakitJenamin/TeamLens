@@ -14,6 +14,12 @@ Cần một VPS Linux (Ubuntu 22.04/24.04, 2 vCPU, 4 GB RAM, 40 GB SSD cho team 
 
 **1. Trỏ tên miền về VPS.** Trong trang quản lý DNS, tạo bản ghi **A** cho tên miền (vd. `teamlens.congty.com`) với giá trị là IP của VPS. Dùng Cloudflare thì để "DNS only" (đám mây xám).
 
+Chưa có tên miền thì dùng tên miễn phí:
+- [DuckDNS](https://www.duckdns.org): đăng nhập, tạo tên (vd. `teamlens-congty.duckdns.org`), điền IP của VPS.
+- [sslip.io](https://sslip.io): không cần đăng ký, dùng luôn `<IP nối bằng dấu gạch>.sslip.io` (vd. `203-0-113-5.sslip.io`). Đổi VPS là đổi tên.
+
+Chọn tên dùng lâu dài: đổi tên miền sau này thì cả nhóm phải `tl join` lại.
+
 **2. Mở cổng 80 và 443.** SSH vào VPS:
 
 ```bash
