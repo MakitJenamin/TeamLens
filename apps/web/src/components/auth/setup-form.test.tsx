@@ -30,6 +30,11 @@ const invite = {
   url: "http://localhost:3130/i/Zm9vYmFyYmF6cXV4",
   installCommand: "irm https://github.com/MakitJenamin/TeamLens/releases/latest/download/install.ps1 | iex",
 };
+const deviceLink = {
+  url: "http://localhost:3130/d/bGVhZGVyLW1heQ",
+  expiresAt: "2026-11-27T00:30:00Z",
+  installCommand,
+};
 
 async function fillAccount(u: ReturnType<typeof userEvent.setup>) {
   await u.type(screen.getByLabelText("Họ tên"), "Trưởng nhóm");
@@ -53,11 +58,11 @@ describe("SetupForm", () => {
     refresh.mockReset();
   });
 
-  it("đi hết 3 bước: gửi kèm project rồi chỉ hiện link mời để copy", async () => {
+  it("đi hết 3 bước: gửi kèm project rồi hiện lệnh kết nối máy leader và link mời", async () => {
     const u = userEvent.setup();
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue(jsonResponse({ user, invite }, 201));
+      .mockResolvedValue(jsonResponse({ user, invite, deviceLink }, 201));
     renderWithProviders(<SetupForm />);
     await fillAccount(u);
 
@@ -71,8 +76,10 @@ describe("SetupForm", () => {
     await u.click(screen.getByRole("button", { name: "Tạo và lấy link mời" }));
 
     expect(await screen.findByText(invite.url)).toBeInTheDocument();
-    expect(screen.queryByText(installCommand)).not.toBeInTheDocument();
-    expect(screen.getByText(/Gửi link này cho cả nhóm/)).toBeInTheDocument();
+    expect(screen.getByText("Máy của bạn")).toBeInTheDocument();
+    expect(screen.getByText(installCommand)).toBeInTheDocument();
+    expect(screen.getByText(`tl join ${deviceLink.url}`)).toBeInTheDocument();
+    expect(screen.getByText("Cho thành viên")).toBeInTheDocument();
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/v1/setup");
@@ -87,6 +94,8 @@ describe("SetupForm", () => {
       },
     });
 
+    await u.click(screen.getByRole("button", { name: "Sao chép: Kết nối máy" }));
+    expect(await navigator.clipboard.readText()).toBe(`tl join ${deviceLink.url}`);
     await u.click(screen.getByRole("button", { name: "Sao chép: Link mời" }));
     expect(await navigator.clipboard.readText()).toBe(invite.url);
 
@@ -94,6 +103,34 @@ describe("SetupForm", () => {
     await u.click(screen.getByRole("button", { name: "Vào dashboard" }));
     expect(replace).toHaveBeenCalledWith("/");
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it("server không trả deviceLink thì chỉ hiện link mời", async () => {
+    const u = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse({ user, invite }, 201));
+    renderWithProviders(<SetupForm />);
+    await fillAccount(u);
+    await u.type(screen.getByLabelText("Tên project"), "Web");
+    await u.type(screen.getByLabelText("Mẫu repo 1"), "github.com/acme/*");
+    await u.click(screen.getByRole("button", { name: "Tạo và lấy link mời" }));
+
+    expect(await screen.findByText(invite.url)).toBeInTheDocument();
+    expect(screen.queryByText("Máy của bạn")).not.toBeInTheDocument();
+    expect(screen.queryByText(/tl join/)).not.toBeInTheDocument();
+  });
+
+  it("bỏ qua bước project nhưng có deviceLink thì hiện lệnh kết nối máy, không có link mời", async () => {
+    const u = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse({ user, deviceLink }, 201));
+    renderWithProviders(<SetupForm />);
+    await fillAccount(u);
+    await u.click(screen.getByRole("button", { name: "Bỏ qua, tạo project sau" }));
+
+    expect(await screen.findByText(`tl join ${deviceLink.url}`)).toBeInTheDocument();
+    expect(screen.queryByText("Cho thành viên")).not.toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+    await u.click(screen.getByRole("button", { name: "Vào dashboard" }));
+    expect(replace).toHaveBeenCalledWith("/");
   });
 
   it("slug sửa tay thì không bị tên project ghi đè", async () => {
