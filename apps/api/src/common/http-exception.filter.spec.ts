@@ -34,7 +34,8 @@ describe('HttpExceptionFilter', () => {
     const { host, res } = hostWithResponse();
     const error = new DrizzleQueryError(
       `insert into "turns" values ($1, '${SECRET}')`,
-      ['b6f1', `{"text":"${SECRET}"}`],
+      // Nội dung turn hay chứa stack trace: dòng `    at ...` trong params không được lọt vào log.
+      ['b6f1', `{"text":"${SECRET}"}\n    at SECRET-FRAME (x.ts:1:1)`],
       postgresError(),
     );
 
@@ -42,6 +43,7 @@ describe('HttpExceptionFilter', () => {
 
     const output = logged.mock.calls.flat().map(String).join('\n');
     expect(output).not.toContain(SECRET);
+    expect(output).not.toContain('SECRET-FRAME');
     expect(output).toContain('22P05');
     expect(output).toContain('unsupported Unicode escape sequence');
     expect(output).toMatch(/\n\s+at /);
