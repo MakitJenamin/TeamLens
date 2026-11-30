@@ -348,7 +348,6 @@ describe('Sessions (e2e)', () => {
     });
 
     it('q có ký tự NUL không làm lỗi 500, NUL bị bỏ', async () => {
-      // Postgres không nhận NUL trong text: parser query string phải bỏ nó trước khi tới DB.
       const member1 = await loginAs('member1@teamlens.local');
       const res = await member1.get(search('đăng\u0000 nhập')).expect(200);
       expect(res.body.items.map((s: { id: string }) => s.id)).toEqual([

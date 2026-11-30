@@ -103,10 +103,6 @@ export function readIngestBody(
   });
 }
 
-/**
- * Parse JSON từ body đã đọc, bỏ ký tự NUL như parser mặc định (`stripNul`): log agent có thể
- * chứa nó (output đọc file nhị phân).
- */
 export function parseIngestJson(buffer: Buffer): unknown {
   try {
     return JSON.parse(buffer.toString('utf8'), stripNul) as unknown;
@@ -119,11 +115,8 @@ type Next = (error?: unknown) => void;
 
 /**
  * Middleware đọc body của `POST /agent/v1/ingest`: tối đa 10 MB sau giải nén, hỗ trợ
- * `Content-Encoding: gzip`. `setupApp` đăng ký nó TRƯỚC parser JSON mặc định của Nest
- * (100 KB); body đã đọc xong nên parser mặc định bỏ qua request này.
- *
- * Tên hàm phải khác `jsonParser`: Nest dựa vào tên đó để quyết định có đăng ký parser
- * mặc định (cho mọi route khác) hay không.
+ * `Content-Encoding: gzip`. `setupApp` đăng ký nó TRƯỚC parser JSON 100 KB; body đã đọc
+ * xong nên parser đó bỏ qua request này.
  */
 export function ingestBodyReader(
   req: IncomingMessage & { body?: unknown },

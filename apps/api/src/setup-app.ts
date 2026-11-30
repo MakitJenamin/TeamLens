@@ -17,14 +17,10 @@ export function setupApp(app: INestApplication): INestApplication {
     'trust proxy',
     'loopback, linklocal, uniquelocal',
   );
-  // Query string: parser `simple` của Express nhưng bỏ ký tự NUL (Postgres không nhận).
   (app as NestExpressApplication).set('query parser', parseQueryString);
   app.use(cookieParser());
-  // Ingest của CLI: body tới 10 MB sau giải nén gzip. Phải đăng ký trước parser JSON bên dưới,
-  // xem modules/agent/ingest-body.ts.
   app.use(INGEST_PATH, ingestBodyReader);
-  // Parser JSON cho mọi route khác: giới hạn mặc định 100 KB, bỏ ký tự NUL. Nest thấy đã có
-  // middleware tên `jsonParser` nên không đăng ký parser mặc định lúc app.init() nữa.
+  // Nest thấy đã có middleware tên `jsonParser` nên không đăng ký parser mặc định lúc app.init().
   (app as NestExpressApplication).useBodyParser('json', { reviver: stripNul });
   app.useGlobalPipes(
     new StandardSchemaValidationPipe({

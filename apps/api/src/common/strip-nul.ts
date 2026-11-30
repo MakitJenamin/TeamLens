@@ -1,19 +1,11 @@
 import { type ParsedUrlQuery, parse, unescape } from 'node:querystring';
 
-/**
- * Postgres không lưu được ký tự NUL (`\u0000`) trong `text`/`jsonb`, nên mọi dữ liệu từ request
- * bỏ NUL ngay khi parse: body JSON (parser mặc định ở `setupApp`, ingest ở `parseIngestJson`)
- * và query string (`parseQueryString`).
- */
+/** Postgres không lưu được ký tự NUL (`\u0000`) trong `text`/`jsonb`. */
 function removeNul(text: string): string {
   return text.replaceAll('\0', '');
 }
 
-/**
- * Reviver của `JSON.parse`: bỏ NUL trong mọi chuỗi và mọi key.
- *
- * Reviver chạy từ lá lên gốc, nên mỗi object chỉ cần làm sạch key của chính nó.
- */
+/** Reviver chạy từ lá lên gốc, nên mỗi object chỉ cần làm sạch key của chính nó. */
 export function stripNul(_key: string, value: unknown): unknown {
   if (typeof value === 'string') return removeNul(value);
   if (

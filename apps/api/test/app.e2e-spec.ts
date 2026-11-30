@@ -105,7 +105,6 @@ describe('TeamLens API (e2e)', () => {
     });
 
     it('body JSON có ký tự NUL không làm lỗi 500', async () => {
-      // Postgres không lưu được NUL trong text: parser JSON phải bỏ nó trước khi tới DB.
       const res = await request(server)
         .post('/api/v1/auth/login')
         .send({ email: 'a\u0000@x.y', password: '12345678' })
