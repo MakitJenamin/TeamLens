@@ -36,5 +36,9 @@
     "joinTitle": "2. Join",
     "joinHint": "Run in a new terminal. tl asks for consent before sending any data.",
     "joinCommand": "Join command"
+  },
+  "deviceLink": {
+    "install": "Install tl",
+    "join": "Connect this machine"
   }
 }

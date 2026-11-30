@@ -118,6 +118,8 @@
     "member_join": "Joined project",
     "member_merge": "Merged accounts",
     "device_revoke": "Revoked device",
+    "device_link_create": "Created device link",
+    "device_link": "Connected machine",
     "consent_revoke": "Withdrew consent",
     "invite_create": "Created invite link",
     "invite_revoke": "Revoked invite link",

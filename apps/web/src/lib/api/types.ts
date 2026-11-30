@@ -52,6 +52,8 @@ export type Repo = Schemas["Repo"];
 export type Member = Schemas["Member"];
 export type DeviceStatus = Schemas["DeviceStatus"];
 export type Device = Schemas["Device"];
+/** Link kết nối máy (`tl join <url>`): gắn máy vào chính tài khoản đã tạo link. */
+export type CreatedDeviceLink = Schemas["CreatedDeviceLink"];
 
 // --- Body request / response theo operationId ---
 export type SetupStatus = ResponseBody<"getSetupStatus", 200>;
