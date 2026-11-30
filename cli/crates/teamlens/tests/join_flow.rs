@@ -148,7 +148,7 @@ async fn join_thanh_cong_luu_token_server_va_dong_y() {
     assert!(outcome.new_token);
     assert!(outcome.backfill);
     assert_eq!(outcome.server_url, server.uri());
-    assert_eq!(outcome.project_slug, "teamlens");
+    assert_eq!(outcome.project_slugs, ["teamlens"]);
 
     // Token vào credential store, config có server + bản đồng ý, không có token.
     assert_eq!(

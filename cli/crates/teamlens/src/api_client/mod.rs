@@ -30,6 +30,10 @@ pub enum ApiErrorCode {
     InviteRevoked,
     ConsentOutdated,
     RateLimited,
+    DeviceLinkNotFound,
+    DeviceLinkUsed,
+    DeviceLinkExpired,
+    DeviceHasOtherAccount,
     /// Mã khác chưa có biến thể riêng.
     Other(String),
 }
@@ -47,6 +51,10 @@ impl ApiErrorCode {
             "invite_revoked" => Self::InviteRevoked,
             "consent_outdated" => Self::ConsentOutdated,
             "rate_limited" => Self::RateLimited,
+            "device_link_not_found" => Self::DeviceLinkNotFound,
+            "device_link_used" => Self::DeviceLinkUsed,
+            "device_link_expired" => Self::DeviceLinkExpired,
+            "device_has_other_account" => Self::DeviceHasOtherAccount,
             other => Self::Other(other.to_owned()),
         }
     }
@@ -63,6 +71,10 @@ impl ApiErrorCode {
             Self::InviteRevoked => "invite_revoked",
             Self::ConsentOutdated => "consent_outdated",
             Self::RateLimited => "rate_limited",
+            Self::DeviceLinkNotFound => "device_link_not_found",
+            Self::DeviceLinkUsed => "device_link_used",
+            Self::DeviceLinkExpired => "device_link_expired",
+            Self::DeviceHasOtherAccount => "device_has_other_account",
             Self::Other(s) => s,
         }
     }
@@ -171,6 +183,24 @@ impl ApiClient {
     /// (máy đã tham gia) thì server chỉ thêm vào project, không trả token mới.
     pub async fn join(&self, body: &JoinRequest) -> Result<JoinResult, ApiError> {
         let req = self.request(Method::POST, "/agent/v1/join").json(body);
+        self.send_json(req).await
+    }
+
+    /// `GET /agent/v1/device-links/{code}`: xem trước link kết nối máy (công khai).
+    pub async fn preview_device_link(&self, code: &str) -> Result<DeviceLinkPreview, ApiError> {
+        let req = self.request(Method::GET, &format!("/agent/v1/device-links/{code}"));
+        self.send_json(req).await
+    }
+
+    /// `POST /agent/v1/device-links/redeem`: gắn máy vào tài khoản của link. Client có token của
+    /// chính tài khoản đó thì server chỉ ghi bản đồng ý, không trả token mới.
+    pub async fn redeem_device_link(
+        &self,
+        body: &RedeemDeviceLinkRequest,
+    ) -> Result<DeviceLinkResult, ApiError> {
+        let req = self
+            .request(Method::POST, "/agent/v1/device-links/redeem")
+            .json(body);
         self.send_json(req).await
     }
 
@@ -544,6 +574,10 @@ mod tests {
             "invite_revoked",
             "consent_outdated",
             "rate_limited",
+            "device_link_not_found",
+            "device_link_used",
+            "device_link_expired",
+            "device_has_other_account",
             "xyz",
         ] {
             assert_eq!(ApiErrorCode::parse(code).as_str(), code);
