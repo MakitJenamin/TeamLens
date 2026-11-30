@@ -52,6 +52,8 @@ export interface paths {
          * @description Chỉ dùng được khi chưa có user nào. Tài khoản tạo ra có `role = leader`.
          *     Wizard `/setup` gửi kèm `project` (tùy chọn): server tạo luôn project, repo pattern, thêm leader
          *     làm thành viên và tạo một link mời mặc định (7 ngày, không giới hạn lượt), trả về trong `invite`.
+         *     Luôn tạo kèm link kết nối máy của leader (`deviceLink`, 30 phút, một lần) để leader chạy
+         *     `tl join <deviceLink.url>` gắn máy mình vào chính tài khoản leader.
          */
         post: operations["setup"];
         delete?: never;
@@ -925,6 +927,73 @@ export interface paths {
          *     Đã là thành viên project rồi thì vẫn `200`, không tăng `usedCount`.
          */
         post: operations["joinWithInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/device-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tạo link kết nối máy cho chính mình
+         * @description Không nhận body: link luôn thuộc user đang đăng nhập (leader không tạo được link cho người khác).
+         *     Ghi đè link cũ của user (nếu có), nên đây cũng là cách thu hồi. Audit `device_link.create`.
+         */
+        post: operations["createMyDeviceLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agent/v1/device-links/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Mã lấy từ link `/d/<code>`. */
+                code: components["parameters"]["DeviceLinkCode"];
+            };
+            cookie?: never;
+        };
+        /** Xem trước link kết nối (công khai, cho màn hình đồng ý của `tl join`) */
+        get: operations["previewDeviceLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agent/v1/device-links/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gắn máy này vào tài khoản của link kết nối
+         * @description Công khai. Trong một transaction: khóa link và kiểm tra lại → khóa user → kiểm bản đồng ý →
+         *     thiết bị mới thuộc user của link (kèm token) → `consents` → đánh dấu link đã dùng → audit
+         *     `device.link`. Trả device token đúng một lần (`201`).
+         *
+         *     Nếu request kèm `Authorization: Bearer tld_...` hợp lệ của chính user đó, server chỉ ghi bản
+         *     đồng ý cho thiết bị hiện tại, trả `200` không có token và không tiêu link. Token của user khác
+         *     thì `409 device_has_other_account`: CLI phải đăng xuất tài khoản cũ rồi gửi lại không kèm token.
+         */
+        post: operations["redeemDeviceLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2231,6 +2300,76 @@ export interface components {
                 slug: components["schemas"]["ProjectSlug"];
                 repoPatterns: components["schemas"]["RemotePattern"][];
             };
+        };
+        CreatedDeviceLink: {
+            /**
+             * Format: uri
+             * @description `${TEAMLENS_PUBLIC_URL}/d/<code>`; chạy `tl join <url>` trên máy cần kết nối.
+             * @example http://localhost:3000/d/Zm9vYmFyYmF6cXV4
+             */
+            url: string;
+            /**
+             * Format: date-time
+             * @description 30 phút sau lúc tạo.
+             */
+            expiresAt: string;
+            /**
+             * @description Lệnh PowerShell cài `tl` chung, giống `CreatedInvite.installCommand`.
+             * @example irm https://github.com/MakitJenamin/TeamLens/releases/latest/download/install.ps1 | iex
+             */
+            installCommand: string;
+        };
+        /** @description Một project user là thành viên, kèm repo sẽ được thu thập. */
+        DeviceLinkProject: {
+            id: components["schemas"]["Id"];
+            name: string;
+            slug: components["schemas"]["ProjectSlug"];
+            repoPatterns: components["schemas"]["RemotePattern"][];
+        };
+        /** @description Tài khoản máy sẽ được gắn vào. CLI so `id` với `whoami` của token đang có. */
+        DeviceLinkAccount: {
+            id: components["schemas"]["Id"];
+            name: string;
+            role: components["schemas"]["Role"];
+        };
+        DeviceLinkPreview: {
+            /**
+             * Format: uri
+             * @description `TEAMLENS_PUBLIC_URL` của server.
+             */
+            serverUrl: string;
+            account: components["schemas"]["DeviceLinkAccount"];
+            /** @description Các project của tài khoản (có thể rỗng). Session ngoài các repo này không rời máy. */
+            projects: components["schemas"]["DeviceLinkProject"][];
+            consent: components["schemas"]["ConsentText"];
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        /** @description Như `JoinRequest` nhưng không có `name` (dùng tên tài khoản có sẵn). */
+        RedeemDeviceLinkRequest: {
+            code: string;
+            /** @example LAPTOP-01 */
+            deviceName: string;
+            /** @example windows */
+            os: string;
+            /** @example 0.1.0 */
+            cliVersion: string;
+            consent: {
+                /** @description Phải bằng `consent.version` của server, sai thì `409 consent_outdated`. */
+                textVersion: string;
+                /** @description Có gửi cả session cũ trên máy không. */
+                backfill: boolean;
+            };
+        };
+        DeviceLinkResult: {
+            /** @description Device token `tld_...`; chỉ có khi máy mới được gắn (`201`). CLI lưu vào Credential Manager. */
+            accessToken?: string;
+            userId: components["schemas"]["Id"];
+            deviceId: components["schemas"]["Id"];
+            role: components["schemas"]["Role"];
+            /** @description Tên tài khoản. */
+            name: string;
+            projects: components["schemas"]["DeviceLinkProject"][];
         };
         SessionFinding: {
             id: components["schemas"]["Id"];
@@ -3753,6 +3892,36 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description Mã không tồn tại, đã bị thay bằng link mới, hoặc tài khoản đã bị xóa (`error`: `device_link_not_found`). */
+        DeviceLinkNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": "device_link_not_found",
+                 *       "message": "Không tìm thấy link kết nối."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Link không dùng được nữa (`error`: `device_link_used` hoặc `device_link_expired`). */
+        DeviceLinkUnusable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": "device_link_expired",
+                 *       "message": "Link kết nối đã hết hạn."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Người gọi chưa nhập API key AI (`error`: `llm_key_missing`). */
         LlmKeyMissing: {
             headers: {
@@ -3825,6 +3994,8 @@ export interface components {
         SessionId: components["schemas"]["Id"];
         /** @description Mã mời lấy từ link `/i/<code>`. */
         InviteCode: string;
+        /** @description Mã lấy từ link `/d/<code>`. */
+        DeviceLinkCode: string;
         /** @description Ngôn ngữ của kết quả, mặc định `vi`. */
         AiLocaleQuery: components["schemas"]["AiLocale"];
         FindingId: components["schemas"]["Id"];
@@ -3934,6 +4105,7 @@ export interface operations {
                         user: components["schemas"]["User"];
                         project?: components["schemas"]["ProjectDetail"];
                         invite?: components["schemas"]["CreatedInvite"];
+                        deviceLink?: components["schemas"]["CreatedDeviceLink"];
                     };
                 };
             };
@@ -5651,6 +5823,109 @@ export interface operations {
                 };
             };
             410: components["responses"]["InviteUnusable"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    createMyDeviceLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Link vừa tạo. `url` chỉ trả đúng lần này. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedDeviceLink"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    previewDeviceLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Mã lấy từ link `/d/<code>`. */
+                code: components["parameters"]["DeviceLinkCode"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Link còn dùng được. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceLinkPreview"];
+                };
+            };
+            404: components["responses"]["DeviceLinkNotFound"];
+            410: components["responses"]["DeviceLinkUnusable"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    redeemDeviceLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemDeviceLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Máy đã thuộc đúng tài khoản này; không có `accessToken`, link vẫn còn dùng được. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceLinkResult"];
+                };
+            };
+            /** @description Máy mới được gắn vào tài khoản; có `accessToken`. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceLinkResult"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["InvalidToken"];
+            404: components["responses"]["DeviceLinkNotFound"];
+            /**
+             * @description `consent_outdated`: văn bản đồng ý đã đổi, CLI xem trước lại rồi hỏi lại (link chưa bị tiêu).
+             *     `device_has_other_account`: token gửi kèm thuộc tài khoản khác.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "device_has_other_account",
+                     *       "message": "Máy này đang dùng tài khoản khác."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            410: components["responses"]["DeviceLinkUnusable"];
             429: components["responses"]["RateLimited"];
         };
     };

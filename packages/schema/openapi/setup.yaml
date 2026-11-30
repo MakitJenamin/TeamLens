@@ -29,6 +29,8 @@ paths:
         Chỉ dùng được khi chưa có user nào. Tài khoản tạo ra có `role = leader`.
         Wizard `/setup` gửi kèm `project` (tùy chọn): server tạo luôn project, repo pattern, thêm leader
         làm thành viên và tạo một link mời mặc định (7 ngày, không giới hạn lượt), trả về trong `invite`.
+        Luôn tạo kèm link kết nối máy của leader (`deviceLink`, 30 phút, một lần) để leader chạy
+        `tl join <deviceLink.url>` gắn máy mình vào chính tài khoản leader.
       security: []
       requestBody:
         required: true
@@ -84,6 +86,8 @@ paths:
                     $ref: './common.yaml#/components/schemas/ProjectDetail'
                   invite:
                     $ref: './invites.yaml#/components/schemas/CreatedInvite'
+                  deviceLink:
+                    $ref: './device-links.yaml#/components/schemas/CreatedDeviceLink'
         '400':
           description: 'Body sai (`validation_error`) hoặc repo pattern không hợp lệ (`invalid_pattern`).'
           content:

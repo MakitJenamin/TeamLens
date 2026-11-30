@@ -24,6 +24,14 @@ export type Device = Schemas['Device'];
 export type MemberStatus = Schemas['MemberStatus'];
 export type MemberStatusList = Schemas['MemberStatusList'];
 
+// Link kết nối máy vào tài khoản có sẵn (device-links.yaml).
+export type CreatedDeviceLink = Schemas['CreatedDeviceLink'];
+export type DeviceLinkProject = Schemas['DeviceLinkProject'];
+export type DeviceLinkAccount = Schemas['DeviceLinkAccount'];
+export type DeviceLinkPreview = Schemas['DeviceLinkPreview'];
+export type RedeemDeviceLinkRequest = Schemas['RedeemDeviceLinkRequest'];
+export type DeviceLinkResult = Schemas['DeviceLinkResult'];
+
 // Session trên dashboard (REST, camelCase).
 export type AgentKind = Schemas['AgentKind'];
 export type PermissionMode = Schemas['PermissionMode'];

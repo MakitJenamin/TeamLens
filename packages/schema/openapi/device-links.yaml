@@ -1,0 +1,275 @@
+# Nhóm `device-links`: link kết nối máy vào một tài khoản có sẵn (SPEC 7.1).
+#
+# Khác link mời (`invites.yaml`): link mời đưa người vào project và có thể tạo user mới; link kết nối
+# chỉ gắn thêm một máy vào đúng user đã tạo link, không bao giờ tạo user, không đụng `project_members`.
+# Dùng cho leader sau `/setup` và cho ai cần thêm máy thứ hai.
+#
+# - Dashboard (cookie, mọi vai trò): tạo link cho chính mình. Mỗi user tối đa một link; tạo lại thì link cũ chết.
+# - CLI (công khai): xem trước link; đổi mã + bản đồng ý lấy device token.
+#
+# Link: `${TEAMLENS_PUBLIC_URL}/d/<code>`, dùng một lần, sống 30 phút. Mã sinh ngẫu nhiên 32 byte
+# (base64url), DB chỉ lưu SHA-256, nên mã chỉ trả về một lần lúc tạo. Hai endpoint công khai tính chung
+# giới hạn 10 request/phút mỗi IP với link mời.
+paths:
+  /api/v1/me/device-links:
+    post:
+      operationId: createMyDeviceLink
+      tags: [device-links]
+      summary: Tạo link kết nối máy cho chính mình
+      description: |
+        Không nhận body: link luôn thuộc user đang đăng nhập (leader không tạo được link cho người khác).
+        Ghi đè link cũ của user (nếu có), nên đây cũng là cách thu hồi. Audit `device_link.create`.
+      security:
+        - cookieAuth: []
+      responses:
+        '201':
+          description: Link vừa tạo. `url` chỉ trả đúng lần này.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedDeviceLink'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+
+  /agent/v1/device-links/{code}:
+    parameters:
+      - $ref: '#/components/parameters/DeviceLinkCode'
+    get:
+      operationId: previewDeviceLink
+      tags: [device-links]
+      summary: Xem trước link kết nối (công khai, cho màn hình đồng ý của `tl join`)
+      security: []
+      responses:
+        '200':
+          description: Link còn dùng được.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceLinkPreview'
+        '404':
+          $ref: '#/components/responses/DeviceLinkNotFound'
+        '410':
+          $ref: '#/components/responses/DeviceLinkUnusable'
+        '429':
+          $ref: './invites.yaml#/components/responses/RateLimited'
+
+  /agent/v1/device-links/redeem:
+    post:
+      operationId: redeemDeviceLink
+      tags: [device-links]
+      summary: Gắn máy này vào tài khoản của link kết nối
+      description: |
+        Công khai. Trong một transaction: khóa link và kiểm tra lại → khóa user → kiểm bản đồng ý →
+        thiết bị mới thuộc user của link (kèm token) → `consents` → đánh dấu link đã dùng → audit
+        `device.link`. Trả device token đúng một lần (`201`).
+
+        Nếu request kèm `Authorization: Bearer tld_...` hợp lệ của chính user đó, server chỉ ghi bản
+        đồng ý cho thiết bị hiện tại, trả `200` không có token và không tiêu link. Token của user khác
+        thì `409 device_has_other_account`: CLI phải đăng xuất tài khoản cũ rồi gửi lại không kèm token.
+      security:
+        - {}
+        - deviceToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RedeemDeviceLinkRequest'
+      responses:
+        '201':
+          description: Máy mới được gắn vào tài khoản; có `accessToken`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceLinkResult'
+        '200':
+          description: Máy đã thuộc đúng tài khoản này; không có `accessToken`, link vẫn còn dùng được.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceLinkResult'
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/InvalidToken'
+        '404':
+          $ref: '#/components/responses/DeviceLinkNotFound'
+        '409':
+          description: |
+            `consent_outdated`: văn bản đồng ý đã đổi, CLI xem trước lại rồi hỏi lại (link chưa bị tiêu).
+            `device_has_other_account`: token gửi kèm thuộc tài khoản khác.
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Error'
+              example:
+                error: device_has_other_account
+                message: Máy này đang dùng tài khoản khác.
+        '410':
+          $ref: '#/components/responses/DeviceLinkUnusable'
+        '429':
+          $ref: './invites.yaml#/components/responses/RateLimited'
+
+components:
+  parameters:
+    DeviceLinkCode:
+      name: code
+      in: path
+      required: true
+      description: Mã lấy từ link `/d/<code>`.
+      schema:
+        type: string
+        minLength: 10
+        maxLength: 100
+        pattern: '^[A-Za-z0-9_-]+$'
+
+  schemas:
+    CreatedDeviceLink:
+      type: object
+      required: [url, expiresAt, installCommand]
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+          format: uri
+          description: '`${TEAMLENS_PUBLIC_URL}/d/<code>`; chạy `tl join <url>` trên máy cần kết nối.'
+          examples: [http://localhost:3000/d/Zm9vYmFyYmF6cXV4]
+        expiresAt:
+          type: string
+          format: date-time
+          description: 30 phút sau lúc tạo.
+        installCommand:
+          type: string
+          description: Lệnh PowerShell cài `tl` chung, giống `CreatedInvite.installCommand`.
+          examples: ['irm https://github.com/MakitJenamin/TeamLens/releases/latest/download/install.ps1 | iex']
+
+    DeviceLinkProject:
+      type: object
+      required: [id, name, slug, repoPatterns]
+      additionalProperties: false
+      description: Một project user là thành viên, kèm repo sẽ được thu thập.
+      properties:
+        id:
+          $ref: './common.yaml#/components/schemas/Id'
+        name:
+          type: string
+        slug:
+          $ref: './common.yaml#/components/schemas/ProjectSlug'
+        repoPatterns:
+          type: array
+          items:
+            $ref: './common.yaml#/components/schemas/RemotePattern'
+
+    DeviceLinkAccount:
+      type: object
+      required: [id, name, role]
+      additionalProperties: false
+      description: Tài khoản máy sẽ được gắn vào. CLI so `id` với `whoami` của token đang có.
+      properties:
+        id:
+          $ref: './common.yaml#/components/schemas/Id'
+        name:
+          type: string
+        role:
+          $ref: './common.yaml#/components/schemas/Role'
+
+    DeviceLinkPreview:
+      type: object
+      required: [serverUrl, account, projects, consent, expiresAt]
+      additionalProperties: false
+      properties:
+        serverUrl:
+          type: string
+          format: uri
+          description: '`TEAMLENS_PUBLIC_URL` của server.'
+        account:
+          $ref: '#/components/schemas/DeviceLinkAccount'
+        projects:
+          type: array
+          description: Các project của tài khoản (có thể rỗng). Session ngoài các repo này không rời máy.
+          items:
+            $ref: '#/components/schemas/DeviceLinkProject'
+        consent:
+          $ref: './invites.yaml#/components/schemas/ConsentText'
+        expiresAt:
+          type: string
+          format: date-time
+
+    RedeemDeviceLinkRequest:
+      type: object
+      required: [code, deviceName, os, cliVersion, consent]
+      additionalProperties: false
+      description: Như `JoinRequest` nhưng không có `name` (dùng tên tài khoản có sẵn).
+      properties:
+        code:
+          type: string
+          minLength: 10
+          maxLength: 100
+        deviceName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          examples: [LAPTOP-01]
+        os:
+          type: string
+          minLength: 1
+          maxLength: 50
+          examples: [windows]
+        cliVersion:
+          type: string
+          minLength: 1
+          maxLength: 50
+          examples: [0.1.0]
+        consent:
+          type: object
+          required: [textVersion, backfill]
+          additionalProperties: false
+          properties:
+            textVersion:
+              type: string
+              description: Phải bằng `consent.version` của server, sai thì `409 consent_outdated`.
+            backfill:
+              type: boolean
+              description: Có gửi cả session cũ trên máy không.
+
+    DeviceLinkResult:
+      type: object
+      required: [userId, deviceId, role, name, projects]
+      additionalProperties: false
+      properties:
+        accessToken:
+          type: string
+          description: Device token `tld_...`; chỉ có khi máy mới được gắn (`201`). CLI lưu vào Credential Manager.
+        userId:
+          $ref: './common.yaml#/components/schemas/Id'
+        deviceId:
+          $ref: './common.yaml#/components/schemas/Id'
+        role:
+          $ref: './common.yaml#/components/schemas/Role'
+        name:
+          type: string
+          description: Tên tài khoản.
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeviceLinkProject'
+
+  responses:
+    DeviceLinkNotFound:
+      description: 'Mã không tồn tại, đã bị thay bằng link mới, hoặc tài khoản đã bị xóa (`error`: `device_link_not_found`).'
+      content:
+        application/json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Error'
+          example:
+            error: device_link_not_found
+            message: Không tìm thấy link kết nối.
+    DeviceLinkUnusable:
+      description: 'Link không dùng được nữa (`error`: `device_link_used` hoặc `device_link_expired`).'
+      content:
+        application/json:
+          schema:
+            $ref: './common.yaml#/components/schemas/Error'
+          example:
+            error: device_link_expired
+            message: Link kết nối đã hết hạn.
