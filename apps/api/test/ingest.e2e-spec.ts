@@ -413,6 +413,22 @@ describe('POST /agent/v1/ingest (e2e)', () => {
     expect(res.body.error).toBe('payload_too_large');
   });
 
+  it('ký tự NUL trong chuỗi và key bị bỏ, batch vẫn được lưu', async () => {
+    const batch = example('claude-code-simple.json');
+    batch.batch_id = randomUUID();
+    batch.sessions[0].session.source_id = 'claude_code:nul';
+    batch.sessions[0].turns[0].text = 'a\u0000b';
+    batch.sessions[0].turns[3].tool.input = { 'comm\u0000and': 'ls\u0000' };
+    const res = await ingest(batch).expect(202);
+    expect(res.body.accepted).toHaveLength(1);
+    const rows = await querySql<{ text: string | null; tool: unknown }>(
+      `SELECT text, tool FROM turns WHERE session_id = $1 AND seq IN (0, 3) ORDER BY seq`,
+      [res.body.accepted[0].sessionId],
+    );
+    expect(rows[0].text).toBe('ab');
+    expect(rows[1].tool).toMatchObject({ input: { command: 'ls' } });
+  });
+
   it('body > 100 KB (vượt parser mặc định) vẫn nhận', async () => {
     const batch = example('claude-code-simple.json');
     batch.batch_id = randomUUID();

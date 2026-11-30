@@ -103,17 +103,31 @@ export function readIngestBody(
 }
 
 /**
- * Parse JSON từ body đã đọc. Bỏ ký tự NUL (`\u0000`) trong mọi chuỗi: log agent có thể
- * chứa nó (output đọc file nhị phân) nhưng Postgres không lưu được trong `text`/`jsonb`.
+ * Parse JSON từ body đã đọc. Bỏ ký tự NUL (`\u0000`) trong mọi chuỗi và mọi key: log agent
+ * có thể chứa nó (output đọc file nhị phân) nhưng Postgres không lưu được trong `text`/`jsonb`.
  */
 export function parseIngestJson(buffer: Buffer): unknown {
   try {
-    return JSON.parse(buffer.toString('utf8'), (_key, value: unknown) =>
-      typeof value === 'string' ? value.replaceAll('\0', '') : value,
-    ) as unknown;
+    return JSON.parse(buffer.toString('utf8'), stripNul) as unknown;
   } catch {
     throw invalid('Body không phải JSON hợp lệ.');
   }
+}
+
+/** Reviver của `JSON.parse` chạy từ lá lên gốc, nên mỗi object chỉ cần làm sạch key của chính nó. */
+function stripNul(_key: string, value: unknown): unknown {
+  if (typeof value === 'string') return value.replaceAll('\0', '');
+  if (
+    value === null ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    !Object.keys(value).some((k) => k.includes('\0'))
+  ) {
+    return value;
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => [k.replaceAll('\0', ''), v]),
+  );
 }
 
 type Next = (error?: unknown) => void;
