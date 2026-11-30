@@ -6,7 +6,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { ApiError } from './common/api-error.js';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
-import { stripNul } from './common/strip-nul.js';
+import { parseQueryString, stripNul } from './common/strip-nul.js';
 import { INGEST_PATH, ingestBodyReader } from './modules/agent/ingest-body.js';
 
 /** Cấu hình chung cho app (dùng cả ở main.ts và e2e test). Không đặt global prefix. */
@@ -17,6 +17,8 @@ export function setupApp(app: INestApplication): INestApplication {
     'trust proxy',
     'loopback, linklocal, uniquelocal',
   );
+  // Query string: parser `simple` của Express nhưng bỏ ký tự NUL (Postgres không nhận).
+  (app as NestExpressApplication).set('query parser', parseQueryString);
   app.use(cookieParser());
   // Ingest của CLI: body tới 10 MB sau giải nén gzip. Phải đăng ký trước parser JSON bên dưới,
   // xem modules/agent/ingest-body.ts.
