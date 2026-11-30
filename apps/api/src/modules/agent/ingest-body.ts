@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createGunzip } from 'node:zlib';
 import type { ApiErrorBody } from '../../common/api-error.js';
+import { stripNul } from '../../common/strip-nul.js';
 
 /** Đường dẫn ingest; body của route này do `ingestBodyReader` đọc thay cho parser mặc định. */
 export const INGEST_PATH = '/agent/v1/ingest';
@@ -103,8 +104,8 @@ export function readIngestBody(
 }
 
 /**
- * Parse JSON từ body đã đọc. Bỏ ký tự NUL (`\u0000`) trong mọi chuỗi và mọi key: log agent
- * có thể chứa nó (output đọc file nhị phân) nhưng Postgres không lưu được trong `text`/`jsonb`.
+ * Parse JSON từ body đã đọc, bỏ ký tự NUL như parser mặc định (`stripNul`): log agent có thể
+ * chứa nó (output đọc file nhị phân).
  */
 export function parseIngestJson(buffer: Buffer): unknown {
   try {
@@ -112,22 +113,6 @@ export function parseIngestJson(buffer: Buffer): unknown {
   } catch {
     throw invalid('Body không phải JSON hợp lệ.');
   }
-}
-
-/** Reviver của `JSON.parse` chạy từ lá lên gốc, nên mỗi object chỉ cần làm sạch key của chính nó. */
-function stripNul(_key: string, value: unknown): unknown {
-  if (typeof value === 'string') return value.replaceAll('\0', '');
-  if (
-    value === null ||
-    typeof value !== 'object' ||
-    Array.isArray(value) ||
-    !Object.keys(value).some((k) => k.includes('\0'))
-  ) {
-    return value;
-  }
-  return Object.fromEntries(
-    Object.entries(value).map(([k, v]) => [k.replaceAll('\0', ''), v]),
-  );
 }
 
 type Next = (error?: unknown) => void;
