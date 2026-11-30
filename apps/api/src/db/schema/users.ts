@@ -52,4 +52,20 @@ export const webLoginTickets = pgTable(
   (t) => [index('web_login_tickets_user_id_idx').on(t.userId)],
 );
 
+/**
+ * Link kết nối máy vào một user có sẵn (`/d/<mã>`, SPEC 7.1). Dùng một lần, sống 30 phút.
+ * Mỗi user tối đa một dòng: tạo lại thì ghi đè mã cũ (cũng là cách thu hồi). Chỉ lưu SHA-256 của mã.
+ */
+export const deviceLinks = pgTable('device_links', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id')
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  codeHash: text('code_hash').notNull().unique(),
+  expiresAt: timestamp('expires_at', tz).notNull(),
+  usedAt: timestamp('used_at', tz),
+  createdAt: timestamp('created_at', tz).notNull().defaultNow(),
+});
+
 export type User = typeof users.$inferSelect;
