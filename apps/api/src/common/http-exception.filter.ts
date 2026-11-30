@@ -5,6 +5,7 @@ import {
   HttpException,
   Logger,
 } from '@nestjs/common';
+import { DrizzleQueryError } from 'drizzle-orm';
 import type { Response } from 'express';
 import type { ApiErrorBody } from './api-error.js';
 
@@ -68,10 +69,36 @@ export class HttpExceptionFilter implements ExceptionFilter {
       res.status(status).json(fallback);
       return;
     }
-    // Không log nội dung request (có thể chứa prompt, token, mật khẩu).
-    this.logger.error(
-      exception instanceof Error ? exception.stack : String(exception),
-    );
+    this.logger.error(describeError(exception));
     res.status(500).json(INTERNAL);
   }
+}
+
+/** drizzle-orm nhét câu SQL và params vào message của `DrizzleQueryError`. */
+function describeError(exception: unknown): string {
+  if (!(exception instanceof DrizzleQueryError)) {
+    return exception instanceof Error
+      ? (exception.stack ?? '')
+      : String(exception);
+  }
+  const cause = exception.cause as
+    | (Error & { code?: string; routine?: string })
+    | undefined;
+  const reason = cause
+    ? [cause.name, cause.code, cause.routine].filter(Boolean).join(' ')
+    : 'không rõ nguyên nhân';
+  return [
+    `DrizzleQueryError: ${reason}`,
+    ...stackFramesWithoutMessage(exception),
+  ].join('\n');
+}
+
+function stackFramesWithoutMessage(error: Error): string[] {
+  const header = `${error.name}: ${error.message}`;
+  const stack = error.stack ?? '';
+  if (!stack.startsWith(header)) return [];
+  return stack
+    .slice(header.length)
+    .split('\n')
+    .filter((line) => line.startsWith('    at '));
 }
