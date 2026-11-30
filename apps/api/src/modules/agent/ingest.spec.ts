@@ -172,6 +172,14 @@ describe('readIngestBody', () => {
   it('JSON hỏng → IngestBodyError 400', () => {
     expect(() => parseIngestJson(Buffer.from('{'))).toThrow(IngestBodyError);
   });
+
+  it('bỏ ký tự NUL trong chuỗi (Postgres không lưu được)', () => {
+    const body = Buffer.from('{"text":"a\\u0000b","tool":{"input":["\\u0000x"]}}');
+    expect(parseIngestJson(body)).toEqual({
+      text: 'ab',
+      tool: { input: ['x'] },
+    });
+  });
 });
 
 describe('IngestRateLimiter', () => {

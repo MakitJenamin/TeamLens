@@ -102,10 +102,15 @@ export function readIngestBody(
   });
 }
 
-/** Parse JSON từ body đã đọc. */
+/**
+ * Parse JSON từ body đã đọc. Bỏ ký tự NUL (`\u0000`) trong mọi chuỗi: log agent có thể
+ * chứa nó (output đọc file nhị phân) nhưng Postgres không lưu được trong `text`/`jsonb`.
+ */
 export function parseIngestJson(buffer: Buffer): unknown {
   try {
-    return JSON.parse(buffer.toString('utf8')) as unknown;
+    return JSON.parse(buffer.toString('utf8'), (_key, value: unknown) =>
+      typeof value === 'string' ? value.replaceAll('\0', '') : value,
+    ) as unknown;
   } catch {
     throw invalid('Body không phải JSON hợp lệ.');
   }
