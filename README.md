@@ -47,7 +47,9 @@ git clone https://github.com/MakitJenamin/TeamLens.git && cd TeamLens && ./setup
 
 Nhập tên miền, bấm Enter hai lần để tự sinh mật khẩu Postgres và khóa bí mật. Script cài Docker nếu chưa có, build và chạy server, HTTPS tự có.
 
-**4. Mở `https://<tên miền>`**: tạo tài khoản leader, project, mẫu repo (vd. `github.com/congty/*`), rồi nhận **link mời**.
+**4. Mở `https://<tên miền>`**: tạo tài khoản leader, project, mẫu repo (vd. `github.com/congty/*`). Bước cuối có hai thứ:
+- **Máy của bạn:** lệnh cài `tl` và `tl join <tên miền>/d/<mã>`. Chạy trên máy của bạn để session của bạn lên dưới tên leader và agent có quyền leader qua MCP. Link dùng một lần, sống 30 phút; hết hạn thì vào Của tôi > Thêm máy lấy link mới.
+- **Link mời** để gửi cho nhóm.
 
 **5. Cập nhật bản mới:** `cd TeamLens && git pull && ./setup.sh`, Enter để giữ tên miền.
 
@@ -66,6 +68,8 @@ Trên máy Windows của mỗi người:
 4. `tl open` để vào dashboard, `tl status` để xem trạng thái.
 
 Cài thêm agent sau này: `tl mcp install`. Gỡ khỏi agent: `tl mcp uninstall`.
+
+Thêm máy thứ hai: trên máy cũ `tl open`, vào Của tôi > Thêm máy, chạy lệnh hiện ra trên máy mới. Đừng dùng lại link mời, vì nó tạo một người dùng mới.
 
 ## Môi trường dev
 
