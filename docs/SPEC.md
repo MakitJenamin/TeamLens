@@ -281,7 +281,7 @@ Lệnh cài chỉ cài `tl` (xem mục 11.3); tham gia nhóm luôn là bước r
 
 **Thu hồi:** mỗi máy một token, không hết hạn theo thời gian. Token mất hiệu lực khi thành viên chạy `tl logout`, khi leader hoặc chính thành viên thu hồi thiết bị trên dashboard, hoặc khi user bị xóa.
 
-**Máy thứ hai, cài lại Windows, mất token:** thành viên chạy lại `tl join` với link mời còn hạn. Server không nhận ra đó là cùng một người nên tạo một user mới; leader vào trang Thành viên bấm **"Gộp vào…"** để nhập user mới vào user cũ (mục 10). Gộp là chuyển `devices`, `sessions`, `consents`, `project_members` sang user cũ, ghi audit `member.merge`, xóa user thừa, rồi chấm lại điểm và tính lại `user_weekly_stats` của các tuần bị ảnh hưởng. Nếu hai user có session trùng `source_id` thì giữ bản có `updated_at` mới hơn.
+**Máy thứ hai, cài lại Windows, mất token:** còn vào được dashboard thì dùng link kết nối máy ở trên (Của tôi > Thêm máy). Leader luôn vào được bằng mật khẩu; member chỉ vào bằng `tl open` từ một máy còn token. Member mất hết máy (cài lại Windows) thì phải `tl join` lại bằng link mời còn hạn: server không nhận ra đó là cùng một người nên tạo một user mới; leader vào trang Thành viên bấm **"Gộp vào…"** để nhập user mới vào user cũ (mục 10). Gộp là chuyển `devices`, `sessions`, `consents`, `project_members` sang user cũ, ghi audit `member.merge`, xóa user thừa, rồi chấm lại điểm và tính lại `user_weekly_stats` của các tuần bị ảnh hưởng. Nếu hai user có session trùng `source_id` thì giữ bản có `updated_at` mới hơn.
 
 **Bảo mật của link chung:** ai có link còn hạn đều tham gia được. Người lạ tham gia chỉ gửi được dữ liệu của chính họ và không xem được dữ liệu của ai khác (member chỉ thấy dữ liệu của mình). Leader thấy ngay người mới trên trang Thành viên để xóa, và thu hồi link khi lộ. Hai endpoint công khai giới hạn 10 request/phút mỗi IP.
 
@@ -434,7 +434,7 @@ MVP có 5 màn hình cho leader và các màn hình quản trị tối thiểu; 
 | Xem lại session | Dòng hội thoại: prompt, câu trả lời, tool call thu gọn, diff tô màu, đánh dấu turn dính finding; nút AI: tóm tắt (A1), đánh giá kết quả (A5), giải thích finding (A4); ghi chú của leader theo turn; tìm kiếm trong session | Leader; member xem của mình |
 | Leaderboard | Xếp hạng theo điểm rule tổng và từng nhóm, trong tuần/tháng; chỉ tính người có từ 5 session trong kỳ; có công tắc bật/tắt theo project | Leader; member thấy khi leader bật chế độ công khai |
 | Quản lý rule | Danh sách rule, bật/tắt, chỉnh ngưỡng và mức độ, xem JSON, thử trên dữ liệu gần đây, chạy lại; đề xuất bổ sung file hướng dẫn bằng AI (C3) | Leader |
-| Thành viên | Danh sách thành viên kèm thiết bị và trạng thái (online, offline N ngày, tạm dừng, đã rút đồng ý); người mới tham gia; thu hồi thiết bị; xóa thành viên; **"Gộp vào…"** để nhập user trùng (máy thứ hai, cài lại Windows) vào user cũ | Leader |
+| Thành viên | Danh sách thành viên kèm thiết bị và trạng thái (online, offline N ngày, tạm dừng, đã rút đồng ý); người mới tham gia; thu hồi thiết bị; xóa thành viên; **"Gộp vào…"** để nhập user trùng (member cài lại Windows rồi join lại bằng link mời) vào user cũ | Leader |
 | Quản trị | Project, repo pattern, link mời (tạo, giới hạn lượt, thu hồi), thêm leader, retention, pattern redaction, audit log | Leader |
 | Của tôi | Đồng ý đã cấp, thiết bị, audit log ai đã xem session của mình | Mọi người |
 | Cài đặt AI | API key AI của tôi (nhập, kiểm tra, xóa); token cho agent `tlp_` (tạo, thu hồi); hướng dẫn cài MCP | Mọi người |
@@ -504,7 +504,7 @@ Rủi ro lớn nhất là định dạng log của agent thay đổi không báo
 | Server bị xâm nhập | Lộ mã nguồn và prompt của cả team | Che secret trên máy, mã hóa API key AI của từng người, HTTPS bắt buộc, retention ngắn mặc định, hướng dẫn hardening |
 | Che secret bỏ sót | Secret nằm trong DB | Pattern cập nhật được từ server; leader có công cụ quét lại và xóa secret trong dữ liệu đã lưu |
 | Link mời chung bị lộ | Người lạ tham gia và gửi dữ liệu rác | Link hết hạn 7 ngày, giới hạn lượt dùng, thu hồi được; người lạ không xem được dữ liệu của ai khác; người mới hiện ngay trên trang Thành viên để xóa |
-| Một người có nhiều user (máy thứ hai, cài lại Windows) | Điểm và lịch sử bị chia đôi | Leader gộp user trên trang Thành viên (mục 7.1) |
+| Một người có nhiều user (join máy thứ hai bằng link mời, cài lại Windows) | Điểm và lịch sử bị chia đôi | Máy thứ hai dùng link kết nối máy (Của tôi > Thêm máy); đã lỡ tạo user trùng thì leader gộp trên trang Thành viên (mục 7.1) |
 | Leaderboard bị lách số | Điểm không phản ánh kỹ năng thật | Ngưỡng tối thiểu 5 session, công tắc tắt theo project, phase 3 gắn với kết quả PR/issue |
 | Pháp lý (GDPR, Nghị định 13/2023/NĐ-CP) | Tổ chức dùng tool vi phạm quy định dữ liệu cá nhân | Đồng ý rõ ràng có phiên bản, audit log, xóa theo yêu cầu, tài liệu PRIVACY.md cho người triển khai |
 | Session rất lớn (hàng trăm MB) | Daemon tốn RAM, request quá lớn | Đọc dạng stream, chia batch 10 MB, cắt dòng vượt 10 MB |
