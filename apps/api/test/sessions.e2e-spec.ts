@@ -347,6 +347,14 @@ describe('Sessions (e2e)', () => {
       });
     });
 
+    it('q có ký tự NUL không làm lỗi 500, NUL bị bỏ', async () => {
+      const member1 = await loginAs('member1@teamlens.local');
+      const res = await member1.get(search('đăng\u0000 nhập')).expect(200);
+      expect(res.body.items.map((s: { id: string }) => s.id)).toEqual([
+        member1Sessions[1],
+      ]);
+    });
+
     it('member không thấy session người khác; leader thấy mọi session khớp', async () => {
       const member1 = await loginAs('member1@teamlens.local');
       const mine = await member1.get(search('SSO')).expect(200);

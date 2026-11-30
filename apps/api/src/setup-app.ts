@@ -6,6 +6,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { ApiError } from './common/api-error.js';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
+import { parseQueryString, stripNul } from './common/strip-nul.js';
 import { INGEST_PATH, ingestBodyReader } from './modules/agent/ingest-body.js';
 
 /** Cấu hình chung cho app (dùng cả ở main.ts và e2e test). Không đặt global prefix. */
@@ -16,10 +17,11 @@ export function setupApp(app: INestApplication): INestApplication {
     'trust proxy',
     'loopback, linklocal, uniquelocal',
   );
+  (app as NestExpressApplication).set('query parser', parseQueryString);
   app.use(cookieParser());
-  // Ingest của CLI: body tới 10 MB sau giải nén gzip. Phải đăng ký trước parser JSON mặc định
-  // của Nest (100 KB, chạy lúc app.init()), xem modules/agent/ingest-body.ts.
   app.use(INGEST_PATH, ingestBodyReader);
+  // Nest thấy đã có middleware tên `jsonParser` nên không đăng ký parser mặc định lúc app.init().
+  (app as NestExpressApplication).useBodyParser('json', { reviver: stripNul });
   app.useGlobalPipes(
     new StandardSchemaValidationPipe({
       exceptionFactory: (issues) => {

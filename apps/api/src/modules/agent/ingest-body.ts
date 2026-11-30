@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createGunzip } from 'node:zlib';
 import type { ApiErrorBody } from '../../common/api-error.js';
+import { stripNul } from '../../common/strip-nul.js';
 
 /** Đường dẫn ingest; body của route này do `ingestBodyReader` đọc thay cho parser mặc định. */
 export const INGEST_PATH = '/agent/v1/ingest';
@@ -102,10 +103,6 @@ export function readIngestBody(
   });
 }
 
-/**
- * Parse JSON từ body đã đọc. Bỏ ký tự NUL (`\u0000`) trong mọi chuỗi và mọi key: log agent
- * có thể chứa nó (output đọc file nhị phân) nhưng Postgres không lưu được trong `text`/`jsonb`.
- */
 export function parseIngestJson(buffer: Buffer): unknown {
   try {
     return JSON.parse(buffer.toString('utf8'), stripNul) as unknown;
@@ -114,31 +111,12 @@ export function parseIngestJson(buffer: Buffer): unknown {
   }
 }
 
-/** Reviver của `JSON.parse` chạy từ lá lên gốc, nên mỗi object chỉ cần làm sạch key của chính nó. */
-function stripNul(_key: string, value: unknown): unknown {
-  if (typeof value === 'string') return value.replaceAll('\0', '');
-  if (
-    value === null ||
-    typeof value !== 'object' ||
-    Array.isArray(value) ||
-    !Object.keys(value).some((k) => k.includes('\0'))
-  ) {
-    return value;
-  }
-  return Object.fromEntries(
-    Object.entries(value).map(([k, v]) => [k.replaceAll('\0', ''), v]),
-  );
-}
-
 type Next = (error?: unknown) => void;
 
 /**
  * Middleware đọc body của `POST /agent/v1/ingest`: tối đa 10 MB sau giải nén, hỗ trợ
- * `Content-Encoding: gzip`. `setupApp` đăng ký nó TRƯỚC parser JSON mặc định của Nest
- * (100 KB); body đã đọc xong nên parser mặc định bỏ qua request này.
- *
- * Tên hàm phải khác `jsonParser`: Nest dựa vào tên đó để quyết định có đăng ký parser
- * mặc định (cho mọi route khác) hay không.
+ * `Content-Encoding: gzip`. `setupApp` đăng ký nó TRƯỚC parser JSON 100 KB; body đã đọc
+ * xong nên parser đó bỏ qua request này.
  */
 export function ingestBodyReader(
   req: IncomingMessage & { body?: unknown },
