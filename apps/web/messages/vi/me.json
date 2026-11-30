@@ -3,6 +3,8 @@
   "leader": "Trưởng nhóm",
   "member": "Thành viên",
   "devices": "Thiết bị",
+  "addDevice": "Thêm máy",
+  "deviceLinkExpires": "Hết hạn lúc {time}, dùng được một lần.",
   "consents": "Lịch sử đồng ý",
   "views": "Ai đã xem",
   "loading": "Đang tải...",

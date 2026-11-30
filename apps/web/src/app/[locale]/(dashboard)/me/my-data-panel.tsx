@@ -7,6 +7,7 @@ import { api } from "@/lib/api/client";
 import type { Device, MyConsent, SessionViewPage } from "@/lib/api/types";
 import { osLabel } from "@/lib/os-label";
 import { deviceBadge } from "../projects/[projectId]/members/_components/device-status";
+import { AddDevice, myDevicesQuery } from "./add-device";
 
 export function MyDataPanel({ name, role }: { name: string; role: "leader" | "member" }) {
   const t = useTranslations("me");
@@ -15,7 +16,7 @@ export function MyDataPanel({ name, role }: { name: string; role: "leader" | "me
   const format = useFormatter();
   const [cursor, setCursor] = useState<string | null>(null);
   const [pages, setPages] = useState<SessionViewPage["items"]>([]);
-  const devices = useQuery({ queryKey: ["my-devices"], queryFn: () => api.get<Device[]>("/devices") });
+  const devices = useQuery(myDevicesQuery);
   const consents = useQuery({ queryKey: ["my-consents"], queryFn: () => api.get<MyConsent[]>("/me/consents") });
   const views = useQuery({
     queryKey: ["my-session-views", cursor],
@@ -26,7 +27,7 @@ export function MyDataPanel({ name, role }: { name: string; role: "leader" | "me
   return <div className="space-y-6">
     <section className="rounded-xl border p-5"><h2 className="text-lg font-semibold">{name}</h2><p className="text-muted-foreground text-sm">{role === "leader" ? t("leader") : t("member")}</p></section>
     <div className="grid gap-6 lg:grid-cols-2">
-      <section className="rounded-xl border p-5"><h2 className="text-lg font-semibold">{t("devices")}</h2>
+      <section className="rounded-xl border p-5"><AddDevice title={t("devices")} />
         {devices.isPending && <p className="text-muted-foreground mt-3 text-sm">{t("loading")}</p>}
         {devices.error && <p className="text-destructive mt-3 text-sm">{devices.error.message}</p>}
         {devices.data?.length === 0 && <p className="text-muted-foreground mt-3 text-sm">{t("noDevices")}</p>}

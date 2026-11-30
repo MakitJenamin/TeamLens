@@ -118,6 +118,8 @@
     "member_join": "Tham gia project",
     "member_merge": "Gộp tài khoản",
     "device_revoke": "Thu hồi thiết bị",
+    "device_link_create": "Tạo link kết nối máy",
+    "device_link": "Kết nối máy",
     "consent_revoke": "Rút đồng ý",
     "invite_create": "Tạo link mời",
     "invite_revoke": "Thu hồi link mời",

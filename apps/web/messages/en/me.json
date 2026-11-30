@@ -3,6 +3,8 @@
   "leader": "Leader",
   "member": "Member",
   "devices": "Devices",
+  "addDevice": "Add machine",
+  "deviceLinkExpires": "Expires at {time}. Works once.",
   "consents": "Consent history",
   "views": "Who viewed",
   "loading": "Loading...",

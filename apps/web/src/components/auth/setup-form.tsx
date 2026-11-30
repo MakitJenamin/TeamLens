@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
 import { CopyField } from "@/components/copy-field";
+import { DeviceLinkCommands } from "@/components/device-link-commands";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,8 +18,8 @@ import { ApiError } from "@/lib/api/client";
 import { useSetup } from "@/lib/api/hooks";
 import {
   PASSWORD_MIN_LENGTH as PASSWORD_MIN,
-  type CreatedInvite,
   type SetupRequest,
+  type SetupResponse,
 } from "@/lib/api/types";
 
 /** Giống `ProjectSlug` trong contract. */
@@ -63,7 +64,8 @@ function StepIndicator({ step }: { step: Step }) {
 
 /**
  * Wizard `/setup` (SPEC 7.1): (1) tài khoản leader, (2) project đầu tiên (có thể bỏ qua),
- * (3) gửi `POST /setup` rồi hiện link mời để gửi cho cả nhóm.
+ * (3) gửi `POST /setup` rồi hiện lệnh kết nối máy của leader (`deviceLink`) và link mời cho thành viên.
+ * Server cũ không trả `deviceLink` thì chỉ hiện link mời; không có cả hai thì vào thẳng dashboard.
  */
 export function SetupForm() {
   const t = useTranslations("auth");
@@ -72,7 +74,7 @@ export function SetupForm() {
   const setup = useSetup();
   const [step, setStep] = useState<Step>("account");
   const [account, setAccount] = useState<Account | null>(null);
-  const [invite, setInvite] = useState<CreatedInvite | null>(null);
+  const [result, setResult] = useState<SetupResponse | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [alreadySetup, setAlreadySetup] = useState(false);
 
@@ -122,8 +124,8 @@ export function SetupForm() {
     setFormError(null);
     try {
       const res = await setup.mutateAsync({ ...account, ...(project ? { project } : {}) });
-      if (res.invite) {
-        setInvite(res.invite);
+      if (res.invite || res.deviceLink) {
+        setResult(res);
         setStep("done");
       } else {
         goToDashboard();
@@ -164,7 +166,7 @@ export function SetupForm() {
     <Card>
       <CardHeader>
         <CardTitle className="text-xl">{t("setup.title")}</CardTitle>
-        {step !== "project" && <CardDescription>{t(`setup.descriptions.${step}`)}</CardDescription>}
+        {step === "account" && <CardDescription>{t("setup.descriptions.account")}</CardDescription>}
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         {alreadySetup ? (
@@ -326,12 +328,30 @@ export function SetupForm() {
               </form>
             )}
 
-            {step === "done" && invite && (
-              <div className="flex flex-col gap-4">
-                <div className="grid gap-1">
-                  <CopyField label={t("setup.inviteUrl")} value={invite.url} />
-                  <p className="text-muted-foreground text-xs">{t("setup.inviteLater")}</p>
-                </div>
+            {step === "done" && result && (
+              <div className="flex flex-col gap-5">
+                {result.deviceLink && (
+                  <section className="grid gap-2">
+                    <h3 className="text-sm font-semibold">{t("setup.myMachine")}</h3>
+                    <DeviceLinkCommands link={result.deviceLink} />
+                    <p className="text-muted-foreground text-xs">
+                      {t.rich("setup.deviceLinkLater", {
+                        link: (chunks) => (
+                          <Link href="/me" className="underline underline-offset-2">
+                            {chunks}
+                          </Link>
+                        ),
+                      })}
+                    </p>
+                  </section>
+                )}
+                {result.invite && (
+                  <section className="grid gap-2">
+                    <h3 className="text-sm font-semibold">{t("setup.forMembers")}</h3>
+                    <CopyField label={t("setup.inviteUrl")} value={result.invite.url} />
+                    <p className="text-muted-foreground text-xs">{t("setup.inviteLater")}</p>
+                  </section>
+                )}
                 <Button className="w-full" onClick={goToDashboard}>
                   {t("setup.goToDashboard")}
                 </Button>
