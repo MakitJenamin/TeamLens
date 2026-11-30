@@ -58,6 +58,8 @@ tags:
     description: Rule và nhận xét về session.
   - name: invites
     description: Link mời chung và tham gia bằng `tl join`.
+  - name: device-links
+    description: Link kết nối máy vào tài khoản có sẵn (`tl join <link /d/>`).
   - name: stats
     description: Thống kê và điểm (tổng quan project, leaderboard, hồ sơ thành viên).
   - name: consent
@@ -177,6 +179,14 @@ paths:
   /agent/v1/join:
     $ref: './invites.yaml#/paths/~1agent~1v1~1join'
 
+  # device-links.yaml
+  /api/v1/me/device-links:
+    $ref: './device-links.yaml#/paths/~1api~1v1~1me~1device-links'
+  /agent/v1/device-links/{code}:
+    $ref: './device-links.yaml#/paths/~1agent~1v1~1device-links~1{code}'
+  /agent/v1/device-links/redeem:
+    $ref: './device-links.yaml#/paths/~1agent~1v1~1device-links~1redeem'
+
   # stats.yaml
   /api/v1/projects/{projectId}/overview:
     $ref: './stats.yaml#/paths/~1api~1v1~1projects~1{projectId}~1overview'
@@ -271,7 +281,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: tld_<token>
-      description: Device token của CLI, lấy qua `POST /agent/v1/join` (`tl join <link mời>`).
+      description: Device token của CLI, lấy qua `POST /agent/v1/join` (`tl join <link mời>`) hoặc `POST /agent/v1/device-links/redeem` (`tl join <link kết nối>`).
     agentToken:
       type: http
       scheme: bearer
@@ -362,6 +372,19 @@ components:
       $ref: './invites.yaml#/components/schemas/JoinRequest'
     JoinResult:
       $ref: './invites.yaml#/components/schemas/JoinResult'
+    # device-links.yaml
+    CreatedDeviceLink:
+      $ref: './device-links.yaml#/components/schemas/CreatedDeviceLink'
+    DeviceLinkProject:
+      $ref: './device-links.yaml#/components/schemas/DeviceLinkProject'
+    DeviceLinkAccount:
+      $ref: './device-links.yaml#/components/schemas/DeviceLinkAccount'
+    DeviceLinkPreview:
+      $ref: './device-links.yaml#/components/schemas/DeviceLinkPreview'
+    RedeemDeviceLinkRequest:
+      $ref: './device-links.yaml#/components/schemas/RedeemDeviceLinkRequest'
+    DeviceLinkResult:
+      $ref: './device-links.yaml#/components/schemas/DeviceLinkResult'
 
     SessionFinding:
       $ref: './rules.yaml#/components/schemas/SessionFinding'

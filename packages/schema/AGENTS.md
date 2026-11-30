@@ -8,7 +8,7 @@ Nguồn chân lý cho API (`apps/api`), web (`apps/web`) và CLI (`cli/`). Đổ
 | --- | --- |
 | `openapi/openapi.yaml` | File gốc OpenAPI 3.1: info, server, security scheme (`cookieAuth`, `deviceToken`, `agentToken` cho token cá nhân `tlp_`), tag, `$ref` tới từng path |
 | `openapi/common.yaml` | Schema, response lỗi, tham số, header dùng chung (`Error`, `User`, `Project`, ...) |
-| `openapi/<nhóm>.yaml` | Mỗi nhóm endpoint một file: `health`, `setup`, `auth`, `projects`, `users`, `devices`, `agent-auth`, `sessions` (đã viết); `agent` (ingest, config); `invites`, `consent`, `rules`, `stats`, `members`; Mốc 6: `ai` (key AI của tôi, kết quả AI A1/A4/A5, mã lỗi `llm_*`), `agent-tokens` (token `tlp_`), `mcp` (endpoint `/api/v1/mcp`); khung `paths: {}` (task phụ trách ghi ở đầu file): `admin`, `skills`, `prompt-library` |
+| `openapi/<nhóm>.yaml` | Mỗi nhóm endpoint một file: `health`, `setup`, `auth`, `projects`, `users`, `devices`, `agent-auth`, `sessions` (đã viết); `agent` (ingest, config); `invites`, `device-links` (link kết nối máy vào tài khoản có sẵn), `consent`, `rules`, `stats`, `members`; Mốc 6: `ai` (key AI của tôi, kết quả AI A1/A4/A5, mã lỗi `llm_*`), `agent-tokens` (token `tlp_`), `mcp` (endpoint `/api/v1/mcp`); khung `paths: {}` (task phụ trách ghi ở đầu file): `admin`, `skills`, `prompt-library` |
 | `mcp/` | Mốc 6: mỗi tool MCP một file `<tên>.json` (`name`, `description`, `inputSchema`, `outputSchema`), xem [mcp/README.md](mcp/README.md) và [docs/AI_PLAN.md](../../docs/AI_PLAN.md) mục 4.2 |
 | `session.v1.schema.json` | JSON Schema draft 2020-12 cho batch ingest (`IngestBatch` → `SessionEnvelope` → `Session`, `Turn`), snake_case |
 | `examples/*.json` | Batch mẫu hợp lệ (dữ liệu giả); CLI và API dùng để test |
