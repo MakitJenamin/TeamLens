@@ -173,11 +173,13 @@ describe('readIngestBody', () => {
     expect(() => parseIngestJson(Buffer.from('{'))).toThrow(IngestBodyError);
   });
 
-  it('bỏ ký tự NUL trong chuỗi (Postgres không lưu được)', () => {
-    const body = Buffer.from('{"text":"a\\u0000b","tool":{"input":["\\u0000x"]}}');
+  it('bỏ ký tự NUL trong chuỗi và key (Postgres không lưu được)', () => {
+    const body = Buffer.from(
+      '{"text":"a\\u0000b","tool":{"input":{"pa\\u0000th":["\\u0000x"]}}}',
+    );
     expect(parseIngestJson(body)).toEqual({
       text: 'ab',
-      tool: { input: ['x'] },
+      tool: { input: { path: ['x'] } },
     });
   });
 });
