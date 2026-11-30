@@ -89,8 +89,16 @@ function describeError(exception: unknown): string {
   const reason = cause
     ? `${cause.name}${cause.code ? ` ${cause.code}` : ''}: ${cause.message}`
     : 'không rõ nguyên nhân';
-  const frames = (exception.stack ?? '')
-    .split('\n')
-    .filter((line) => line.startsWith('    at '));
+  // Stack của V8 mở đầu bằng `${name}: ${message}`, mà message chứa params (có
+  // thể có dòng `    at ...` của nội dung turn): chỉ lấy frame sau header đó,
+  // stack không đúng dạng thì bỏ hết frame.
+  const header = `${exception.name}: ${exception.message}`;
+  const stack = exception.stack ?? '';
+  const frames = stack.startsWith(header)
+    ? stack
+        .slice(header.length)
+        .split('\n')
+        .filter((line) => line.startsWith('    at '))
+    : [];
   return [`DrizzleQueryError: ${reason}`, ...frames].join('\n');
 }
