@@ -103,7 +103,10 @@ async fn mount_preview(server: &MockServer, version: &str) {
 async fn mount_whoami(server: &MockServer, id: &str, name: &str) {
     Mock::given(method("GET"))
         .and(path("/agent/v1/whoami"))
-        .and(header("authorization", format!("Bearer {OLD_TOKEN}").as_str()))
+        .and(header(
+            "authorization",
+            format!("Bearer {OLD_TOKEN}").as_str(),
+        ))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "user": { "id": id, "email": null, "name": name },
             "role": "member",
@@ -214,7 +217,10 @@ async fn cung_tai_khoan_gui_kem_token_khong_luu_token_moi() {
     mount_whoami(&server, "u1", "Nguyễn A").await;
     Mock::given(method("POST"))
         .and(path(REDEEM))
-        .and(header("authorization", format!("Bearer {OLD_TOKEN}").as_str()))
+        .and(header(
+            "authorization",
+            format!("Bearer {OLD_TOKEN}").as_str(),
+        ))
         .respond_with(ResponseTemplate::new(200).set_body_json(result_body(None)))
         .expect(1)
         .mount(&server)
@@ -257,10 +263,7 @@ async fn khac_tai_khoan_tu_choi_thi_khong_gui_gi() {
         "{printed}"
     );
     let sent = paths(&server).await;
-    assert!(
-        !sent.iter().any(|p| p == REDEEM || p == LOGOUT),
-        "{sent:?}"
-    );
+    assert!(!sent.iter().any(|p| p == REDEEM || p == LOGOUT), "{sent:?}");
     assert_eq!(
         ctx.credentials.get_token(&server.uri()).unwrap().as_deref(),
         Some(OLD_TOKEN)
@@ -275,7 +278,10 @@ async fn khac_tai_khoan_dong_y_thi_dang_xuat_roi_gui_khong_token() {
     mount_whoami(&server, "u9", "Tài khoản cũ").await;
     Mock::given(method("POST"))
         .and(path(LOGOUT))
-        .and(header("authorization", format!("Bearer {OLD_TOKEN}").as_str()))
+        .and(header(
+            "authorization",
+            format!("Bearer {OLD_TOKEN}").as_str(),
+        ))
         .respond_with(ResponseTemplate::new(204))
         .expect(1)
         .mount(&server)

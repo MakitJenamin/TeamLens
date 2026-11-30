@@ -16,6 +16,11 @@
 //! 6. Cài TeamLens MCP vào agent trên máy: danh sách đánh dấu, agent tìm thấy được chọn sẵn
 //!    ([`crate::mcp::install::offer`]). Cũng nằm ở [`run`]; không phải terminal thì chỉ in gợi ý
 //!    `tl mcp install`.
+//!
+//! Link kết nối máy `https://<server>/d/<mã>` ([`connect_device`]) đi cùng các bước 5–6 nhưng gắn
+//! máy vào tài khoản có sẵn của link: không hỏi tên, xem trước bằng `GET /agent/v1/device-links/{code}`,
+//! gửi `POST /agent/v1/device-links/redeem`, ghi đồng ý cho mọi project của tài khoản. Máy đang có
+//! token của tài khoản khác thì hỏi chuyển; có thì đăng xuất tài khoản cũ rồi mới gửi.
 
 use std::io::{BufRead, Write};
 use std::path::Path;
@@ -27,7 +32,8 @@ use tl_adapters::Adapter;
 use tl_platform::Platform;
 
 use crate::api_client::{
-    ApiClient, ApiError, ApiErrorCode, InvitePreview, JoinConsent, JoinRequest, JoinResult,
+    ApiClient, ApiError, ApiErrorCode, ConsentText, DeviceLinkPreview, InvitePreview, JoinConsent,
+    JoinRequest, JoinResult, RedeemDeviceLinkRequest,
 };
 use crate::config::normalize_server_url;
 use crate::consent::{self, ProjectConsent};
@@ -44,7 +50,7 @@ const MAX_NAME_PROMPTS: u32 = 3;
 
 #[derive(Debug, Args)]
 pub struct JoinArgs {
-    /// Link mời, ví dụ https://teamlens.congty.com/i/<mã>
+    /// Link mời (https://teamlens.congty.com/i/<mã>) hoặc link kết nối máy (.../d/<mã>)
     pub invite_url: Option<String>,
 
     /// Tên hiển thị trên dashboard
@@ -418,19 +424,224 @@ async fn join_invite(
     })
 }
 
-/// `tl join <link kết nối>`: gắn máy vào tài khoản có sẵn của link.
+/// Tài khoản của máy so với tài khoản của link kết nối.
+enum Machine {
+    /// Chưa có token còn hiệu lực cho server này.
+    New,
+    /// Token đang có thuộc đúng tài khoản của link: gửi kèm, server chỉ ghi bản đồng ý.
+    Same(Existing),
+    /// Token thuộc tài khoản khác, người dùng đã chọn chuyển: đăng xuất ngay trước khi gửi.
+    Switch(Existing),
+}
+
+/// `tl join <link kết nối>`: gắn máy vào tài khoản có sẵn của link. Không hỏi tên.
 async fn connect_device(
-    _ctx: &AppContext,
-    _args: JoinArgs,
-    _link: JoinLink,
-    _adapters: &[&dyn Adapter],
-    _input: &mut dyn BufRead,
-    _out: &mut dyn Write,
+    ctx: &AppContext,
+    args: JoinArgs,
+    link: JoinLink,
+    adapters: &[&dyn Adapter],
+    input: &mut dyn BufRead,
+    out: &mut dyn Write,
 ) -> Result<JoinOutcome, AppError> {
-    Err(AppError::NotImplemented {
-        command: "join <link kết nối>",
-        task: "DL4",
+    if args.name.is_some() {
+        return Err(AppError::user(
+            "Link kết nối dùng tên tài khoản có sẵn.",
+            "Bỏ `--name` rồi chạy lại `tl join <link>`.",
+        ));
+    }
+    let cancelled = || {
+        AppError::user(
+            "Đã hủy kết nối. Không gửi gì.",
+            "Kết nối lại: `tl join <link>`.",
+        )
+    };
+    let server_url = link.server_url.clone();
+    let public = ApiClient::new(&server_url, None)?;
+    let mut existing = existing_account(ctx, &server_url).await?;
+
+    let mut backfill: Option<bool> = if args.backfill {
+        Some(true)
+    } else if args.no_backfill {
+        Some(false)
+    } else {
+        None
+    };
+    let mut machine: Option<Machine> = None;
+    let mut switched = false;
+    let mut attempt = 0;
+    // Người dùng đã trả lời ít nhất một câu hỏi (chuyển tài khoản hoặc backfill) chưa.
+    let mut answered = false;
+    let (preview, result) = loop {
+        attempt += 1;
+        let preview = public
+            .preview_device_link(&link.code)
+            .await
+            .map_err(device_link_error)?;
+        show_device_preview(out, &preview);
+
+        if machine.is_none() {
+            machine = Some(match existing.take() {
+                None => Machine::New,
+                Some(e) if e.user_id == preview.account.id => Machine::Same(e),
+                Some(e) => {
+                    if !args.yes {
+                        answered = true;
+                        let question = format!(
+                            "Máy đang dùng tài khoản \"{}\". Chuyển sang \"{}\"? (Enter: có, no: hủy): ",
+                            e.name, preview.account.name
+                        );
+                        if !ask_accept(input, out, &question)? {
+                            return Err(cancelled());
+                        }
+                    }
+                    Machine::Switch(e)
+                }
+            });
+        }
+        let chosen_backfill = match backfill {
+            Some(b) => b,
+            None => {
+                answered |= local_history(adapters).0 > 0;
+                let b = ask_backfill(input, out, adapters, true)?;
+                backfill = Some(b);
+                b
+            }
+        };
+        let question = if attempt > 1 {
+            Some("Đồng ý bản mới? (Enter: có, no: hủy): ")
+        } else if !answered {
+            Some("Kết nối? (Enter: có, no: hủy): ")
+        } else {
+            None
+        };
+        if let Some(q) = question.filter(|_| !args.yes) {
+            if !ask_accept(input, out, q)? {
+                return Err(cancelled());
+            }
+        }
+
+        if let Some(Machine::Switch(old)) = &machine {
+            sign_out(ctx, &server_url, &old.token, out).await?;
+            machine = Some(Machine::New);
+            switched = true;
+        }
+        let body = RedeemDeviceLinkRequest {
+            code: link.code.clone(),
+            device_name: super::device_name(),
+            os: super::OS_NAME.to_owned(),
+            cli_version: crate::CLI_VERSION.to_owned(),
+            consent: JoinConsent {
+                text_version: preview.consent.version.clone(),
+                backfill: chosen_backfill,
+            },
+        };
+        let client = match &machine {
+            Some(Machine::Same(e)) => ApiClient::new(&server_url, Some(e.token.clone()))?,
+            _ => public.clone(),
+        };
+        match client.redeem_device_link(&body).await {
+            Ok(result) => break (preview, result),
+            Err(e) if e.code() == Some(&ApiErrorCode::ConsentOutdated) => {
+                if attempt >= MAX_CONSENT_ATTEMPTS {
+                    return Err(AppError::user(
+                        "Văn bản đồng ý trên server liên tục thay đổi.",
+                        "Đợi vài phút rồi chạy lại `tl join <link>`.",
+                    ));
+                }
+                say(out, "\nVăn bản đồng ý vừa thay đổi.");
+            }
+            Err(e) => return Err(device_link_error(e)),
+        }
+    };
+
+    let new_token = match (&result.access_token, &machine) {
+        (Some(token), _) => {
+            ctx.credentials.set_token(&server_url, token)?;
+            true
+        }
+        (None, Some(Machine::Same(_))) => false,
+        (None, _) => {
+            return Err(AppError::Api(ApiError::InvalidResponse {
+                status: 200,
+                detail: "server không trả token cho máy mới".into(),
+            }))
+        }
+    };
+
+    let backfill = backfill.unwrap_or(false);
+    let mut config = ctx.load_config()?;
+    if switched {
+        // Bản đồng ý cũ thuộc tài khoản vừa đăng xuất.
+        config.consent = None;
+    }
+    config.server_url = Some(server_url.clone());
+    for project in &result.projects {
+        consent::record(
+            &mut config,
+            &server_url,
+            ProjectConsent {
+                project_id: project.id.clone(),
+                project_slug: project.slug.clone(),
+                project_name: project.name.clone(),
+                text_version: preview.consent.version.clone(),
+                backfill,
+                accepted_at: Utc::now(),
+            },
+        );
+    }
+    ctx.save_config(&config)?;
+
+    let _ = writeln!(out);
+    if new_token {
+        say(out, &format!("Đã kết nối máy này vào \"{}\".", result.name));
+    } else {
+        say(out, &format!("Máy này đã kết nối \"{}\" rồi.", result.name));
+    }
+    if result.projects.is_empty() {
+        say(out, "Chưa có project nào.");
+    } else {
+        say(
+            out,
+            if backfill {
+                "Sẽ gửi cả session cũ thuộc các repo của project."
+            } else {
+                "Chỉ gửi session từ bây giờ."
+            },
+        );
+        say(out, "Gửi ngay: `tl sync`.");
+    }
+    say(out, "Mở dashboard: `tl open`.");
+
+    Ok(JoinOutcome {
+        server_url,
+        user_id: result.user_id,
+        device_id: result.device_id,
+        project_slugs: result.projects.into_iter().map(|p| p.slug).collect(),
+        new_token,
+        backfill,
+        text_version: preview.consent.version,
     })
+}
+
+/// Đăng xuất tài khoản cũ trước khi chuyển: báo server thu hồi token rồi xóa khỏi Credential
+/// Manager. Server không nhận được thì vẫn xóa trên máy, như `tl logout`.
+async fn sign_out(
+    ctx: &AppContext,
+    server_url: &str,
+    token: &str,
+    out: &mut dyn Write,
+) -> Result<(), AppError> {
+    let client = ApiClient::new(server_url, Some(token.to_owned()))?;
+    if let Err(e) = client.logout().await {
+        tracing::debug!(error = ?e, "báo logout tài khoản cũ thất bại");
+        say(out, &format!("Cảnh báo: chưa báo được server ({e})."));
+        say(
+            out,
+            "Thu hồi máy này ở tài khoản cũ trên dashboard nếu cần.",
+        );
+    }
+    ctx.credentials.delete_token(server_url)?;
+    Ok(())
 }
 
 /// Tài khoản đã có trên máy cho server này.
@@ -493,6 +704,69 @@ fn invite_error(e: ApiError) -> AppError {
     }
 }
 
+/// Lỗi của hai endpoint link kết nối → thông báo tiếng Việt kèm gợi ý.
+fn device_link_error(e: ApiError) -> AppError {
+    let new_link = "Tạo link mới ở trang Của tôi > Thêm máy.";
+    let Some(code) = e.code() else {
+        return AppError::Api(e);
+    };
+    match code {
+        ApiErrorCode::DeviceLinkNotFound | ApiErrorCode::NotFound => {
+            AppError::user("Không tìm thấy link kết nối.", new_link)
+        }
+        ApiErrorCode::DeviceLinkUsed => AppError::user("Link kết nối đã dùng rồi.", new_link),
+        ApiErrorCode::DeviceLinkExpired => AppError::user("Link kết nối đã hết hạn.", new_link),
+        // Lưới an toàn: CLI đã đăng xuất tài khoản cũ trước khi gửi, chỉ gặp khi máy đổi token giữa chừng.
+        ApiErrorCode::DeviceHasOtherAccount => AppError::user(
+            "Máy này đang dùng tài khoản khác.",
+            "Chạy lại `tl join <link>` và chọn chuyển tài khoản.",
+        ),
+        ApiErrorCode::RateLimited => AppError::user(
+            "Server đang giới hạn số lần thử từ máy này.",
+            "Đợi vài phút rồi chạy lại `tl join <link>`.",
+        ),
+        ApiErrorCode::Other(_) if matches!(e, ApiError::Api { status: 410, .. }) => {
+            AppError::user("Link kết nối không còn dùng được.", new_link)
+        }
+        _ => AppError::Api(e),
+    }
+}
+
+fn show_device_preview(out: &mut dyn Write, p: &DeviceLinkPreview) {
+    let _ = writeln!(out);
+    let _ = writeln!(out, "══ Kết nối máy ══");
+    let _ = writeln!(out, "Server:     {}", p.server_url);
+    let _ = writeln!(out, "Tài khoản:  {} ({})", p.account.name, p.account.role);
+    let _ = writeln!(out, "Hết hạn:    {}", format_time(&p.expires_at));
+    let _ = writeln!(out);
+    let _ = writeln!(out, "Repo được gửi:");
+    if p.projects.is_empty() {
+        let _ = writeln!(out, "  (chưa có project nào)");
+    }
+    for project in &p.projects {
+        let _ = writeln!(out, "  {} ({})", project.name, project.slug);
+        if project.repo_patterns.is_empty() {
+            let _ = writeln!(out, "    (chưa có repo nào)");
+        }
+        for pattern in &project.repo_patterns {
+            let _ = writeln!(out, "    - {pattern}");
+        }
+    }
+    let _ = writeln!(out);
+    show_consent(out, &p.consent);
+}
+
+/// Văn bản đồng ý, dùng chung cho link mời và link kết nối.
+fn show_consent(out: &mut dyn Write, consent: &ConsentText) {
+    let _ = writeln!(out, "── Văn bản đồng ý (phiên bản {}) ──", consent.version);
+    for line in consent.text.lines() {
+        let _ = writeln!(out, "{}", line.trim_end());
+    }
+    let _ = writeln!(out, "──");
+    let _ = writeln!(out);
+    let _ = out.flush();
+}
+
 fn show_preview(out: &mut dyn Write, p: &InvitePreview) {
     let _ = writeln!(out);
     let _ = writeln!(out, "══ Tham gia TeamLens ══");
@@ -508,17 +782,7 @@ fn show_preview(out: &mut dyn Write, p: &InvitePreview) {
         let _ = writeln!(out, "  - {pattern}");
     }
     let _ = writeln!(out);
-    let _ = writeln!(
-        out,
-        "── Văn bản đồng ý (phiên bản {}) ──",
-        p.consent.version
-    );
-    for line in p.consent.text.lines() {
-        let _ = writeln!(out, "{}", line.trim_end());
-    }
-    let _ = writeln!(out, "──");
-    let _ = writeln!(out);
-    let _ = out.flush();
+    show_consent(out, &p.consent);
 }
 
 /// Đổi chuỗi thời gian RFC 3339 sang giờ máy cho dễ đọc; không parse được thì giữ nguyên.
