@@ -54,8 +54,25 @@ const invalidToken = () =>
     'Token thiết bị không hợp lệ hoặc đã bị thu hồi',
   );
 
+/**
+ * Device token gửi kèm (nếu có) của endpoint công khai: không có header → `null`; header sai
+ * hoặc token hết hiệu lực → 401 `invalid_token`.
+ */
+export async function optionalDevice(
+  devices: DeviceService,
+  req: Request,
+): Promise<Awaited<ReturnType<DeviceService['authenticate']>>> {
+  const header = req.headers.authorization;
+  if (header === undefined) return null;
+  const match = /^Bearer\s+(\S+)$/i.exec(header);
+  if (!match) throw invalidToken();
+  const existing = await devices.authenticate(match[1]);
+  if (!existing) throw invalidToken();
+  return existing;
+}
+
 /** Tính một lượt gọi của IP vào bộ đếm công khai; quá giới hạn thì 429 kèm `Retry-After`. */
-function hitPublicLimit(
+export function hitPublicLimit(
   limiter: InviteRateLimiter,
   req: Request,
   res: Response,
@@ -131,14 +148,7 @@ export class AgentInvitesController {
   ) {
     this.limit(req, res);
     // Có header Authorization thì phải là device token hợp lệ (máy đã tham gia).
-    let existing = null;
-    const header = req.headers.authorization;
-    if (header !== undefined) {
-      const match = /^Bearer\s+(\S+)$/i.exec(header);
-      if (!match) throw invalidToken();
-      existing = await this.devices.authenticate(match[1]);
-      if (!existing) throw invalidToken();
-    }
+    const existing = await optionalDevice(this.devices, req);
     const { created, result } = await this.invites.join(body, existing);
     res.status(created ? 201 : 200);
     return result;

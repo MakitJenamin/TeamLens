@@ -21,6 +21,10 @@ import {
 } from '../../db/schema/index.js';
 import { AuditService } from '../access/audit.service.js';
 import {
+  type CreatedDeviceLinkDto,
+  upsertDeviceLink,
+} from '../invites/device-link-factory.js';
+import {
   type CreatedInviteDto,
   insertInvite,
 } from '../invites/invite-factory.js';
@@ -68,6 +72,8 @@ export interface SetupResult {
   user: AuthUser;
   project?: Schemas['ProjectDetail'];
   invite?: CreatedInviteDto;
+  /** Link kết nối máy của leader: `tl join` máy mình vào chính tài khoản này. */
+  deviceLink: CreatedDeviceLinkDto;
 }
 
 const invalidTicket = () =>
@@ -107,6 +113,7 @@ export class AuthService {
    * Tạo leader đầu tiên. Chỉ được gọi khi chưa có user nào.
    * Wizard gửi kèm `project`: cùng transaction tạo project, repo pattern, leader làm thành viên
    * và một link mời mặc định (7 ngày, không giới hạn lượt).
+   * Luôn tạo kèm link kết nối máy của leader (30 phút, một lần).
    */
   async setup(input: {
     email: string;
@@ -135,7 +142,19 @@ export class AuthService {
           })
           .returning();
         const user = toAuthUser(created);
-        if (!input.project) return { user };
+        const { id: deviceLinkId, link: deviceLink } = await upsertDeviceLink(
+          tx,
+          this.publicUrl,
+          user.id,
+        );
+        await this.audit.record(
+          user.id,
+          'device_link.create',
+          'device_link',
+          deviceLinkId,
+          tx,
+        );
+        if (!input.project) return { user, deviceLink };
 
         // Pattern sai ném lỗi giữa transaction: mọi thứ (kể cả leader) được rollback.
         const patterns = [
@@ -189,6 +208,7 @@ export class AuthService {
             repos,
           },
           invite,
+          deviceLink,
         };
       });
     } catch (error) {

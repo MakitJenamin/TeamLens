@@ -270,6 +270,13 @@ Lệnh cài chỉ cài `tl` (xem mục 11.3); tham gia nhóm luôn là bước r
 
 **Máy đã tham gia, dùng link của project khác:** `tl join <link khác>` gửi kèm device token hiện có; server không tạo user/thiết bị mới mà chỉ thêm `project_members` và `consents` cho user đó.
 
+**Link kết nối máy (`/d/<code>`), cho người đã có tài khoản:** leader sau `/setup`, hoặc bất kỳ ai thêm máy thứ hai, chạy `tl join https://teamlens.congty.com/d/<code>` để gắn máy vào **chính tài khoản đó**, không tạo user mới. Session gửi dưới tên họ, MCP do `tl join` cài có đúng quyền của họ. `/setup` luôn trả link này cho leader (`deviceLink`); sau đó mỗi người tự tạo ở `POST /api/v1/me/device-links` (trang Của tôi > Thêm máy), chỉ cho chính mình, leader không tạo được cho người khác. Mỗi user tối đa một link (bảng `device_links`, `user_id` duy nhất), dùng một lần, sống 30 phút; tạo lại thì link cũ chết. DB chỉ lưu SHA-256 của mã.
+
+1. CLI gọi `GET /agent/v1/device-links/{code}` (công khai): nhận tài khoản (`id`, tên, vai trò), các project của user kèm repo pattern, văn bản đồng ý. Link sai, đã dùng, hết hạn, hoặc user đã bị xóa/gộp thì báo lỗi và dừng.
+2. Màn hình đồng ý: không hỏi tên, chỉ hỏi backfill.
+3. CLI gọi `POST /agent/v1/device-links/redeem` với `{ code, deviceName, os, cliVersion, consent }`. Trong một transaction, server khóa dòng link rồi dòng user, kiểm lại → `devices` (thuộc user của link, kèm `token_hash`) → `consents` → đánh dấu link đã dùng → audit `device.link`. Không đụng `project_members`. Trả device token đúng một lần (`201`).
+4. Máy đã có token của chính user đó: chỉ ghi `consents`, trả `200`, link vẫn còn. Token của tài khoản khác: `409 device_has_other_account`; CLI hỏi chuyển tài khoản, đăng xuất token cũ rồi gửi lại không kèm token. Session cũ vẫn thuộc user cũ, gộp là việc của leader.
+
 **Thành viên xem dashboard:** `tl open` gọi `POST /agent/v1/web-login` (bằng device token), nhận URL `/auth/cli?ticket=<ticket>` sống 60 giây, dùng một lần, rồi mở trình duyệt. Web đổi ticket qua `POST /api/v1/auth/ticket` lấy cookie `tl_session` như đăng nhập thường. DB chỉ lưu SHA-256 của ticket.
 
 **Thu hồi:** mỗi máy một token, không hết hạn theo thời gian. Token mất hiệu lực khi thành viên chạy `tl logout`, khi leader hoặc chính thành viên thu hồi thiết bị trên dashboard, hoặc khi user bị xóa.
