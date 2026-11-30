@@ -49,4 +49,27 @@ describe('HttpExceptionFilter', () => {
     expect(output).toMatch(/\n\s+at /);
     expect(res.status).toHaveBeenCalledWith(500);
   });
+
+  it('lỗi query Drizzle: không log message của Postgres, vì message có thể trích giá trị', () => {
+    const logged = vi
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    const { host } = hostWithResponse();
+    const cause = Object.assign(
+      new Error('invalid input syntax for type uuid: "SECRET-VALUE"'),
+      { name: 'PostgresError', code: '22P02', routine: 'string_to_uuid' },
+    );
+    const error = new DrizzleQueryError(
+      'select * from "sessions" where "id" = $1',
+      ['SECRET-VALUE'],
+      cause,
+    );
+
+    new HttpExceptionFilter().catch(error, host);
+
+    const output = logged.mock.calls.flat().map(String).join('\n');
+    expect(output).not.toContain('SECRET-VALUE');
+    expect(output).toContain('22P02');
+    expect(output).toContain('string_to_uuid');
+  });
 });
