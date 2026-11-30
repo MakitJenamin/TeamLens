@@ -104,6 +104,15 @@ describe('TeamLens API (e2e)', () => {
       expect(unknown.body.error).toBe('invalid_credentials');
     });
 
+    it('body JSON có ký tự NUL không làm lỗi 500', async () => {
+      // Postgres không lưu được NUL trong text: parser JSON phải bỏ nó trước khi tới DB.
+      const res = await request(server)
+        .post('/api/v1/auth/login')
+        .send({ email: 'a\u0000@x.y', password: '12345678' })
+        .expect(401);
+      expect(res.body.error).toBe('invalid_credentials');
+    });
+
     it('login → me → logout → me bị 401', async () => {
       const agent = await loginAs('admin@teamlens.local');
       const me = await agent.get('/api/v1/auth/me').expect(200);
