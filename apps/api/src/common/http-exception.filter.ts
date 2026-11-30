@@ -74,31 +74,31 @@ export class HttpExceptionFilter implements ExceptionFilter {
   }
 }
 
-/**
- * Message của `DrizzleQueryError` chứa câu SQL và params (nội dung turn,
- * token...), `detail`/`where` của lỗi Postgres cũng chứa giá trị. Chỉ log tên,
- * mã SQLSTATE, message của `cause` và stack frame.
- */
+/** drizzle-orm nhét câu SQL và params vào message của `DrizzleQueryError`. */
 function describeError(exception: unknown): string {
   if (!(exception instanceof DrizzleQueryError)) {
     return exception instanceof Error
       ? (exception.stack ?? '')
       : String(exception);
   }
-  const cause = exception.cause as (Error & { code?: string }) | undefined;
+  const cause = exception.cause as
+    | (Error & { code?: string; routine?: string })
+    | undefined;
   const reason = cause
-    ? `${cause.name}${cause.code ? ` ${cause.code}` : ''}: ${cause.message}`
+    ? [cause.name, cause.code, cause.routine].filter(Boolean).join(' ')
     : 'không rõ nguyên nhân';
-  // Stack của V8 mở đầu bằng `${name}: ${message}`, mà message chứa params (có
-  // thể có dòng `    at ...` của nội dung turn): chỉ lấy frame sau header đó,
-  // stack không đúng dạng thì bỏ hết frame.
-  const header = `${exception.name}: ${exception.message}`;
-  const stack = exception.stack ?? '';
-  const frames = stack.startsWith(header)
-    ? stack
-        .slice(header.length)
-        .split('\n')
-        .filter((line) => line.startsWith('    at '))
-    : [];
-  return [`DrizzleQueryError: ${reason}`, ...frames].join('\n');
+  return [
+    `DrizzleQueryError: ${reason}`,
+    ...stackFramesWithoutMessage(exception),
+  ].join('\n');
+}
+
+function stackFramesWithoutMessage(error: Error): string[] {
+  const header = `${error.name}: ${error.message}`;
+  const stack = error.stack ?? '';
+  if (!stack.startsWith(header)) return [];
+  return stack
+    .slice(header.length)
+    .split('\n')
+    .filter((line) => line.startsWith('    at '));
 }

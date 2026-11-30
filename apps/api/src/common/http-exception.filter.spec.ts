@@ -14,11 +14,11 @@ function hostWithResponse() {
   return { host, res };
 }
 
-/** Lỗi postgres.js giống hệt hình dạng đo được: `detail` và `where` chứa giá trị. */
 function postgresError(): Error {
   return Object.assign(new Error('unsupported Unicode escape sequence'), {
     name: 'PostgresError',
     code: '22P05',
+    routine: 'json_errsave_error',
     detail: `\\u0000 cannot be converted to text. ${SECRET}`,
     where: `JSON data, line 1: {"text":"${SECRET}...`,
   });
@@ -27,14 +27,13 @@ function postgresError(): Error {
 describe('HttpExceptionFilter', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('lỗi query Drizzle: log mã và nguyên nhân, không log params', () => {
+  it('lỗi query Drizzle: log mã và routine, không log params', () => {
     const logged = vi
       .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => undefined);
     const { host, res } = hostWithResponse();
     const error = new DrizzleQueryError(
       `insert into "turns" values ($1, '${SECRET}')`,
-      // Nội dung turn hay chứa stack trace: dòng `    at ...` trong params không được lọt vào log.
       ['b6f1', `{"text":"${SECRET}"}\n    at SECRET-FRAME (x.ts:1:1)`],
       postgresError(),
     );
@@ -45,7 +44,7 @@ describe('HttpExceptionFilter', () => {
     expect(output).not.toContain(SECRET);
     expect(output).not.toContain('SECRET-FRAME');
     expect(output).toContain('22P05');
-    expect(output).toContain('unsupported Unicode escape sequence');
+    expect(output).toContain('json_errsave_error');
     expect(output).toMatch(/\n\s+at /);
     expect(res.status).toHaveBeenCalledWith(500);
   });
