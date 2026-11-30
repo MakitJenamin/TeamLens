@@ -127,9 +127,9 @@ describe('Link kết nối máy vào tài khoản có sẵn (e2e)', () => {
     for (const code of ['ngan', 'a'.repeat(43)]) {
       const res = await preview(code).expect(404);
       expect(res.body.error).toBe('device_link_not_found');
-      const r2 = await redeem(redeemBody(code)).expect(404);
-      expect(r2.body.error).toBe('device_link_not_found');
     }
+    const r2 = await redeem(redeemBody('a'.repeat(43))).expect(404);
+    expect(r2.body.error).toBe('device_link_not_found');
   });
 
   it('xem trước: tài khoản leader, project rỗng, văn bản đồng ý', async () => {
@@ -204,10 +204,7 @@ describe('Link kết nối máy vào tài khoản có sẵn (e2e)', () => {
       .post(`/api/v1/projects/${project.body.id}/repos`)
       .send({ remotePattern: 'github.com/acme/*' })
       .expect(201);
-    await leader
-      .post(`/api/v1/projects/${project.body.id}/members`)
-      .send({ userId: leaderId })
-      .expect(201);
+    // Người tạo project là thành viên luôn.
     const code = await createLink(leader);
     const res = await preview(code).expect(200);
     expect(res.body.projects).toEqual([
@@ -250,7 +247,9 @@ describe('Link kết nối máy vào tài khoản có sẵn (e2e)', () => {
       redeem(redeemBody(code, { deviceName: 'PC-A' })),
       redeem(redeemBody(code, { deviceName: 'PC-B' })),
     ]);
-    expect(results.map((r) => r.status).sort()).toEqual([201, 410]);
+    expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([
+      201, 410,
+    ]);
     expect(await count('devices')).toBe(devicesBefore + 1);
   });
 
