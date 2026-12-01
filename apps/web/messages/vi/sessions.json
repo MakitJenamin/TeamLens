@@ -9,7 +9,10 @@
       "search": "Tìm trong nội dung",
       "searchPlaceholder": "Từ khóa, \"cụm từ\", -loại trừ",
       "workType": "Loại việc",
-      "allWorkTypes": "Mọi loại việc"
+      "allWorkTypes": "Mọi loại việc",
+      "from": "Từ ngày",
+      "to": "Đến ngày",
+      "includeSubagents": "Gồm session con"
     },
     "columns": {
       "user": "Người",
@@ -124,7 +127,8 @@
       "next": "Sau",
       "page": "Trang {page}",
       "range": "Lượt {from}–{to} / {total}"
-    }
+    },
+    "turnTokens": "{tokens} token"
   },
   "findings": {
     "title": "Vấn đề",

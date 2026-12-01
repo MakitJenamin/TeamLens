@@ -23,7 +23,7 @@ import type { SessionDetail, SessionTurn } from "@/lib/api/types";
 import { placeChildSessions } from "./child-sessions";
 import { DiffView } from "./diff-view";
 import { FindingExplain, SessionAiCard } from "./session-ai";
-import { parseFindings, sessionDuration, summarizeToolInput, type SessionFinding } from "./format";
+import { parseFindings, sessionDuration, summarizeToolInput, type SessionFinding, totalTokens } from "./format";
 import { groupNotes, type NoteViewer, TurnNotes, useSessionNotes } from "./session-notes";
 import { TimelinePager, TURNS_PER_PAGE, useTimelinePage } from "./timeline-pages";
 import { useRuleName } from "@/lib/use-rule-name";
@@ -108,7 +108,10 @@ export function SessionDetailView({
           <ArrowLeftIcon data-icon="inline-start" />
           {t("detail.back")}
         </Button>
-        <h1 className="text-xl font-semibold tracking-tight break-words sm:text-2xl">
+        <h1
+          className="line-clamp-2 text-xl font-semibold tracking-tight break-words sm:text-2xl"
+          title={session.title ?? undefined}
+        >
           {session.title ?? t("detail.untitled")}
         </h1>
       </div>
@@ -118,17 +121,6 @@ export function SessionDetailView({
       <SessionAiCard sessionId={session.id} />
 
       {findings && <FindingsPanel sessionId={session.id} findings={findings} />}
-
-      {(sessionNotes.length > 0 || viewer?.isLeader) && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("notes.sessionTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <TurnNotes sessionId={session.id} turnSeq={null} notes={sessionNotes} viewer={viewer} />
-          </CardContent>
-        </Card>
-      )}
 
       <section className="flex flex-col gap-3" aria-labelledby="timeline-heading">
         <h2 id="timeline-heading" className="scroll-mt-16 text-lg font-semibold">
@@ -160,6 +152,17 @@ export function SessionDetailView({
             <ChildSessionBlock key={child.id} child={child} projectId={session.projectId} />
           ))}
         </section>
+      )}
+
+      {(sessionNotes.length > 0 || viewer?.isLeader) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("notes.sessionTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TurnNotes sessionId={session.id} turnSeq={null} notes={sessionNotes} viewer={viewer} />
+          </CardContent>
+        </Card>
       )}
     </div>
   );
@@ -539,10 +542,30 @@ export function TurnItem({
     >
       <header className="text-muted-foreground mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <span className="font-mono">#{turn.seq}</span>
-        <span className="text-foreground font-medium">{t(`detail.roles.${turn.role}`)}</span>
-        <span>· {t(`detail.kinds.${turn.kind}`)}</span>
+        {/* Kết quả tool được ghi với vai "user" trong log; hiện vai đó dễ hiểu nhầm là người gõ. */}
+        {turn.kind === "tool_result" ? (
+          <span className="text-foreground font-medium">{t(`detail.kinds.${turn.kind}`)}</span>
+        ) : (
+          <>
+            <span className="text-foreground font-medium">{t(`detail.roles.${turn.role}`)}</span>
+            <span>· {t(`detail.kinds.${turn.kind}`)}</span>
+          </>
+        )}
         <time dateTime={turn.ts}>· {format.dateTime(new Date(turn.ts), { timeStyle: "medium" })}</time>
         {turn.model && !isTool && <span className="font-mono">· {turn.model}</span>}
+        {turn.usage && (
+          <span
+            className="tabular-nums"
+            title={t("list.tokensDetail", {
+              input: format.number(turn.usage.input),
+              output: format.number(turn.usage.output),
+              cacheRead: format.number(turn.usage.cacheRead),
+              cacheWrite: format.number(turn.usage.cacheWrite),
+            })}
+          >
+            · {t("detail.turnTokens", { tokens: format.number(totalTokens(turn.usage), { notation: "compact" }) })}
+          </span>
+        )}
         {turn.reasoningEffort && <span>· {t("detail.reasoningEffort", { effort: turn.reasoningEffort })}</span>}
         {turn.interrupted && (
           <Badge variant="outline" className="border-amber-500 text-amber-700 dark:text-amber-400">

@@ -49,11 +49,27 @@ export interface MemberOption {
   name: string;
 }
 
+interface SessionFilters {
+  agent: string;
+  workType: string;
+  userId: string;
+  q: string;
+  /** Ngày dạng yyyy-mm-dd theo giờ máy người xem. */
+  from: string;
+  to: string;
+  includeSubagents: boolean;
+}
+
+/** Đầu hoặc cuối ngày theo giờ máy người xem, đổi sang ISO 8601 cho API. */
+function dayBoundary(day: string, end: boolean): string {
+  return new Date(`${day}T${end ? "23:59:59.999" : "00:00:00.000"}`).toISOString();
+}
+
 export const WORK_TYPES = ["bugfix", "feature", "refactor", "question", "ops", "docs", "test", "other"] as const;
 
 function sessionsUrl(
   projectId: string,
-  filters: { agent: string; workType: string; userId: string; q: string },
+  filters: SessionFilters,
   cursor?: string,
 ) {
   const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
@@ -61,6 +77,9 @@ function sessionsUrl(
   if (filters.workType) params.set("workType", filters.workType);
   if (filters.userId) params.set("userId", filters.userId);
   if (filters.q) params.set("q", filters.q);
+  if (filters.from) params.set("from", dayBoundary(filters.from, false));
+  if (filters.to) params.set("to", dayBoundary(filters.to, true));
+  if (filters.includeSubagents) params.set("includeSubagents", "true");
   if (cursor) params.set("cursor", cursor);
   return `/projects/${projectId}/sessions?${params.toString()}`;
 }
@@ -76,6 +95,11 @@ export function SessionList({ projectId, members }: { projectId: string; members
   const [userId, setUserId] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [q, setQ] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [includeSubagents, setIncludeSubagents] = useState(false);
+  const fromId = useId();
+  const toId = useId();
   const agentId = useId();
   const workTypeId = useId();
   const userSelectId = useId();
@@ -88,10 +112,11 @@ export function SessionList({ projectId, members }: { projectId: string; members
     return () => clearTimeout(timer);
   }, [searchInput, q]);
 
+  const filters: SessionFilters = { agent, workType, userId, q, from, to, includeSubagents };
+
   const query = useInfiniteQuery({
-    queryKey: ["sessions", projectId, { agent, workType, userId, q }],
-    queryFn: ({ pageParam }) =>
-      api.get<SessionPage>(sessionsUrl(projectId, { agent, workType, userId, q }, pageParam)),
+    queryKey: ["sessions", projectId, filters],
+    queryFn: ({ pageParam }) => api.get<SessionPage>(sessionsUrl(projectId, filters, pageParam)),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
@@ -167,6 +192,22 @@ export function SessionList({ projectId, members }: { projectId: string; members
             </select>
           </div>
         )}
+        <div className="flex flex-col gap-1">
+          <label htmlFor={fromId} className="text-muted-foreground text-xs font-medium">
+            {t("list.filters.from")}
+          </label>
+          <Input id={fromId} type="date" className="w-fit" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={toId} className="text-muted-foreground text-xs font-medium">
+            {t("list.filters.to")}
+          </label>
+          <Input id={toId} type="date" className="w-fit" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+        </div>
+        <label className="flex h-8 items-center gap-2 text-sm">
+          <input type="checkbox" checked={includeSubagents} onChange={(e) => setIncludeSubagents(e.target.checked)} />
+          {t("list.filters.includeSubagents")}
+        </label>
       </div>
 
       {query.isPending ? (
@@ -181,7 +222,7 @@ export function SessionList({ projectId, members }: { projectId: string; members
           <AlertTitle>{t("list.errorTitle")}</AlertTitle>
           <AlertDescription>{query.error.message}</AlertDescription>
         </Alert>
-      ) : sessions.length === 0 && q ? (
+      ) : sessions.length === 0 && (q || agent || workType || userId || from || to) ? (
         <Card className="border-dashed">
           <CardContent className="text-muted-foreground flex flex-col items-center gap-2 py-12 text-center text-sm">
             <SearchXIcon className="size-6" />
@@ -257,6 +298,16 @@ function SessionTable({ projectId, sessions }: { projectId: string; sessions: Se
                     <SnippetText snippet={s.match.snippet} />
                   </Link>
                 )}
+                {/* Màn hình hẹp ẩn bớt cột, nên gộp các giá trị đó vào đây. */}
+                <p className="text-muted-foreground mt-1 text-xs md:hidden">
+                  {[
+                    t(`agents.${s.agent}`),
+                    s.workType ? t(`workTypes.${s.workType}`) : null,
+                    `${format.number(totalTokens(s.usage), { notation: "compact" })} token`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
                 {s.childCount > 0 && (
                   <Badge variant="outline" className="mt-1">
                     <BotIcon />

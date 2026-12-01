@@ -9,7 +9,10 @@
       "search": "Search content",
       "searchPlaceholder": "Keywords, \"phrase\", -exclude",
       "workType": "Type of work",
-      "allWorkTypes": "All types of work"
+      "allWorkTypes": "All types of work",
+      "from": "From",
+      "to": "To",
+      "includeSubagents": "Include sub-sessions"
     },
     "columns": {
       "user": "User",
@@ -124,7 +127,8 @@
       "next": "Next",
       "page": "Page {page}",
       "range": "Turns {from}–{to} / {total}"
-    }
+    },
+    "turnTokens": "{tokens} token"
   },
   "findings": {
     "title": "Issues",
