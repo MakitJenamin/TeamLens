@@ -20,6 +20,7 @@ TeamLens thu thập session Claude Code và Codex trên máy từng thành viên
 - [Sử dụng](#sử-dụng)
 - [Phát triển](#phát-triển)
 - [Đóng góp](#đóng-góp)
+- [Thành phần, thư viện và công cụ AI](#thành-phần-thư-viện-và-công-cụ-ai)
 - [Giấy phép](#giấy-phép)
 
 ## Bối cảnh
@@ -165,6 +166,46 @@ Mỗi PR một nhánh `feat/<mã-task>-<tên-ngắn>`, commit theo [Conventional
 pnpm lint && pnpm typecheck && pnpm test
 cd cli && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
+
+## Thành phần, thư viện và công cụ AI
+
+### Công nghệ
+
+| Thành phần | Công nghệ |
+| --- | --- |
+| CLI `tl` (Windows) | Rust: clap, tokio, reqwest, rusqlite, notify, serde, regex, keyring, self_update |
+| Server API | NestJS, TypeScript, Drizzle ORM, Postgres 16, pg-boss (hàng đợi), zod, Ajv, argon2id (`@node-rs/argon2`) |
+| Dashboard | Next.js (App Router), React, Tailwind CSS, shadcn/ui, Base UI, TanStack Query, next-intl, Recharts |
+| Contract | OpenAPI 3.1 (Redocly, openapi-typescript), JSON Schema |
+| Cổng MCP | `@modelcontextprotocol/sdk` (Streamable HTTP) |
+| Triển khai | Docker Compose, Caddy (HTTPS tự động) |
+| Kiểm thử | Vitest, Testing Library, supertest (JS/TS); `cargo test`, insta, wiremock (Rust) |
+
+Danh sách thư viện đầy đủ và phiên bản nằm ở `package.json` của từng app, `pnpm-lock.yaml` và `cli/Cargo.lock`. Tất cả đều là phần mềm mã nguồn mở.
+
+### Tài sản có sẵn
+
+- **Bộ quy tắc chấm điểm** (`docs/RULES.md`) chuyển thể từ [microsoft/ai-engineering-coach](https://github.com/microsoft/ai-engineering-coach) (giấy phép MIT): ý tưởng, ngưỡng và lời khuyên của các rule, được viết lại cho TeamLens. Thiết kế tính năng AI (`docs/AI_PLAN.md`) cũng ghi rõ chỗ nào lấy ý từ đó.
+- **Giao diện:** [shadcn/ui](https://ui.shadcn.com) (kiểu `base-nova`, dựng trên [Base UI](https://base-ui.com)), biểu tượng [lucide](https://lucide.dev), phông Inter và Geist Mono qua `next/font/google`.
+- Không có bộ dữ liệu, mô hình AI hay mã nguồn nào khác được đưa vào kho này.
+
+### Công cụ AI
+
+**Dùng để phát triển:** đội dùng Claude Code (Anthropic) để viết mã, test và tài liệu. Các commit có sự tham gia của công cụ này ghi `Co-authored-by: Claude` ở cuối nội dung commit. Người trong đội xem lại và chịu trách nhiệm về mã đã merge.
+
+**Dùng trong sản phẩm:** các nút AI (tóm tắt session, báo cáo tuần, đề xuất file hướng dẫn cho agent, Skill Finder, thư viện prompt) gọi mô hình ngôn ngữ qua một lớp duy nhất là `LlmService`.
+
+- **Mỗi người tự nhập API key của mình.** Server không có key chung. Key được mã hóa AES-GCM và không bao giờ trả lại nguyên văn qua API.
+- **Nhà cung cấp hỗ trợ:** Anthropic, và mọi dịch vụ theo chuẩn OpenAI Chat Completions (OpenAI, DeepSeek có sẵn mục chọn, OpenRouter, Ollama, LM Studio).
+- **Chỉ chạy khi người dùng bấm**, không có tác vụ AI chạy nền. Kết quả chỉ người bấm xem được.
+- **Dữ liệu đưa cho mô hình** là phần prompt đã che bí mật, đặt sau câu chặn prompt injection. Đầu ra bị ép theo JSON schema và kiểm lại bằng zod. Khi leader gửi nội dung của thành viên khác cho mô hình, hệ thống ghi nhật ký truy cập.
+
+### Nguồn dữ liệu và dữ liệu cá nhân
+
+- **Dữ liệu của sản phẩm** là session làm việc với Claude Code và Codex do chính thành viên tạo trên máy của họ. Chỉ thu thập sau khi họ **đồng ý rõ ràng** trong `tl join` (đọc văn bản đồng ý, trả lời xong là đồng ý), chỉ lấy session trong repo đã đăng ký, và che bí mật (khóa, token, mật khẩu, chuỗi kết nối) ngay trên máy trước khi gửi. Thành viên có thể tạm dừng (`tl pause`), rút đồng ý (`tl consent revoke`) hoặc gỡ (`tl uninstall`) bất cứ lúc nào, và nhờ leader xóa toàn bộ dữ liệu của mình.
+- **Nơi lưu:** server do chính nhóm tự dựng, không gửi về bên thứ ba nào ngoài nhà cung cấp AI mà người dùng chủ động chọn khi bấm nút AI. Thời hạn lưu cấu hình được, có tác vụ xóa tự động.
+- **Dữ liệu mẫu** (`pnpm db:seed`, `packages/schema/examples/`) do đội tự tạo, không lấy từ người dùng thật. Log mẫu dùng cho kiểm thử đã che bí mật, đường dẫn cá nhân và tên máy trước khi đưa vào kho.
+- **Bảo vệ dữ liệu cá nhân:** sản phẩm xử lý nội dung làm việc của thành viên nên chỉ hoạt động khi có sự đồng ý, ghi nhật ký mỗi lần leader xem dữ liệu của người khác, và cho phép xóa. Người triển khai chịu trách nhiệm về tính hợp pháp của dữ liệu trên server của mình.
 
 ## Giấy phép
 
