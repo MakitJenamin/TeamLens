@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { setRequestLocale } from "next-intl/server";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -6,6 +7,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { redirect } from "@/i18n/navigation";
 import { serverApi, serverApiOrNull } from "@/lib/api/server";
 import type { MeResponse, ProjectSummary } from "@/lib/api/types";
+import { LAST_PROJECT_COOKIE } from "@/lib/last-project";
 
 export default async function DashboardLayout({
   children,
@@ -20,10 +22,11 @@ export default async function DashboardLayout({
     return redirect({ href: "/login", locale });
   }
   const projects = await serverApi<ProjectSummary[]>("/projects");
+  const lastProjectId = (await cookies()).get(LAST_PROJECT_COOKIE)?.value;
 
   return (
     <SidebarProvider>
-      <AppSidebar user={me.user} projects={projects} />
+      <AppSidebar user={me.user} projects={projects} lastProjectId={lastProjectId} />
       <SidebarInset className="min-w-0">
         <header className="bg-background/95 supports-backdrop-filter:bg-background/80 sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b px-3 backdrop-blur sm:px-4">
           <SidebarTrigger className="-ml-1" />
