@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { VIZ_COLOR_BY_INDEX } from "./viz-colors";
 
 const axisTick = { fill: "var(--muted-foreground)", fontSize: 12 };
@@ -56,7 +56,10 @@ export interface ScoreSeries {
   name: string;
 }
 
-/** Đường điểm 5 nhóm theo tuần (0–100). Tuần chưa có điểm để trống, không nối qua khoảng trống. */
+/**
+ * Điểm 5 nhóm theo tuần (0–100), mỗi nhóm một biểu đồ nhỏ: các nhóm cùng điểm không che nhau.
+ * Tuần chưa có điểm để trống, không nối qua khoảng trống.
+ */
 export function ScoresChart({
   data,
   series,
@@ -65,37 +68,37 @@ export function ScoresChart({
   series: ScoreSeries[];
 }) {
   return (
-    <ResponsiveContainer width="100%" height={280}>
-      <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-        <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
-        <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: "var(--border)" }} />
-        <YAxis domain={[0, 100]} tick={axisTick} tickLine={false} axisLine={false} width={32} />
-        <Tooltip
-          contentStyle={tooltipStyle}
-          // Giữ đúng thứ tự 5 nhóm thay vì sắp theo chữ cái.
-          itemSorter={(item) => series.findIndex((s) => s.key === item.dataKey)}
-        />
-        <Legend
-          itemSorter={null}
-          wrapperStyle={{ fontSize: 12 }}
-          // Chữ chú giải dùng màu chữ chuẩn; màu series chỉ nằm ở ô nhận diện.
-          formatter={(value) => <span style={{ color: "var(--foreground)" }}>{value}</span>}
-        />
-        {series.map((s, index) => (
-          <Line
-            key={s.key}
-            type="monotone"
-            dataKey={s.key}
-            name={s.name}
-            stroke={VIZ_COLOR_BY_INDEX[index]}
-            strokeWidth={2}
-            dot={{ r: 4, stroke: "var(--background)", strokeWidth: 2, fill: VIZ_COLOR_BY_INDEX[index] }}
-            activeDot={{ r: 5 }}
-            connectNulls={false}
-            isAnimationActive={false}
-          />
-        ))}
-      </LineChart>
-    </ResponsiveContainer>
+    <div className="grid gap-3 sm:grid-cols-2">
+      {series.map((s, index) => (
+        <figure key={s.key} className="flex min-w-0 flex-col gap-1">
+          <figcaption className="text-xs font-medium">{s.name}</figcaption>
+          <ResponsiveContainer width="100%" height={110}>
+            <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
+              <XAxis
+                dataKey="label"
+                tick={axisTick}
+                tickLine={false}
+                axisLine={{ stroke: "var(--border)" }}
+                interval="preserveStartEnd"
+              />
+              <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tick={axisTick} tickLine={false} axisLine={false} width={32} />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Line
+                type="monotone"
+                dataKey={s.key}
+                name={s.name}
+                stroke={VIZ_COLOR_BY_INDEX[index]}
+                strokeWidth={2}
+                dot={{ r: 3, stroke: "var(--background)", strokeWidth: 1, fill: VIZ_COLOR_BY_INDEX[index] }}
+                activeDot={{ r: 4 }}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </figure>
+      ))}
+    </div>
   );
 }

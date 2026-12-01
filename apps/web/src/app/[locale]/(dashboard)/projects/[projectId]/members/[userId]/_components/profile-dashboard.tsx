@@ -20,8 +20,10 @@ import {
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api/client";
 import type { SessionPage } from "@/lib/api/types";
+import { sessionDuration, totalTokens } from "../../../sessions/_components/format";
 import { rangeFrom, RANGE_WEEKS } from "../../../overview/_components/overview-range";
 import { SCORE_CATEGORIES } from "../../../overview/_components/overview-types";
+import { ScoreCards } from "../../../overview/_components/score-cards";
 import { VIZ_VARS } from "../../../overview/_components/viz-colors";
 import { ScoresChart } from "../../../overview/_components/weekly-charts";
 import { type MemberProfile, PROFILE_DEFAULT_WEEKS, RECENT_SESSIONS } from "./profile-types";
@@ -109,6 +111,22 @@ export function ProfileDashboard({ projectId, userId }: { projectId: string; use
             />
             <StatCard label={t("totals.tokens")} value={compact(profile.totals.tokens)} />
           </div>
+
+          {hasScores && (
+            <ScoreCards
+              items={SCORE_CATEGORIES.map((key) => {
+                const own = profile.scores[key];
+                const team = profile.teamScores[key];
+                return {
+                  key,
+                  label: t(`categories.${key}`),
+                  value: own,
+                  delta: own !== undefined && team !== undefined ? own - team : undefined,
+                  note: team === undefined ? undefined : t("scores.team", { value: team }),
+                };
+              })}
+            />
+          )}
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
@@ -227,7 +245,7 @@ function StatCard({ label, value }: { label: string; value: string }) {
     <Card size="sm">
       <CardHeader>
         <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl tabular-nums">{value}</CardTitle>
+        <CardTitle className="text-2xl tabular-nums group-data-[size=sm]/card:text-2xl">{value}</CardTitle>
       </CardHeader>
     </Card>
   );
@@ -298,6 +316,10 @@ function RecentSessions({ projectId, userId }: { projectId: string; userId: stri
       api.get<SessionPage>(`/projects/${projectId}/sessions?userId=${userId}&limit=${RECENT_SESSIONS}`),
   });
   const items = query.data?.items ?? [];
+  const durationText = (session: SessionPage["items"][number]) => {
+    const duration = sessionDuration(session);
+    return duration ? tSessions(`duration.${duration.key}`, duration.values) : tSessions("list.running");
+  };
 
   return (
     <Card>
@@ -315,6 +337,9 @@ function RecentSessions({ projectId, userId }: { projectId: string; userId: stri
                 <TableHead>{t("recent.columns.startedAt")}</TableHead>
                 <TableHead>{t("recent.columns.agent")}</TableHead>
                 <TableHead>{t("recent.columns.title")}</TableHead>
+                <TableHead className="hidden md:table-cell">{tSessions("list.columns.workType")}</TableHead>
+                <TableHead className="hidden md:table-cell">{tSessions("list.columns.duration")}</TableHead>
+                <TableHead className="hidden text-right sm:table-cell">{tSessions("list.columns.tokens")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -330,6 +355,13 @@ function RecentSessions({ projectId, userId }: { projectId: string; userId: stri
                   </TableCell>
                   <TableCell>{tSessions(`agents.${session.agent}`)}</TableCell>
                   <TableCell className="max-w-xs truncate">{session.title ?? tSessions("list.untitled")}</TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {session.workType ? tSessions(`workTypes.${session.workType}`) : "—"}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">{durationText(session)}</TableCell>
+                  <TableCell className="hidden text-right tabular-nums sm:table-cell">
+                    {format.number(totalTokens(session.usage), { notation: "compact" })}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

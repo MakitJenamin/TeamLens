@@ -65,5 +65,8 @@
   },
   "error": {
     "title": "Could not load the member profile"
+  },
+  "scores": {
+    "team": "team {value}"
   }
 }

@@ -75,5 +75,8 @@
   },
   "error": {
     "title": "Could not load the project overview"
+  },
+  "scores": {
+    "since": "vs week of {week}"
   }
 }

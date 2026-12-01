@@ -65,5 +65,8 @@
   },
   "error": {
     "title": "Không tải được hồ sơ thành viên"
+  },
+  "scores": {
+    "team": "team {value}"
   }
 }

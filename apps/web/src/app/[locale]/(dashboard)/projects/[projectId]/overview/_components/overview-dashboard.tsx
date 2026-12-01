@@ -23,6 +23,7 @@ import { type OverviewWeek, type ProjectOverview, SCORE_CATEGORIES } from "./ove
 import { barPercent, DEFAULT_RANGE_WEEKS, RANGE_WEEKS, rangeFrom } from "./overview-range";
 import { ContextSuggestionsCard } from "./context-suggestions";
 import { TeamReportCard } from "./team-report";
+import { ScoreCards } from "./score-cards";
 import { VIZ_VARS } from "./viz-colors";
 import { ScoresChart, TokensChart } from "./weekly-charts";
 import { useRuleName } from "@/lib/use-rule-name";
@@ -58,6 +59,23 @@ export function OverviewDashboard({ projectId }: { projectId: string }) {
     value === null ? t("usage.noValue") : format.number(value, { style: "percent", maximumFractionDigits: 0 });
   const weekLabel = (week: string) =>
     format.dateTime(new Date(`${week}T00:00:00Z`), { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+
+  /** Điểm tuần mới nhất đã chấm, so với tuần đã chấm liền trước. */
+  const scoreItems = (weekly: OverviewWeek[]) =>
+    SCORE_CATEGORIES.map((key) => {
+      const scored = weekly.filter((w) => w.scores[key] !== undefined);
+      const last = scored.at(-1);
+      const previous = scored.at(-2);
+      const value = last?.scores[key];
+      const before = previous?.scores[key];
+      return {
+        key,
+        label: t(`categories.${key}`),
+        value,
+        delta: value !== undefined && before !== undefined ? value - before : undefined,
+        note: previous ? t("scores.since", { week: weekLabel(previous.week) }) : undefined,
+      };
+    });
 
   const data = query.data;
   const isEmpty = data !== undefined && data.totals.sessions === 0 && data.totals.tokens === 0;
@@ -119,9 +137,44 @@ export function OverviewDashboard({ projectId }: { projectId: string }) {
             />
           </div>
 
-          <TeamReportCard projectId={projectId} weeks={data.weeks} />
+          <ScoreCards items={scoreItems(data.weeks)} />
 
-          <ContextSuggestionsCard projectId={projectId} />
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("findings.title")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {data.topFindings.length === 0 ? (
+                <p className="text-muted-foreground text-sm">{t("findings.empty")}</p>
+              ) : (
+                <ol className="flex flex-col divide-y">
+                  {data.topFindings.map((finding) => (
+                    <li
+                      key={`${finding.ruleKey}-${finding.severity}`}
+                      className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+                    >
+                      <div className="flex flex-col gap-0.5">
+                        <Link
+                          href={`/projects/${projectId}/rules?rule=${finding.ruleKey}`}
+                          className="text-sm font-medium underline-offset-4 hover:underline"
+                        >
+                          {ruleName(finding.ruleKey)}
+                        </Link>
+                        <span className="text-muted-foreground text-xs">{t(`categories.${finding.category}`)}</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-sm">
+                        <Badge variant={SEVERITY_VARIANT[finding.severity]}>{t(`findings.severity.${finding.severity}`)}</Badge>
+                        <span className="tabular-nums">{t("findings.count", { count: finding.count })}</span>
+                        <span className="text-muted-foreground tabular-nums">
+                          {t("findings.members", { count: finding.memberCount })}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </CardContent>
+          </Card>
 
           <section aria-labelledby="overview-weekly" className="flex flex-col gap-4">
             <h2 id="overview-weekly" className="text-lg font-semibold tracking-tight">
@@ -292,37 +345,10 @@ export function OverviewDashboard({ projectId }: { projectId: string }) {
             </div>
           </section>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("findings.title")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {data.topFindings.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{t("findings.empty")}</p>
-              ) : (
-                <ol className="flex flex-col divide-y">
-                  {data.topFindings.map((finding) => (
-                    <li
-                      key={`${finding.ruleKey}-${finding.severity}`}
-                      className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
-                    >
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-sm font-medium">{ruleName(finding.ruleKey)}</span>
-                        <span className="text-muted-foreground text-xs">{t(`categories.${finding.category}`)}</span>
-                      </div>
-                      <div className="flex items-center gap-3 text-sm">
-                        <Badge variant={SEVERITY_VARIANT[finding.severity]}>{t(`findings.severity.${finding.severity}`)}</Badge>
-                        <span className="tabular-nums">{t("findings.count", { count: finding.count })}</span>
-                        <span className="text-muted-foreground tabular-nums">
-                          {t("findings.members", { count: finding.memberCount })}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </CardContent>
-          </Card>
+
+          <TeamReportCard projectId={projectId} weeks={data.weeks} />
+
+          <ContextSuggestionsCard projectId={projectId} />
         </div>
       )}
     </div>
@@ -334,7 +360,7 @@ function StatCard({ label, value }: { label: string; value: string }) {
     <Card size="sm">
       <CardHeader>
         <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl tabular-nums">{value}</CardTitle>
+        <CardTitle className="text-2xl tabular-nums group-data-[size=sm]/card:text-2xl">{value}</CardTitle>
       </CardHeader>
     </Card>
   );
@@ -372,7 +398,10 @@ function WeeklyTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {weeks.map((w) => (
+            {weeks
+              // Bỏ tuần không có hoạt động để bảng không đầy dòng trống.
+              .filter((w) => w.sessions > 0 || w.tokens > 0 || Object.keys(w.scores).length > 0)
+              .map((w) => (
               <TableRow key={w.week}>
                 <TableCell>{weekLabel(w.week)}</TableCell>
                 <TableCell className="text-right tabular-nums">{w.sessions}</TableCell>

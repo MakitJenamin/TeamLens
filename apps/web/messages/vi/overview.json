@@ -75,5 +75,8 @@
   },
   "error": {
     "title": "Không tải được tổng quan project"
+  },
+  "scores": {
+    "since": "so với tuần {week}"
   }
 }
