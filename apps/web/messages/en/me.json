@@ -5,7 +5,6 @@
   "devices": "Devices",
   "addDevice": "Add machine",
   "deviceLinkExpires": "Expires at {time}. Works once.",
-  "consents": "Consent history",
   "views": "Who viewed",
   "loading": "Loading...",
   "noDevices": "No devices yet.",
@@ -26,10 +25,5 @@
   "sessionDeleted": "Session deleted",
   "sessionAt": "Session started {date}",
   "projects": "My projects",
-  "deviceStatus": {
-    "online": "Online",
-    "offline": "Offline",
-    "paused": "Paused",
-    "consent_revoked": "Consent revoked on device"
-  }
+  "olderConsents": "{count} earlier consents"
 }

@@ -5,7 +5,6 @@
   "devices": "Thiết bị",
   "addDevice": "Thêm máy",
   "deviceLinkExpires": "Hết hạn lúc {time}, dùng được một lần.",
-  "consents": "Lịch sử đồng ý",
   "views": "Ai đã xem",
   "loading": "Đang tải...",
   "noDevices": "Chưa có thiết bị nào.",
@@ -26,10 +25,5 @@
   "sessionDeleted": "Session đã xóa",
   "sessionAt": "Session bắt đầu {date}",
   "projects": "Project của tôi",
-  "deviceStatus": {
-    "online": "Đang trực tuyến",
-    "offline": "Ngoại tuyến",
-    "paused": "Đang tạm dừng",
-    "consent_revoked": "Đã rút đồng ý trên máy"
-  }
+  "olderConsents": "{count} lần đồng ý trước"
 }

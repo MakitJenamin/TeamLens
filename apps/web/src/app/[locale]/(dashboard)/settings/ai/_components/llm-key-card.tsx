@@ -37,7 +37,13 @@ interface ProviderPreset {
 
 /** Các thẻ provider trên form. DeepSeek là preset của `openai_compatible`, không phải provider riêng. */
 const PROVIDER_PRESETS: Record<PresetId, ProviderPreset> = {
-  anthropic: { provider: "anthropic", baseUrl: null, defaultModel: "", models: [], keyRequired: true },
+  anthropic: {
+    provider: "anthropic",
+    baseUrl: null,
+    defaultModel: "",
+    models: ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"],
+    keyRequired: true,
+  },
   openai_compatible: {
     provider: "openai_compatible",
     baseUrl: null,
@@ -88,6 +94,12 @@ export function LlmKeyCard() {
           <h2>{t("title")}</h2>
         </CardTitle>
         <CardDescription>{t("hint")}</CardDescription>
+        <CardDescription>{t("dataSent")}</CardDescription>
+        {key.isSuccess && (
+          <p className={cn("text-sm font-medium", key.data ? "text-success" : "text-warning")}>
+            {key.data ? t("statusUsing", { model: key.data.model }) : t("statusNone")}
+          </p>
+        )}
       </CardHeader>
       <CardContent>
         {key.isPending ? (

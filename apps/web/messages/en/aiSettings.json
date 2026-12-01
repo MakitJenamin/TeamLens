@@ -35,7 +35,10 @@
     "deleted": "Key deleted.",
     "confirmDeleteTitle": "Delete API key?",
     "confirmDeleteBody": "AI buttons stop working until you enter a new key.",
-    "confirmDelete": "Delete key"
+    "confirmDelete": "Delete key",
+    "dataSent": "When you press an AI button, redacted session content is sent to this provider.",
+    "statusNone": "No key yet",
+    "statusUsing": "Using {model}"
   },
   "tokens": {
     "title": "Agent tokens",
