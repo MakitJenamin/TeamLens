@@ -369,6 +369,32 @@ describe('OpenAiCompatibleAdapter', () => {
       'llm_quota_exceeded',
     ],
     [
+      402,
+      [
+        {
+          error: {
+            code: 402,
+            message: 'Your prepayment credits are depleted.',
+            status: 'PAYMENT_REQUIRED',
+          },
+        },
+      ],
+      'llm_quota_exceeded',
+    ],
+    [
+      400,
+      [
+        {
+          error: {
+            code: 400,
+            message: 'API key not valid. Please pass a valid API key.',
+            status: 'INVALID_ARGUMENT',
+          },
+        },
+      ],
+      'llm_key_invalid',
+    ],
+    [
       404,
       {
         error: {
@@ -410,6 +436,24 @@ describe('OpenAiCompatibleAdapter', () => {
     expect(await errorCode(adapter.complete(request({ baseUrl: base })))).toBe(
       code,
     );
+  });
+
+  it('thân lỗi dạng mảng (Gemini): giữ câu báo của provider', async () => {
+    fetchMock.mockResolvedValue(
+      json(402, [
+        {
+          error: {
+            code: 402,
+            message: 'Your prepayment credits are depleted.',
+          },
+        },
+      ]),
+    );
+    await expect(
+      adapter.complete(request({ baseUrl: base })),
+    ).rejects.toMatchObject({
+      message: expect.stringContaining('prepayment credits are depleted'),
+    });
   });
 
   it('lỗi mạng → llm_provider_error, bị hủy → llm_timeout, thiếu baseUrl → llm_provider_error', async () => {
