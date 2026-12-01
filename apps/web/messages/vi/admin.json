@@ -133,7 +133,30 @@
     "rule_restore": "Khôi phục quy tắc",
     "rules_test": "Thử quy tắc",
     "retention_run": "Dọn dữ liệu cũ",
-    "skill_catalog_update": "Cập nhật nguồn skill"
+    "skill_catalog_update": "Cập nhật nguồn skill",
+    "consent_grant": "Cấp đồng ý",
+    "member_add": "Thêm thành viên",
+    "member_remove": "Xóa khỏi project",
+    "member_role_change": "Đổi vai trò",
+    "user_role_change": "Đổi vai trò",
+    "project_rescore": "Chấm lại project",
+    "prompt_library_add": "Thêm prompt mẫu",
+    "prompt_library_candidates": "Tìm prompt mẫu bằng AI",
+    "prompt_library_remove": "Gỡ prompt mẫu",
+    "repo_add": "Thêm repo",
+    "repo_remove": "Gỡ repo",
+    "retention_nightly": "Dọn dữ liệu hằng đêm",
+    "rules_rerun": "Chấm lại điểm",
+    "session_ingested": "Nhận session",
+    "session_note_create": "Thêm ghi chú",
+    "session_note_delete": "Xóa ghi chú",
+    "settings_consent_text_update": "Sửa văn bản đồng ý",
+    "settings_redaction_patterns_update": "Sửa mẫu che secret",
+    "settings_retention_update": "Sửa thời gian giữ dữ liệu",
+    "skill_catalog_add": "Thêm nguồn skill",
+    "skill_catalog_remove": "Gỡ nguồn skill",
+    "skill_clusters_ai": "Chạy AI trên cụm prompt",
+    "weekly_report_ai": "Tạo báo cáo tuần bằng AI"
   },
   "auditTargets": {
     "session": "Session",
@@ -145,6 +168,15 @@
     "rule": "Quy tắc",
     "consent": "Đồng ý",
     "server": "Máy chủ",
-    "settings": "Cài đặt"
+    "settings": "Cài đặt",
+    "device_link": "Link kết nối máy",
+    "repo": "Repo"
+  },
+  "repoDuplicate": "Trùng với project {projects}. Mỗi session chỉ vào một project.",
+  "repoNone": "Chưa có mẫu repo nên không session nào được thu thập.",
+  "auditKinds": {
+    "all": "Tất cả",
+    "view": "Xem dữ liệu",
+    "change": "Thay đổi"
   }
 }

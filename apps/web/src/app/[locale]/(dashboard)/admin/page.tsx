@@ -43,8 +43,18 @@ export default async function AdminPage({ params, searchParams }: PageProps<"/[l
           serverApi<User[]>("/users"),
         ])
       : [null, [], []];
+    // Mẫu repo trùng với project khác: session khớp chỉ vào một project, nên cần cảnh báo.
+    const otherPatterns: Record<string, string[]> = {};
+    if (project) {
+      const others = await Promise.all(
+        projects.filter((p) => p.id !== project.id).map((p) => serverApi<ProjectDetail>(`/projects/${p.id}`)),
+      );
+      for (const other of others)
+        for (const repo of other?.repos ?? []) (otherPatterns[repo.remotePattern] ??= []).push(other.name);
+    }
     panel = (
       <ProjectAdmin
+        otherPatterns={otherPatterns}
         key={project?.id}
         projects={projects}
         project={project}
