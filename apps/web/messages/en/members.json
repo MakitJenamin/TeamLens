@@ -35,5 +35,7 @@
     "offlineRecent": "Offline under 1 hour",
     "offlineHours": "Offline {count, plural, one {# hour} other {# hours}}",
     "offlineDays": "Offline {count, plural, one {# day} other {# days}}"
-  }
+  },
+  "actions": "Actions",
+  "outdated": "Old tl"
 }

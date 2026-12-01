@@ -115,7 +115,7 @@ export function RulesPanel({ projectId, initialRuleKey }: { projectId: string; i
         {visible.map((rule) => <button key={rule.key} type="button" onClick={() => { setSelectedKey(rule.key); setTrial(null); setNotice(""); }}
           className={`flex w-full items-center justify-between gap-2 border-b px-4 py-3 text-left text-sm last:border-b-0 ${selected?.key === rule.key ? "bg-muted" : "hover:bg-muted/50"}`}>
           <span><span className="block font-medium">{ruleName(rule.key)}</span><span className="text-muted-foreground">{tOverview(`categories.${rule.category}`)} · {tOverview(`findings.severity.${rule.severity}`)}</span></span>
-          <span className="text-muted-foreground">{rule.enabled ? t("on") : t("off")}</span>
+          {!rule.enabled && <span className="text-warning text-xs font-medium">{t("off")}</span>}
         </button>)}
       </div>
       {selected && <div className="space-y-4 rounded-lg border p-5">
@@ -187,11 +187,11 @@ function RuleEditor({ rule, projectId, onSaved }: { rule: ProjectRule; projectId
         {(["low", "medium", "high"] as const).map((level) => <option key={level} value={level}>{tOverview(`findings.severity.${level}`)}</option>)}
       </select>
     </label>
-    {numeric ? <fieldset className="flex flex-wrap gap-3 text-sm">
+    {numeric ? <fieldset className="flex flex-wrap items-end gap-3 text-sm">
       <legend className="mb-1">{t("thresholdNumbers")}</legend>
       {Object.entries(numbers).map(([key, value]) => <label key={key} className="grid gap-1">
-        <code className="text-muted-foreground text-xs">{key}</code>
-        <input type="number" step="any" className="border-input bg-background w-36 rounded-md border px-3 py-2" value={value}
+        <span title={key}>{t.has(`threshold.${rule.key}.${key}`) ? t(`threshold.${rule.key}.${key}`) : key}</span>
+        <input type="number" step="any" name={key} className="border-input bg-background w-36 rounded-md border px-3 py-2" value={value}
           onChange={(event) => setNumbers({ ...numbers, [key]: event.target.value })} />
       </label>)}
     </fieldset> : <label className="block text-sm">{t("thresholds")}

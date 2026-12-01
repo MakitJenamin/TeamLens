@@ -29,5 +29,8 @@
   "sessions": "Main sessions",
   "score": "Score",
   "anonymous": "Anonymous member",
-  "you": "you"
+  "you": "you",
+  "visibility": "Visibility",
+  "previous": "Previous period",
+  "byMonth": "View by month"
 }

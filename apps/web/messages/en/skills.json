@@ -80,5 +80,6 @@
       "source_exists": "This source already exists.",
       "unknown": "Could not add the source. Try again later."
     }
-  }
+  },
+  "machine": "{count} tool-generated clusters"
 }

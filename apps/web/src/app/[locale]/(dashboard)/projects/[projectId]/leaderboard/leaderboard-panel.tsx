@@ -9,6 +9,11 @@ import { leaderboardRange } from "./leaderboard-range";
 
 const categories = ["overall", "prompt_quality", "context", "correction_loop", "session_management", "verification"] as const;
 
+/** Ngày liền trước mốc bắt đầu kỳ (UTC), dạng yyyy-mm-dd: mở kỳ trước đó. */
+function dayBefore(from: string): string {
+  return new Date(new Date(from).getTime() - 86_400_000).toISOString().slice(0, 10);
+}
+
 export function LeaderboardPanel({ projectId, isLeader }: { projectId: string; isLeader: boolean }) {
   const t = useTranslations("leaderboard");
   const format = useFormatter();
@@ -68,11 +73,14 @@ export function LeaderboardPanel({ projectId, isLeader }: { projectId: string; i
       </label>
     </div>
 
-    {isLeader && data && <div className="border-border flex flex-wrap gap-6 rounded-lg border p-4 text-sm">
+    {isLeader && data && <details className="border-border w-fit rounded-lg border p-3 text-sm">
+      <summary className="cursor-pointer font-medium">{t("visibility")}</summary>
+      <div className="mt-3 flex flex-wrap gap-6">
       <label className="flex items-center gap-2"><input type="checkbox" checked={data.leaderboardEnabled} disabled={saving} onChange={(event) => void setSetting("leaderboardEnabled", event.target.checked)} />{t("enabled")}</label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={data.leaderboardPublic} disabled={saving} onChange={(event) => void setSetting("leaderboardPublic", event.target.checked)} />{t("public")}</label>
       <span className="text-muted-foreground">{data.leaderboardEnabled && data.leaderboardPublic ? t("memberVisible") : t("memberHidden")}</span>
-    </div>}
+      </div>
+    </details>}
     {saveError && <p className="text-destructive" role="alert">{saveError}</p>}
     {query.isPending && <p className="text-muted-foreground">{t("loading")}</p>}
     {query.error && <p className="text-destructive" role="alert">{query.error.message}</p>}
@@ -82,7 +90,16 @@ export function LeaderboardPanel({ projectId, isLeader }: { projectId: string; i
         {data.entries.length > 0 && data.sessionsNeeded > 0 && <p className="rounded-lg border p-4">{t("progress", { count: data.mySessions, needed: data.sessionsNeeded })}</p>}
         {data.entries.length === 0 ? <div className="rounded-lg border p-6 text-center">
           <p>{t("empty")}</p>
-          {data.sessionsNeeded > 0 && <p className="text-muted-foreground mt-1 text-sm">{t("progress", { count: data.mySessions, needed: data.sessionsNeeded })}</p>}
+          {data.sessionsNeeded > 0 && <div className="mx-auto mt-3 flex max-w-sm flex-col gap-1.5">
+            <div role="progressbar" aria-label={t("sessions")} aria-valuemin={0} aria-valuemax={data.mySessions + data.sessionsNeeded} aria-valuenow={data.mySessions} className="bg-muted h-2 overflow-hidden rounded-full">
+              <div className="bg-primary h-full" style={{ width: `${(data.mySessions / (data.mySessions + data.sessionsNeeded)) * 100}%` }} />
+            </div>
+            <p className="text-muted-foreground text-sm">{t("progress", { count: data.mySessions, needed: data.sessionsNeeded })}</p>
+          </div>}
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button type="button" className="hover:bg-muted rounded-md border px-3 py-2 text-sm" onClick={() => setAt(dayBefore(data.from))}>{t("previous")}</button>
+            {period === "week" && <button type="button" className="hover:bg-muted rounded-md border px-3 py-2 text-sm" onClick={() => setPeriod("month")}>{t("byMonth")}</button>}
+          </div>
         </div> :
           <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-3xl text-sm">
             <thead className="bg-muted/50"><tr><th className="px-4 py-3 text-left">{t("rank")}</th><th className="px-4 py-3 text-left">{t("member")}</th><th className="px-4 py-3 text-right">{t("sessions")}</th>{categories.map((item) => <th key={item} aria-current={item === category ? "true" : undefined} className="aria-[current]:bg-muted px-4 py-3 text-right">{t(`categories.${item}`)}</th>)}</tr></thead>

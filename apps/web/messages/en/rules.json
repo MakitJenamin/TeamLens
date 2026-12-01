@@ -39,5 +39,91 @@
   "noMatch": "No matching rules.",
   "advice": "Advice",
   "thresholdNumbers": "Thresholds",
-  "invalidNumber": "Thresholds must be numbers."
+  "invalidNumber": "Thresholds must be numbers.",
+  "threshold": {
+    "edit-churn": {
+      "min": "Edits to the same file"
+    },
+    "high-interruption": {
+      "maxRate": "Max interrupted prompt ratio (0–1)"
+    },
+    "instruction-bloat": {
+      "min": "Flag from this many bytes",
+      "maxBytes": "Allowed size (bytes)"
+    },
+    "large-diff-unreviewed": {
+      "min": "Diff lines"
+    },
+    "lazy-prompting": {
+      "maxRatio": "Max short prompt ratio (0–1)",
+      "minChars": "Short when under (chars)"
+    },
+    "low-constraint-usage": {
+      "minChars": "Check prompts from (chars)",
+      "constraintRate": "Min constrained ratio (0–1)"
+    },
+    "mega-session": {
+      "min": "Prompts per session"
+    },
+    "no-acceptance-criteria": {
+      "minPrompts": "Check from (sessions)",
+      "structuredRate": "Min ratio with criteria (0–1)"
+    },
+    "no-file-context": {
+      "maxNoContextRate": "Max ratio without files (0–1)"
+    },
+    "no-instruction-file": {
+      "min": "Min instruction files"
+    },
+    "no-spec-first": {
+      "specRate": "Min ratio mentioning a spec (0–1)",
+      "minPrompts": "Check from (sessions)"
+    },
+    "no-test-after-edit": {
+      "min": "Changed lines"
+    },
+    "pasted-long-log": {
+      "min": "Flag from this many lines",
+      "minLines": "Long log from (lines)"
+    },
+    "premium-for-trivial": {
+      "maxChars": "Short when under (chars)",
+      "maxRatio": "Max ratio (0–1)"
+    },
+    "repeated-compaction": {
+      "min": "Compactions"
+    },
+    "repeated-correction": {
+      "min": "Consecutive corrections"
+    },
+    "repeated-prompts": {
+      "min": "Repeats of a prompt"
+    },
+    "runaway-agent-loop": {
+      "min": "Tool calls per prompt",
+      "minErrors": "Min errors"
+    },
+    "same-test-failing": {
+      "min": "Failures of the same command"
+    },
+    "speed-accept": {
+      "minLoc": "Large diff from (lines)",
+      "maxGapSec": "Quick when under (seconds)",
+      "minOccurrences": "Times per week"
+    },
+    "vague-first-prompt": {
+      "min": "Occurrences",
+      "minWords": "Short when under (words)"
+    },
+    "vague-followup": {
+      "min": "Vague prompts"
+    },
+    "vibe-coding": {
+      "min": "Diff lines",
+      "maxPrompts": "Max prompts"
+    },
+    "yolo-mode": {
+      "min": "Commands"
+    }
+  }
 }

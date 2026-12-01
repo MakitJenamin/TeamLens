@@ -29,5 +29,8 @@
   "sessions": "Session chính",
   "score": "Điểm",
   "anonymous": "Thành viên ẩn danh",
-  "you": "bạn"
+  "you": "bạn",
+  "visibility": "Quyền xem",
+  "previous": "Xem kỳ trước",
+  "byMonth": "Xem theo tháng"
 }
