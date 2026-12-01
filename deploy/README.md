@@ -23,7 +23,7 @@ Bốn container chạy bằng Docker Compose (SPEC 11.3): `api` (NestJS, kèm wo
 git clone https://github.com/MakitJenamin/TeamLens.git && cd TeamLens && ./setup.sh
 ```
 
-Script hỏi tên miền, mật khẩu Postgres và `TEAMLENS_SECRET_KEY` (Enter để tự sinh), ghi `deploy/.env`, cài Docker nếu chưa có, báo nếu DNS chưa trỏ về máy, rồi build và chạy cho tới khi cả 4 container healthy. Chạy lại `./setup.sh` thì giữ mật khẩu và khóa cũ. Script không đụng tường lửa: tự mở cổng 80, 443 (vd. `ufw allow 80` và `ufw allow 443`, nhớ `ufw allow OpenSSH` trước khi `ufw enable`).
+Script hỏi tên miền, mật khẩu Postgres và `TEAMLENS_SECRET_KEY` (Enter để tự sinh), ghi `deploy/.env`, cài Docker nếu chưa có, báo nếu DNS chưa trỏ về máy, rồi build và chạy cho tới khi cả 4 container healthy. Chạy lại `./setup.sh` thì giữ mật khẩu và khóa cũ. Script không đụng tường lửa: tự mở cổng 80, 443 bằng ufw bản `apt` (xem [README](../README.md#dựng-server-trên-vps), bước 2).
 
 Lần đầu build image mất vài phút. Khi `api` khởi động, nó tự chạy migration DB rồi mới nhận request.
 
@@ -56,6 +56,14 @@ Các lệnh dưới đây chạy trong thư mục `deploy/`, nơi `docker compos
 
 ## Gặp lỗi
 
+- Build dừng ở `pnpm install` với `Connect Timeout` tới `registry.npmjs.org`: container không ra được mạng. Thường do ufw cài bằng snap (`type ufw` ra `/snap/bin/ufw`). Gỡ rồi cài bản `apt`:
+  ```bash
+  ufw disable && snap remove --purge ufw && hash -r
+  for t in INPUT FORWARD OUTPUT; do iptables-legacy -P $t ACCEPT; done; iptables-legacy -F; iptables-legacy -X
+  apt install -y ufw && ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw enable
+  systemctl restart docker
+  ```
+  Rồi chạy lại `./setup.sh` ở gốc repo.
 - `caddy` không lấy được chứng chỉ: kiểm tra DNS trỏ đúng máy và cổng 80/443 mở (`tlc logs caddy`).
 - `api` không lên: `tlc logs api`; thường do thiếu/sai biến trong `deploy/.env` (API báo rõ biến nào) hoặc Postgres chưa sẵn sàng.
 - Đổi `POSTGRES_PASSWORD` sau khi đã cài không có tác dụng với DB đã tạo; đổi mật khẩu bằng `ALTER USER` trong Postgres rồi mới sửa `.env`.
