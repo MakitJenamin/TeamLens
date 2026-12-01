@@ -7,12 +7,12 @@
   "totals": {
     "sessions": "Sessions",
     "members": "Active members",
-    "tokens": "Tokens",
+    "tokens": "Tokens (incl. cache)",
     "cost": "Estimated cost"
   },
   "weekly": {
     "title": "By week",
-    "tokensChart": "Tokens per week",
+    "tokensChart": "Tokens by week (incl. cache)",
     "scoresChart": "Average score per week",
     "tableCaption": "Weekly figures",
     "columns": {
@@ -67,7 +67,9 @@
       "low": "Low",
       "medium": "Medium",
       "high": "High"
-    }
+    },
+    "all": "Show all {count}",
+    "less": "Show less"
   },
   "empty": {
     "title": "No data in this range",
@@ -77,6 +79,6 @@
     "title": "Could not load the project overview"
   },
   "scores": {
-    "since": "vs week of {week}"
+    "since": "Latest week scores, compared with week of {week}"
   }
 }

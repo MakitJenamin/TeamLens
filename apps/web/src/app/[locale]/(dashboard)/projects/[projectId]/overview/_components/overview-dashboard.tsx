@@ -37,7 +37,6 @@ const SEVERITY_VARIANT = { low: "outline", medium: "secondary", high: "destructi
 export function OverviewDashboard({ projectId }: { projectId: string }) {
   const t = useTranslations("overview");
   const tSessions = useTranslations("sessions");
-  const ruleName = useRuleName();
   const format = useFormatter();
   const [weeks, setWeeks] = useState<number>(DEFAULT_RANGE_WEEKS);
   // Cố định thời điểm mở trang để query key và `from` không đổi theo từng lần render.
@@ -73,7 +72,6 @@ export function OverviewDashboard({ projectId }: { projectId: string }) {
         label: t(`categories.${key}`),
         value,
         delta: value !== undefined && before !== undefined ? value - before : undefined,
-        note: previous ? t("scores.since", { week: weekLabel(previous.week) }) : undefined,
       };
     });
 
@@ -124,6 +122,8 @@ export function OverviewDashboard({ projectId }: { projectId: string }) {
 
       {data && !isEmpty && (
         <div className={`flex flex-col gap-6 ${VIZ_VARS}`}>
+          <AttentionCard projectId={projectId} findings={data.topFindings} />
+
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label={t("totals.sessions")} value={format.number(data.totals.sessions)} />
             <StatCard
@@ -137,44 +137,14 @@ export function OverviewDashboard({ projectId }: { projectId: string }) {
             />
           </div>
 
-          <ScoreCards items={scoreItems(data.weeks)} />
-
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("findings.title")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {data.topFindings.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{t("findings.empty")}</p>
-              ) : (
-                <ol className="flex flex-col divide-y">
-                  {data.topFindings.map((finding) => (
-                    <li
-                      key={`${finding.ruleKey}-${finding.severity}`}
-                      className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
-                    >
-                      <div className="flex flex-col gap-0.5">
-                        <Link
-                          href={`/projects/${projectId}/rules?rule=${finding.ruleKey}`}
-                          className="text-sm font-medium underline-offset-4 hover:underline"
-                        >
-                          {ruleName(finding.ruleKey)}
-                        </Link>
-                        <span className="text-muted-foreground text-xs">{t(`categories.${finding.category}`)}</span>
-                      </div>
-                      <div className="flex items-center gap-3 text-sm">
-                        <Badge variant={SEVERITY_VARIANT[finding.severity]}>{t(`findings.severity.${finding.severity}`)}</Badge>
-                        <span className="tabular-nums">{t("findings.count", { count: finding.count })}</span>
-                        <span className="text-muted-foreground tabular-nums">
-                          {t("findings.members", { count: finding.memberCount })}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </CardContent>
-          </Card>
+          <div className="flex flex-col gap-2">
+            {previousScoredWeek(data.weeks) && (
+              <p className="text-muted-foreground text-sm">
+                {t("scores.since", { week: weekLabel(previousScoredWeek(data.weeks)!.week) })}
+              </p>
+            )}
+            <ScoreCards items={scoreItems(data.weeks)} />
+          </div>
 
           <section aria-labelledby="overview-weekly" className="flex flex-col gap-4">
             <h2 id="overview-weekly" className="text-lg font-semibold tracking-tight">
@@ -352,6 +322,73 @@ export function OverviewDashboard({ projectId }: { projectId: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Tuần có điểm liền trước tuần mới nhất: mốc so sánh của hàng thẻ điểm. */
+function previousScoredWeek(weeks: OverviewWeek[]): OverviewWeek | undefined {
+  return weeks.filter((w) => Object.keys(w.scores).length > 0).at(-2);
+}
+
+const SEVERITY_RANK = { high: 0, medium: 1, low: 2 } as const;
+const TOP_FINDINGS = 3;
+
+/** Thói quen cần sửa, nặng và lặp nhiều đứng trước; mặc định chỉ hiện vài mục đầu. */
+function AttentionCard({ projectId, findings }: { projectId: string; findings: ProjectOverview["topFindings"] }) {
+  const t = useTranslations("overview");
+  const ruleName = useRuleName();
+  const [all, setAll] = useState(false);
+  const sorted = [...findings].sort(
+    (x, y) => SEVERITY_RANK[x.severity] - SEVERITY_RANK[y.severity] || y.count - x.count,
+  );
+  const shown = all ? sorted : sorted.slice(0, TOP_FINDINGS);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("findings.title")}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {sorted.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t("findings.empty")}</p>
+        ) : (
+          <ol className="flex flex-col divide-y">
+            {shown.map((finding) => (
+              <li
+                key={`${finding.ruleKey}-${finding.severity}`}
+                className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+              >
+                <div className="flex flex-col gap-0.5">
+                  <Link
+                    href={`/projects/${projectId}/rules?rule=${finding.ruleKey}`}
+                    className="text-sm font-medium underline-offset-4 hover:underline"
+                  >
+                    {ruleName(finding.ruleKey)}
+                  </Link>
+                  <span className="text-muted-foreground text-xs">{t(`categories.${finding.category}`)}</span>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  <Badge variant={SEVERITY_VARIANT[finding.severity]}>{t(`findings.severity.${finding.severity}`)}</Badge>
+                  <span className="tabular-nums">{t("findings.count", { count: finding.count })}</span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {t("findings.members", { count: finding.memberCount })}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+        {sorted.length > TOP_FINDINGS && (
+          <button
+            type="button"
+            className="text-primary w-fit text-sm font-medium underline-offset-4 hover:underline"
+            aria-expanded={all}
+            onClick={() => setAll((v) => !v)}
+          >
+            {all ? t("findings.less") : t("findings.all", { count: sorted.length })}
+          </button>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

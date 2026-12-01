@@ -27,7 +27,6 @@ import { ScoreCards } from "../../../overview/_components/score-cards";
 import { VIZ_VARS } from "../../../overview/_components/viz-colors";
 import { ScoresChart } from "../../../overview/_components/weekly-charts";
 import { type MemberProfile, PROFILE_DEFAULT_WEEKS, RECENT_SESSIONS } from "./profile-types";
-import { ProfileRadar } from "./profile-radar";
 import { WeeklyReportCard } from "./weekly-report";
 import { displayExcerpt } from "@/lib/excerpt";
 import { useRuleName } from "@/lib/use-rule-name";
@@ -112,7 +111,7 @@ export function ProfileDashboard({ projectId, userId }: { projectId: string; use
             <StatCard label={t("totals.tokens")} value={compact(profile.totals.tokens)} />
           </div>
 
-          {hasScores && (
+          {hasScores ? (
             <ScoreCards
               items={SCORE_CATEGORIES.map((key) => {
                 const own = profile.scores[key];
@@ -122,50 +121,14 @@ export function ProfileDashboard({ projectId, userId }: { projectId: string; use
                   label: t(`categories.${key}`),
                   value: own,
                   delta: own !== undefined && team !== undefined ? own - team : undefined,
+                  compare: team,
                   note: team === undefined ? undefined : t("scores.team", { value: team }),
                 };
               })}
             />
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("radar.noScore")}</p>
           )}
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("radar.title")}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {hasScores ? (
-                  <ProfileRadar
-                    data={SCORE_CATEGORIES.map((key) => ({
-                      label: t(`categories.${key}`),
-                      member: profile.scores[key],
-                      team: profile.teamScores[key],
-                    }))}
-                    memberName={profile.user.name}
-                    teamName={t("radar.team")}
-                  />
-                ) : (
-                  <p className="text-muted-foreground text-sm">{t("radar.noScore")}</p>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("trend.title")}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ScoresChart
-                  data={profile.weeks.map((w) => ({ label: weekLabel(w.week), ...w.scores }))}
-                  series={SCORE_CATEGORIES.map((key) => ({ key, name: t(`categories.${key}`) }))}
-                />
-              </CardContent>
-            </Card>
-          </div>
-
-          <TrendTable profile={profile} weekLabel={weekLabel} compact={compact} />
-
-          <WeeklyReportCard projectId={projectId} userId={userId} weeks={profile.weeks} />
 
           <Card>
             <CardHeader>
@@ -232,6 +195,11 @@ export function ProfileDashboard({ projectId, userId }: { projectId: string; use
               )}
             </CardContent>
           </Card>
+
+          <TrendBlock profile={profile} weekLabel={weekLabel} compact={compact} />
+
+          <WeeklyReportCard projectId={projectId} userId={userId} weeks={profile.weeks} />
+
         </div>
       )}
 
@@ -248,6 +216,54 @@ function StatCard({ label, value }: { label: string; value: string }) {
         <CardTitle className="text-2xl tabular-nums group-data-[size=sm]/card:text-2xl">{value}</CardTitle>
       </CardHeader>
     </Card>
+  );
+}
+
+/** Xu hướng theo tuần: cùng số liệu, xem bằng biểu đồ hoặc bảng. */
+function TrendBlock({
+  profile,
+  weekLabel,
+  compact,
+}: {
+  profile: MemberProfile;
+  weekLabel: (week: string) => string;
+  compact: (value: number) => string;
+}) {
+  const t = useTranslations("profile");
+  const [view, setView] = useState<"chart" | "table">("chart");
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="profile-trend">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="profile-trend" className="text-lg font-semibold tracking-tight">
+          {t("trend.title")}
+        </h2>
+        <div className="bg-muted flex rounded-lg p-0.5">
+          {(["chart", "table"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={view === item}
+              className="aria-pressed:bg-background rounded-md px-3 py-1 text-sm aria-pressed:font-medium aria-pressed:shadow-sm"
+              onClick={() => setView(item)}
+            >
+              {t(`trend.${item}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {view === "chart" ? (
+        <Card>
+          <CardContent>
+            <ScoresChart
+              data={profile.weeks.map((w) => ({ label: weekLabel(w.week), ...w.scores }))}
+              series={SCORE_CATEGORIES.map((key) => ({ key, name: t(`categories.${key}`) }))}
+            />
+          </CardContent>
+        </Card>
+      ) : (
+        <TrendTable profile={profile} weekLabel={weekLabel} compact={compact} />
+      )}
+    </section>
   );
 }
 
@@ -386,10 +402,7 @@ function ProfileSkeleton() {
           <Skeleton key={i} className="h-24 rounded-xl" />
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Skeleton className="h-96 rounded-xl" />
-        <Skeleton className="h-96 rounded-xl" />
-      </div>
+      <Skeleton className="h-96 rounded-xl" />
     </div>
   );
 }

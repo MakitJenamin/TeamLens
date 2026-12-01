@@ -7,12 +7,12 @@
   "totals": {
     "sessions": "Session",
     "members": "Thành viên hoạt động",
-    "tokens": "Token",
+    "tokens": "Token (gồm cache)",
     "cost": "Chi phí ước tính"
   },
   "weekly": {
     "title": "Theo tuần",
-    "tokensChart": "Token theo tuần",
+    "tokensChart": "Token theo tuần (gồm cache)",
     "scoresChart": "Điểm trung bình theo tuần",
     "tableCaption": "Số liệu theo tuần",
     "columns": {
@@ -67,7 +67,9 @@
       "low": "Thấp",
       "medium": "Trung bình",
       "high": "Cao"
-    }
+    },
+    "all": "Xem cả {count}",
+    "less": "Thu gọn"
   },
   "empty": {
     "title": "Chưa có dữ liệu trong khoảng này",
@@ -77,6 +79,6 @@
     "title": "Không tải được tổng quan project"
   },
   "scores": {
-    "since": "so với tuần {week}"
+    "since": "Điểm tuần mới nhất, so với tuần {week}"
   }
 }
