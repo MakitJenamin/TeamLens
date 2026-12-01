@@ -50,14 +50,14 @@ export default async function InvitePage({ params }: PageProps<"/[locale]/i/[cod
   const inviteUrl = `${origin}/i/${code}`;
 
   return (
-    <Card>
+    <Card data-wide>
       <CardHeader>
         <CardTitle className="text-xl break-words">
           {t("title", { project: preview.project.name })}
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
-        <section className="space-y-2">
+        <section className="border-primary bg-primary/5 space-y-2 rounded-lg border p-3">
           <h2 className="text-sm font-semibold">{t("repos")}</h2>
           {preview.repoPatterns.length ? (
             <ul className="space-y-1">

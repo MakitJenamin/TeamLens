@@ -35,5 +35,7 @@
     "offlineRecent": "Ngoại tuyến dưới 1 giờ",
     "offlineHours": "Ngoại tuyến {count} giờ",
     "offlineDays": "Ngoại tuyến {count} ngày"
-  }
+  },
+  "actions": "Thao tác",
+  "outdated": "tl bản cũ"
 }

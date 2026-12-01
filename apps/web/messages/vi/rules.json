@@ -31,5 +31,99 @@
     "succeeded": "Hoàn tất",
     "failed": "Thất bại"
   },
-  "openSession": "Mở session"
+  "openSession": "Mở session",
+  "rerunFailed": "Chấm lại thất bại. Bấm \"Chấm lại\" để thử lần nữa.",
+  "search": "Tìm quy tắc",
+  "categoryFilter": "Nhóm",
+  "allCategories": "Mọi nhóm",
+  "noMatch": "Không có quy tắc khớp.",
+  "advice": "Lời khuyên",
+  "thresholdNumbers": "Ngưỡng",
+  "invalidNumber": "Ngưỡng phải là số.",
+  "threshold": {
+    "edit-churn": {
+      "min": "Số lần sửa cùng một file"
+    },
+    "high-interruption": {
+      "maxRate": "Tỉ lệ prompt bị ngắt tối đa (0–1)"
+    },
+    "instruction-bloat": {
+      "min": "Báo từ số byte",
+      "maxBytes": "Dung lượng cho phép (byte)"
+    },
+    "large-diff-unreviewed": {
+      "min": "Số dòng diff"
+    },
+    "lazy-prompting": {
+      "maxRatio": "Tỉ lệ prompt ngắn tối đa (0–1)",
+      "minChars": "Prompt ngắn khi dưới (ký tự)"
+    },
+    "low-constraint-usage": {
+      "minChars": "Xét prompt dài từ (ký tự)",
+      "constraintRate": "Tỉ lệ có ràng buộc tối thiểu (0–1)"
+    },
+    "mega-session": {
+      "min": "Số prompt trong một session"
+    },
+    "no-acceptance-criteria": {
+      "minPrompts": "Xét khi có từ (session)",
+      "structuredRate": "Tỉ lệ có tiêu chí tối thiểu (0–1)"
+    },
+    "no-file-context": {
+      "maxNoContextRate": "Tỉ lệ không nhắc file tối đa (0–1)"
+    },
+    "no-instruction-file": {
+      "min": "Số file hướng dẫn tối thiểu"
+    },
+    "no-spec-first": {
+      "specRate": "Tỉ lệ nhắc spec tối thiểu (0–1)",
+      "minPrompts": "Xét khi có từ (session)"
+    },
+    "no-test-after-edit": {
+      "min": "Số dòng đã sửa"
+    },
+    "pasted-long-log": {
+      "min": "Báo từ số dòng",
+      "minLines": "Log dài từ (dòng)"
+    },
+    "premium-for-trivial": {
+      "maxChars": "Câu hỏi ngắn khi dưới (ký tự)",
+      "maxRatio": "Tỉ lệ tối đa (0–1)"
+    },
+    "repeated-compaction": {
+      "min": "Số lần nén ngữ cảnh"
+    },
+    "repeated-correction": {
+      "min": "Số prompt báo sai liên tiếp"
+    },
+    "repeated-prompts": {
+      "min": "Số lần lặp một prompt"
+    },
+    "runaway-agent-loop": {
+      "min": "Số lời gọi tool sau một prompt",
+      "minErrors": "Số lỗi tối thiểu"
+    },
+    "same-test-failing": {
+      "min": "Số lần cùng lệnh lỗi"
+    },
+    "speed-accept": {
+      "minLoc": "Diff lớn từ (dòng)",
+      "maxGapSec": "Phản hồi nhanh khi dưới (giây)",
+      "minOccurrences": "Số lần trong tuần"
+    },
+    "vague-first-prompt": {
+      "min": "Số lần",
+      "minWords": "Prompt đầu ngắn khi dưới (từ)"
+    },
+    "vague-followup": {
+      "min": "Số prompt mơ hồ"
+    },
+    "vibe-coding": {
+      "min": "Số dòng diff",
+      "maxPrompts": "Số prompt tối đa"
+    },
+    "yolo-mode": {
+      "min": "Số lệnh"
+    }
+  }
 }

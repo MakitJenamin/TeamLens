@@ -11,8 +11,13 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/projects
   return { title: t("title") };
 }
 
-export default async function ProjectRulesPage({ params }: PageProps<"/[locale]/projects/[projectId]/rules">) {
+export default async function ProjectRulesPage({
+  params,
+  searchParams,
+}: PageProps<"/[locale]/projects/[projectId]/rules">) {
   const { locale, projectId } = await params;
+  // `?rule=<key>`: mở sẵn quy tắc, dùng khi bấm từ "Thói quen cần sửa" ở trang Tổng quan.
+  const { rule } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("rules");
   const me = await serverApiOrNull<MeResponse>("/auth/me");
@@ -21,6 +26,6 @@ export default async function ProjectRulesPage({ params }: PageProps<"/[locale]/
 
   return <div className="space-y-6">
     <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-    <RulesPanel projectId={projectId} />
+    <RulesPanel projectId={projectId} initialRuleKey={typeof rule === "string" ? rule : undefined} />
   </div>;
 }

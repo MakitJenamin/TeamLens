@@ -10,7 +10,6 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, ...props }: { href: string } & React.ComponentProps<"a">) => <a href={href} {...props} />,
 }));
 // Recharts cần kích thước thật của DOM; hồ sơ có bảng số liệu đi kèm nên test kiểm tra bảng.
-vi.mock("./profile-radar", () => ({ ProfileRadar: () => <div data-testid="profile-radar" /> }));
 vi.mock("../../../overview/_components/weekly-charts", () => ({
   ScoresChart: () => <div data-testid="scores-chart" />,
   TokensChart: () => <div data-testid="tokens-chart" />,
@@ -92,13 +91,13 @@ function mockApi(body: MemberProfile | Response = profile, sessions: SessionSumm
 afterEach(() => vi.restoreAllMocks());
 
 describe("ProfileDashboard", () => {
-  it("hiện số tổng, radar, bảng tuần kèm trung bình team, anti-pattern có ví dụ và lời khuyên", async () => {
+  it("hiện số tổng, thẻ điểm, bảng tuần kèm trung bình team, anti-pattern có ví dụ và lời khuyên", async () => {
     const fetchMock = mockApi();
     renderWithProviders(<ProfileDashboard projectId="p-1" userId="u-1" />);
 
     expect(await screen.findByText("12")).toBeInTheDocument();
     expect(screen.getByText(/19,4/)).toBeInTheDocument();
-    expect(screen.getByTestId("profile-radar")).toBeInTheDocument();
+    expect(screen.getByTestId("score-cards")).toBeInTheDocument();
     expect(screen.getByTestId("scores-chart")).toBeInTheDocument();
 
     // Gọi đúng endpoint, mặc định 2 tuần.
@@ -107,6 +106,7 @@ describe("ProfileDashboard", () => {
     expect(screen.getByLabelText("Khoảng thời gian")).toHaveValue("2");
 
     // Bảng tuần: điểm của thành viên kèm trung bình team; tuần chưa chấm hiện dấu gạch.
+    await userEvent.click(screen.getByRole("button", { name: "Bảng" }));
     const table = screen.getByRole("table", { name: /Số liệu theo tuần/ });
     const rows = within(table).getAllByRole("row");
     expect(within(rows[1]).getByText("85")).toBeInTheDocument();
@@ -152,12 +152,12 @@ describe("ProfileDashboard", () => {
     expect(second).not.toBe(first);
   });
 
-  it("chưa có điểm nào thì hiện thông báo thay cho radar", async () => {
+  it("chưa có điểm nào thì hiện thông báo thay cho thẻ điểm", async () => {
     mockApi({ ...profile, scores: {}, teamScores: {} });
     renderWithProviders(<ProfileDashboard projectId="p-1" userId="u-1" />);
 
     expect(await screen.findByText("Chưa có session được chấm.")).toBeInTheDocument();
-    expect(screen.queryByTestId("profile-radar")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("score-cards")).not.toBeInTheDocument();
   });
 
   it("chưa có dữ liệu thì hiện trạng thái trống nhưng vẫn có mục session gần nhất", async () => {
@@ -168,7 +168,7 @@ describe("ProfileDashboard", () => {
     renderWithProviders(<ProfileDashboard projectId="p-1" userId="u-1" />);
 
     expect(await screen.findByText("Chưa có dữ liệu trong khoảng này")).toBeInTheDocument();
-    expect(screen.queryByTestId("profile-radar")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("score-cards")).not.toBeInTheDocument();
     expect(await screen.findByText("Chưa có session nào.")).toBeInTheDocument();
   });
 

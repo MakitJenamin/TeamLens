@@ -24,7 +24,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
@@ -138,6 +138,7 @@ function ItemCard({ projectId, item, isLeader }: { projectId: string; item: Prom
 
 function Library({ projectId, isLeader }: { projectId: string; isLeader: boolean }) {
   const t = useTranslations("promptLibrary");
+  const keyStatus = useLlmKeyStatus();
   const query = useQuery({
     queryKey: libraryKey(projectId),
     queryFn: () => api.get<PromptLibraryList>(`/projects/${projectId}/prompt-library`),
@@ -159,6 +160,8 @@ function Library({ projectId, isLeader }: { projectId: string; isLeader: boolean
         <AlertDescription>{query.error.message}</AlertDescription>
       </Alert>
     );
+  // Leader chưa có key: khối "Tìm prompt mẫu" phía trên đã nói bước tiếp theo.
+  if (query.data.items.length === 0 && isLeader && keyStatus.data?.hasKey === false) return null;
   if (query.data.items.length === 0)
     return (
       <Card className="border-dashed">
@@ -324,11 +327,12 @@ function Finder({ projectId }: { projectId: string }) {
                 ))}
             </div>
           ) : (
-            <p className="text-muted-foreground text-sm">
-              <Link href="/settings/ai" className="text-primary underline underline-offset-4">
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-muted-foreground text-sm">{t("needKey")}</p>
+              <Link href="/settings/ai" className={buttonVariants()}>
                 {t("addKey")}
               </Link>
-            </p>
+            </div>
           ))}
       </CardContent>
     </Card>

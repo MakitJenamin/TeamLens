@@ -1,9 +1,9 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { AlertCircleIcon, BotIcon, InboxIcon, SearchIcon, SearchXIcon } from "lucide-react";
+import { AlertCircleIcon, BotIcon, ChevronDownIcon, ChevronRightIcon, InboxIcon, SearchIcon, SearchXIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useId, useState } from "react";
+import { Fragment, useEffect, useId, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,11 +49,27 @@ export interface MemberOption {
   name: string;
 }
 
+interface SessionFilters {
+  agent: string;
+  workType: string;
+  userId: string;
+  q: string;
+  /** Ngày dạng yyyy-mm-dd theo giờ máy người xem. */
+  from: string;
+  to: string;
+  includeSubagents: boolean;
+}
+
+/** Đầu hoặc cuối ngày theo giờ máy người xem, đổi sang ISO 8601 cho API. */
+function dayBoundary(day: string, end: boolean): string {
+  return new Date(`${day}T${end ? "23:59:59.999" : "00:00:00.000"}`).toISOString();
+}
+
 export const WORK_TYPES = ["bugfix", "feature", "refactor", "question", "ops", "docs", "test", "other"] as const;
 
 function sessionsUrl(
   projectId: string,
-  filters: { agent: string; workType: string; userId: string; q: string },
+  filters: SessionFilters,
   cursor?: string,
 ) {
   const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
@@ -61,6 +77,9 @@ function sessionsUrl(
   if (filters.workType) params.set("workType", filters.workType);
   if (filters.userId) params.set("userId", filters.userId);
   if (filters.q) params.set("q", filters.q);
+  if (filters.from) params.set("from", dayBoundary(filters.from, false));
+  if (filters.to) params.set("to", dayBoundary(filters.to, true));
+  if (filters.includeSubagents) params.set("includeSubagents", "true");
   if (cursor) params.set("cursor", cursor);
   return `/projects/${projectId}/sessions?${params.toString()}`;
 }
@@ -76,6 +95,11 @@ export function SessionList({ projectId, members }: { projectId: string; members
   const [userId, setUserId] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [q, setQ] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [includeSubagents, setIncludeSubagents] = useState(false);
+  const fromId = useId();
+  const toId = useId();
   const agentId = useId();
   const workTypeId = useId();
   const userSelectId = useId();
@@ -88,10 +112,11 @@ export function SessionList({ projectId, members }: { projectId: string; members
     return () => clearTimeout(timer);
   }, [searchInput, q]);
 
+  const filters: SessionFilters = { agent, workType, userId, q, from, to, includeSubagents };
+
   const query = useInfiniteQuery({
-    queryKey: ["sessions", projectId, { agent, workType, userId, q }],
-    queryFn: ({ pageParam }) =>
-      api.get<SessionPage>(sessionsUrl(projectId, { agent, workType, userId, q }, pageParam)),
+    queryKey: ["sessions", projectId, filters],
+    queryFn: ({ pageParam }) => api.get<SessionPage>(sessionsUrl(projectId, filters, pageParam)),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
@@ -167,6 +192,22 @@ export function SessionList({ projectId, members }: { projectId: string; members
             </select>
           </div>
         )}
+        <div className="flex flex-col gap-1">
+          <label htmlFor={fromId} className="text-muted-foreground text-xs font-medium">
+            {t("list.filters.from")}
+          </label>
+          <Input id={fromId} type="date" className="w-fit" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={toId} className="text-muted-foreground text-xs font-medium">
+            {t("list.filters.to")}
+          </label>
+          <Input id={toId} type="date" className="w-fit" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+        </div>
+        <label className="flex h-8 items-center gap-2 text-sm">
+          <input type="checkbox" checked={includeSubagents} onChange={(e) => setIncludeSubagents(e.target.checked)} />
+          {t("list.filters.includeSubagents")}
+        </label>
       </div>
 
       {query.isPending ? (
@@ -181,7 +222,7 @@ export function SessionList({ projectId, members }: { projectId: string; members
           <AlertTitle>{t("list.errorTitle")}</AlertTitle>
           <AlertDescription>{query.error.message}</AlertDescription>
         </Alert>
-      ) : sessions.length === 0 && q ? (
+      ) : sessions.length === 0 && (q || agent || workType || userId || from || to) ? (
         <Card className="border-dashed">
           <CardContent className="text-muted-foreground flex flex-col items-center gap-2 py-12 text-center text-sm">
             <SearchXIcon className="size-6" />
@@ -197,7 +238,8 @@ export function SessionList({ projectId, members }: { projectId: string; members
         </Card>
       ) : (
         <>
-          <SessionTable projectId={projectId} sessions={sessions} />
+          {/* Đang tìm kiếm thì không gộp: mọi kết quả khớp phải thấy được. */}
+          <SessionTable projectId={projectId} sessions={sessions} groupAuto={!q} />
           {query.hasNextPage && (
             <div className="flex justify-center">
               <Button variant="outline" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
@@ -216,9 +258,31 @@ export function SessionList({ projectId, members }: { projectId: string; members
   );
 }
 
-function SessionTable({ projectId, sessions }: { projectId: string; sessions: SessionSummary[] }) {
+/** Model của session do công cụ tự mở để duyệt thay đổi, không phải người gõ. */
+const AUTO_REVIEW_MODEL = "codex-auto-review";
+const COLUMN_COUNT = 7;
+
+function SessionTable({
+  projectId,
+  sessions,
+  groupAuto,
+}: {
+  projectId: string;
+  sessions: SessionSummary[];
+  groupAuto: boolean;
+}) {
   const t = useTranslations("sessions");
   const format = useFormatter();
+  const [showAuto, setShowAuto] = useState(false);
+  const isAuto = (s: SessionSummary) => groupAuto && s.model === AUTO_REVIEW_MODEL;
+  const auto = sessions.filter(isAuto);
+  const days: { day: string; items: SessionSummary[] }[] = [];
+  for (const session of sessions.filter((s) => !isAuto(s))) {
+    const day = format.dateTime(new Date(session.startedAt), { dateStyle: "full" });
+    const last = days.at(-1);
+    if (last?.day === day) last.items.push(session);
+    else days.push({ day, items: [session] });
+  }
 
   return (
     <Table>
@@ -228,76 +292,130 @@ function SessionTable({ projectId, sessions }: { projectId: string; sessions: Se
           <TableHead>{t("list.columns.user")}</TableHead>
           <TableHead className="hidden sm:table-cell">{t("list.columns.agent")}</TableHead>
           <TableHead className="hidden md:table-cell">{t("list.columns.workType")}</TableHead>
-          <TableHead className="hidden lg:table-cell">{t("list.columns.model")}</TableHead>
-          <TableHead className="hidden md:table-cell">{t("list.columns.repo")}</TableHead>
-          <TableHead className="hidden md:table-cell">{t("list.columns.duration")}</TableHead>
+          <TableHead className="hidden lg:table-cell">{t("list.columns.branch")}</TableHead>
           <TableHead className="text-right">{t("list.columns.turns")}</TableHead>
           <TableHead className="hidden text-right sm:table-cell">{t("list.columns.tokens")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {sessions.map((s) => {
-          const duration = sessionDuration(s);
-          return (
-            <TableRow key={s.id}>
-              <TableCell className="max-w-72 align-top whitespace-normal">
-                <Link
-                  href={`/projects/${projectId}/sessions/${s.id}`}
-                  className="font-medium underline-offset-4 hover:underline"
-                >
-                  {format.dateTime(new Date(s.startedAt), { dateStyle: "short", timeStyle: "short" })}
-                </Link>
-                <p className="text-muted-foreground line-clamp-2 text-xs break-words">{s.title ?? t("list.untitled")}</p>
-                {s.match && (
-                  <Link
-                    href={`/projects/${projectId}/sessions/${s.id}#turn-${s.match.turnSeq}`}
-                    className="hover:bg-muted mt-1 block rounded text-xs break-words"
-                  >
-                    <span className="text-muted-foreground">{t("list.matchTurn", { seq: s.match.turnSeq })} </span>
-                    <SnippetText snippet={s.match.snippet} />
-                  </Link>
-                )}
-                {s.childCount > 0 && (
-                  <Badge variant="outline" className="mt-1">
-                    <BotIcon />
-                    {t("list.children", { count: s.childCount })}
-                  </Badge>
-                )}
-              </TableCell>
-              <TableCell className="align-top">{s.user.name}</TableCell>
-              <TableCell className="hidden align-top sm:table-cell">
-                <Badge variant="secondary">{t(`agents.${s.agent}`)}</Badge>
-              </TableCell>
-              <TableCell className="hidden align-top md:table-cell">
-                {s.workType ? <Badge variant="outline">{t(`workTypes.${s.workType}`)}</Badge> : <span className="text-muted-foreground">—</span>}
-              </TableCell>
-              <TableCell className="hidden align-top font-mono text-xs lg:table-cell">{s.model ?? "—"}</TableCell>
-              <TableCell className="hidden max-w-56 align-top md:table-cell">
-                <span className="block truncate font-mono text-xs" title={s.repoRemote}>
-                  {s.repoRemote}
-                </span>
-                {s.branch && <span className="text-muted-foreground block truncate font-mono text-xs">{s.branch}</span>}
-              </TableCell>
-              <TableCell className="hidden align-top md:table-cell">
-                {duration ? t(`duration.${duration.key}`, duration.values) : t("list.running")}
-              </TableCell>
-              <TableCell className="text-right align-top tabular-nums">{s.turnCount}</TableCell>
-              <TableCell
-                className="hidden text-right align-top tabular-nums sm:table-cell"
-                title={t("list.tokensDetail", {
-                  input: format.number(s.usage.input),
-                  output: format.number(s.usage.output),
-                  cacheRead: format.number(s.usage.cacheRead),
-                  cacheWrite: format.number(s.usage.cacheWrite),
-                })}
-              >
-                {format.number(totalTokens(s.usage), { notation: "compact" })}
+        {days.map((group) => (
+          <Fragment key={group.day}>
+            <TableRow className="bg-muted/50 hover:bg-muted/50">
+              <TableCell colSpan={COLUMN_COUNT} className="text-muted-foreground py-1.5 text-xs font-medium">
+                {group.day}
               </TableCell>
             </TableRow>
-          );
-        })}
+            {group.items.map((s) => (
+              <SessionRow key={s.id} projectId={projectId} session={s} />
+            ))}
+          </Fragment>
+        ))}
+        {auto.length > 0 && (
+          <>
+            <TableRow className="bg-muted/50">
+              <TableCell colSpan={COLUMN_COUNT} className="py-1.5">
+                <button
+                  type="button"
+                  className="flex items-center gap-1 text-sm font-medium"
+                  aria-expanded={showAuto}
+                  onClick={() => setShowAuto((v) => !v)}
+                >
+                  {showAuto ? <ChevronDownIcon className="size-4" /> : <ChevronRightIcon className="size-4" />}
+                  {t("list.autoGroup", { count: auto.length })}
+                </button>
+              </TableCell>
+            </TableRow>
+            {showAuto && auto.map((s) => <SessionRow key={s.id} projectId={projectId} session={s} showDate />)}
+          </>
+        )}
       </TableBody>
     </Table>
+  );
+}
+
+function SessionRow({
+  projectId,
+  session: s,
+  showDate = false,
+}: {
+  projectId: string;
+  session: SessionSummary;
+  /** Dòng nằm ngoài nhóm ngày thì hiện cả ngày. */
+  showDate?: boolean;
+}) {
+  const t = useTranslations("sessions");
+  const format = useFormatter();
+  const duration = sessionDuration(s);
+  const started = new Date(s.startedAt);
+  const full = format.dateTime(started, { dateStyle: "short", timeStyle: "short" });
+  const durationText = duration ? t(`duration.${duration.key}`, duration.values) : t("list.running");
+
+  return (
+    <TableRow>
+      <TableCell className="max-w-96 align-top whitespace-normal">
+        <Link
+          href={`/projects/${projectId}/sessions/${s.id}`}
+          className="font-medium underline-offset-4 hover:underline"
+          aria-label={full}
+        >
+          {showDate ? full : format.dateTime(started, { timeStyle: "short" })}
+        </Link>
+        <span className="text-muted-foreground ml-2 text-xs" title={t("list.columns.duration")}>
+          {durationText}
+        </span>
+        <p className="text-muted-foreground line-clamp-2 text-xs break-words">{s.title ?? t("list.untitled")}</p>
+        {s.match && (
+          <Link
+            href={`/projects/${projectId}/sessions/${s.id}#turn-${s.match.turnSeq}`}
+            className="hover:bg-muted mt-1 block rounded text-xs break-words"
+          >
+            <span className="text-muted-foreground">{t("list.matchTurn", { seq: s.match.turnSeq })} </span>
+            <SnippetText snippet={s.match.snippet} />
+          </Link>
+        )}
+        {/* Màn hình hẹp ẩn bớt cột, nên gộp các giá trị đó vào đây. */}
+        <p className="text-muted-foreground mt-1 text-xs md:hidden">
+          {[
+            t(`agents.${s.agent}`),
+            s.workType ? t(`workTypes.${s.workType}`) : null,
+            `${format.number(totalTokens(s.usage), { notation: "compact" })} token`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        {s.childCount > 0 && (
+          <Badge variant="outline" className="mt-1">
+            <BotIcon />
+            {t("list.children", { count: s.childCount })}
+          </Badge>
+        )}
+      </TableCell>
+      <TableCell className="align-top">{s.user.name}</TableCell>
+      <TableCell className="hidden align-top sm:table-cell">
+        <Badge variant="secondary">{t(`agents.${s.agent}`)}</Badge>
+        <span className="text-muted-foreground mt-1 block font-mono text-xs">{s.model ?? "—"}</span>
+      </TableCell>
+      <TableCell className="hidden align-top md:table-cell">
+        {s.workType ? <Badge variant="outline">{t(`workTypes.${s.workType}`)}</Badge> : <span className="text-muted-foreground">—</span>}
+      </TableCell>
+      <TableCell className="hidden max-w-56 align-top lg:table-cell">
+        <span className="block truncate font-mono text-xs" title={s.repoRemote}>
+          {s.branch ?? "—"}
+        </span>
+      </TableCell>
+      <TableCell className="text-right align-top tabular-nums">{s.turnCount}</TableCell>
+      <TableCell
+        className="hidden text-right align-top tabular-nums sm:table-cell"
+        title={t("list.tokensDetail", {
+          input: format.number(s.usage.input),
+          output: format.number(s.usage.output),
+          cacheRead: format.number(s.usage.cacheRead),
+          cacheWrite: format.number(s.usage.cacheWrite),
+        })}
+      >
+        {format.number(totalTokens(s.usage), { notation: "compact" })}
+      </TableCell>
+    </TableRow>
   );
 }
 

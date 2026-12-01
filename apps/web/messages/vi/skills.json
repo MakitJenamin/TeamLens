@@ -80,5 +80,6 @@
       "source_exists": "Nguồn này đã có.",
       "unknown": "Không thêm được nguồn. Thử lại sau."
     }
-  }
+  },
+  "machine": "{count} cụm do công cụ tự sinh"
 }

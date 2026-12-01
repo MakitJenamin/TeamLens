@@ -1,4 +1,7 @@
+"use client";
+
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { CopyField } from "@/components/copy-field";
 import { installCommand, installCommandCmd, joinCommand } from "@/lib/invite-commands";
 
@@ -15,12 +18,30 @@ export function InstallSteps({
 }) {
   const t = useTranslations("common.installSteps");
   const Heading = headingLevel;
+  const [shell, setShell] = useState<"powershell" | "cmd">("powershell");
   return (
     <div className="flex flex-col gap-5">
       <section className="space-y-2">
         <Heading className="text-sm font-semibold">{t("installTitle")}</Heading>
-        <CopyField label={t("powershell")} value={installCommand} />
-        <CopyField label={t("cmd")} value={installCommandCmd} />
+        <div className="bg-muted flex w-fit rounded-lg p-0.5">
+          {(["powershell", "cmd"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={shell === item}
+              className="aria-pressed:bg-background rounded-md px-3 py-1 text-sm aria-pressed:font-medium aria-pressed:shadow-sm"
+              onClick={() => setShell(item)}
+            >
+              {t(item)}
+            </button>
+          ))}
+        </div>
+        <div hidden={shell !== "powershell"}>
+          <CopyField label={t("powershell")} value={installCommand} />
+        </div>
+        <div hidden={shell !== "cmd"}>
+          <CopyField label={t("cmd")} value={installCommandCmd} />
+        </div>
       </section>
       <section className="space-y-2">
         <Heading className="text-sm font-semibold">{t("joinTitle")}</Heading>

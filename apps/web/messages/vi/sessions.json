@@ -9,7 +9,10 @@
       "search": "Tìm trong nội dung",
       "searchPlaceholder": "Từ khóa, \"cụm từ\", -loại trừ",
       "workType": "Loại việc",
-      "allWorkTypes": "Mọi loại việc"
+      "allWorkTypes": "Mọi loại việc",
+      "from": "Từ ngày",
+      "to": "Đến ngày",
+      "includeSubagents": "Gồm session con"
     },
     "columns": {
       "user": "Người",
@@ -17,10 +20,11 @@
       "model": "Model",
       "repo": "Repo / nhánh",
       "startedAt": "Bắt đầu",
-      "duration": "Thời lượng",
+      "duration": "Từ đầu đến cuối",
       "turns": "Lượt",
-      "tokens": "Token",
-      "workType": "Loại việc"
+      "tokens": "Token (không cache)",
+      "workType": "Loại việc",
+      "branch": "Nhánh"
     },
     "untitled": "(chưa có prompt)",
     "running": "Đang chạy",
@@ -31,7 +35,8 @@
     "tokensDetail": "Đầu vào {input} · đầu ra {output} · cache đọc {cacheRead} · cache ghi {cacheWrite}",
     "children": "{count} session con",
     "noResultsTitle": "Không tìm thấy session khớp",
-    "matchTurn": "Lượt #{seq}:"
+    "matchTurn": "Lượt #{seq}:",
+    "autoGroup": "{count} session tự động duyệt"
   },
   "agents": {
     "claude_code": "Claude Code",
@@ -64,7 +69,7 @@
       "cwd": "Thư mục",
       "cwdRoot": "(gốc repo)",
       "startedAt": "Bắt đầu",
-      "duration": "Thời lượng",
+      "duration": "Từ đầu đến cuối",
       "turns": "Số lượt",
       "tokens": "Token",
       "device": "Thiết bị",
@@ -124,7 +129,10 @@
       "next": "Sau",
       "page": "Trang {page}",
       "range": "Lượt {from}–{to} / {total}"
-    }
+    },
+    "turnTokens": "{tokens} token",
+    "technical": "Thông tin kỹ thuật",
+    "findingCount": "Số vấn đề"
   },
   "findings": {
     "title": "Vấn đề",
@@ -210,5 +218,18 @@
     "docs": "Tài liệu",
     "test": "Kiểm thử",
     "other": "Khác"
+  },
+  "rhythm": {
+    "label": "Dải nhịp session",
+    "jump": {
+      "prompt": "Tới prompt ở lượt {seq}",
+      "error": "Tới lỗi ở lượt {seq}",
+      "finding": "Tới vấn đề ở lượt {seq}"
+    },
+    "legend": {
+      "prompt": "Lượt prompt",
+      "error": "Lượt lỗi",
+      "finding": "Lượt bị đánh dấu"
+    }
   }
 }

@@ -35,7 +35,10 @@
     "deleted": "Đã xóa key.",
     "confirmDeleteTitle": "Xóa API key?",
     "confirmDeleteBody": "Các nút AI ngừng chạy tới khi bạn nhập key mới.",
-    "confirmDelete": "Xóa key"
+    "confirmDelete": "Xóa key",
+    "dataSent": "Khi bạn bấm nút AI, nội dung session đã che secret được gửi tới nhà cung cấp này.",
+    "statusNone": "Chưa có key",
+    "statusUsing": "Đang dùng {model}"
   },
   "tokens": {
     "title": "Token cho agent",

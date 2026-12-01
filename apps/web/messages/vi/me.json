@@ -1,11 +1,10 @@
 {
   "title": "Của tôi",
-  "leader": "Trưởng nhóm",
+  "leader": "Leader",
   "member": "Thành viên",
   "devices": "Thiết bị",
   "addDevice": "Thêm máy",
   "deviceLinkExpires": "Hết hạn lúc {time}, dùng được một lần.",
-  "consents": "Lịch sử đồng ý",
   "views": "Ai đã xem",
   "loading": "Đang tải...",
   "noDevices": "Chưa có thiết bị nào.",
@@ -24,5 +23,7 @@
     "profile_view": "Xem hồ sơ"
   },
   "sessionDeleted": "Session đã xóa",
-  "sessionAt": "Session bắt đầu {date}"
+  "sessionAt": "Session bắt đầu {date}",
+  "projects": "Project của tôi",
+  "olderConsents": "{count} lần đồng ý trước"
 }

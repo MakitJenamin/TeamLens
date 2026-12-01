@@ -7,7 +7,8 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CopyField } from "@/components/copy-field";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "@/i18n/navigation";
@@ -62,6 +63,7 @@ export function LoginForm({ next }: { next?: string }) {
     <Card>
       <CardHeader>
         <CardTitle className="text-xl">{t("login.title")}</CardTitle>
+        <CardDescription>{t("login.leader")}</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
@@ -99,9 +101,12 @@ export function LoginForm({ next }: { next?: string }) {
             </Button>
           </FieldGroup>
         </form>
-        <p className="text-muted-foreground mt-4 text-center text-sm">
-          {t.rich("login.memberHint", { code: (chunks) => <code className="bg-muted rounded px-1 font-mono">{chunks}</code> })}
-        </p>
+        <section className="mt-5 flex flex-col gap-2 border-t pt-4" aria-labelledby="member-entry">
+          <h2 id="member-entry" className="text-sm font-semibold">
+            {t("login.member")}
+          </h2>
+          <CopyField label={t("login.memberCommand")} value="tl open" />
+        </section>
       </CardContent>
     </Card>
   );

@@ -29,7 +29,8 @@ export default async function AdminPage({ params, searchParams }: PageProps<"/[l
   if (tab === "settings") {
     panel = <SettingsPanel />;
   } else if (tab === "audit") {
-    panel = <AuditPanel users={await serverApi<User[]>("/users")} />;
+    const [users, projects] = await Promise.all([serverApi<User[]>("/users"), serverApi<ProjectSummary[]>("/projects")]);
+    panel = <AuditPanel users={users} projects={projects} />;
   } else if (tab === "users") {
     panel = <UserAdmin users={await serverApi<User[]>("/users")} currentUserId={me.user.id} />;
   } else {
@@ -42,8 +43,18 @@ export default async function AdminPage({ params, searchParams }: PageProps<"/[l
           serverApi<User[]>("/users"),
         ])
       : [null, [], []];
+    // Mẫu repo trùng với project khác: session khớp chỉ vào một project, nên cần cảnh báo.
+    const otherPatterns: Record<string, string[]> = {};
+    if (project) {
+      const others = await Promise.all(
+        projects.filter((p) => p.id !== project.id).map((p) => serverApi<ProjectDetail>(`/projects/${p.id}`)),
+      );
+      for (const other of others)
+        for (const repo of other?.repos ?? []) (otherPatterns[repo.remotePattern] ??= []).push(other.name);
+    }
     panel = (
       <ProjectAdmin
+        otherPatterns={otherPatterns}
         key={project?.id}
         projects={projects}
         project={project}
@@ -53,8 +64,8 @@ export default async function AdminPage({ params, searchParams }: PageProps<"/[l
     );
   }
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+    <main className="w-full max-w-5xl space-y-6">
+      <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
       <nav aria-label={t("title")} className="flex gap-6 border-b">
         {(["projects", "users", "audit", "settings"] as const).map((item) => (
           <Link

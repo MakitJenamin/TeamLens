@@ -138,6 +138,11 @@ export function InvitesPanel({ projectId }: { projectId: string }) {
                   ? t("usesUnlimited", { used: invite.usedCount })
                   : t("uses", { used: invite.usedCount, max: invite.maxUses })}
               </p>
+              <p className="text-muted-foreground">
+                {invite.createdBy
+                  ? t("createdBy", { date: date(invite.createdAt), name: invite.createdBy.name })
+                  : t("createdAt", { date: date(invite.createdAt) })}
+              </p>
             </div>
             {invite.status === "active" && (
               <Button

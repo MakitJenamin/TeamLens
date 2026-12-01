@@ -74,7 +74,9 @@
     "revoke": "Revoke",
     "confirmRevoke": "Revoke this invite link?",
     "revoked": "Invite link revoked",
-    "maxUsesPlaceholder": "Unlimited"
+    "maxUsesPlaceholder": "Unlimited",
+    "createdBy": "Created {date} by {name}",
+    "createdAt": "Created {date}"
   },
   "settings": "Settings",
   "settingsLoading": "Loading settings...",
@@ -131,7 +133,30 @@
     "rule_restore": "Restored rule",
     "rules_test": "Tested rule",
     "retention_run": "Cleaned old data",
-    "skill_catalog_update": "Updated skill sources"
+    "skill_catalog_update": "Updated skill sources",
+    "consent_grant": "Grant consent",
+    "member_add": "Add member",
+    "member_remove": "Remove member",
+    "member_role_change": "Change role",
+    "user_role_change": "Change role",
+    "project_rescore": "Rescore project",
+    "prompt_library_add": "Add library prompt",
+    "prompt_library_candidates": "Find library prompts",
+    "prompt_library_remove": "Remove library prompt",
+    "repo_add": "Add repo",
+    "repo_remove": "Remove repo",
+    "retention_nightly": "Nightly cleanup",
+    "rules_rerun": "Rescore",
+    "session_ingested": "Receive session",
+    "session_note_create": "Add note",
+    "session_note_delete": "Delete note",
+    "settings_consent_text_update": "Update consent text",
+    "settings_redaction_patterns_update": "Update redaction patterns",
+    "settings_retention_update": "Update retention",
+    "skill_catalog_add": "Add skill source",
+    "skill_catalog_remove": "Remove skill source",
+    "skill_clusters_ai": "Run AI on cluster",
+    "weekly_report_ai": "Generate weekly report"
   },
   "auditTargets": {
     "session": "Session",
@@ -143,6 +168,15 @@
     "rule": "Rule",
     "consent": "Consent",
     "server": "Server",
-    "settings": "Settings"
+    "settings": "Settings",
+    "device_link": "Device link",
+    "repo": "Repo"
+  },
+  "repoDuplicate": "Also used by {projects}. Each session goes to one project only.",
+  "repoNone": "No repo pattern, so no session is collected.",
+  "auditKinds": {
+    "all": "All",
+    "view": "Data access",
+    "change": "Changes"
   }
 }

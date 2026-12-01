@@ -23,8 +23,9 @@ import type { SessionDetail, SessionTurn } from "@/lib/api/types";
 import { placeChildSessions } from "./child-sessions";
 import { DiffView } from "./diff-view";
 import { FindingExplain, SessionAiCard } from "./session-ai";
-import { parseFindings, sessionDuration, summarizeToolInput, type SessionFinding } from "./format";
+import { parseFindings, sessionDuration, summarizeToolInput, type SessionFinding, totalTokens } from "./format";
 import { groupNotes, type NoteViewer, TurnNotes, useSessionNotes } from "./session-notes";
+import { SessionRhythm } from "./session-rhythm";
 import { TimelinePager, TURNS_PER_PAGE, useTimelinePage } from "./timeline-pages";
 import { useRuleName } from "@/lib/use-rule-name";
 
@@ -108,27 +109,19 @@ export function SessionDetailView({
           <ArrowLeftIcon data-icon="inline-start" />
           {t("detail.back")}
         </Button>
-        <h1 className="text-xl font-semibold tracking-tight break-words sm:text-2xl">
+        <h1
+          className="line-clamp-2 text-xl font-semibold tracking-tight break-words sm:text-2xl"
+          title={session.title ?? undefined}
+        >
           {session.title ?? t("detail.untitled")}
         </h1>
       </div>
 
-      <SessionMeta session={session} />
+      <SessionSummaryStrip session={session} findingCount={findings?.length ?? null} flagged={new Set(findingsByTurn.keys())} />
 
       <SessionAiCard sessionId={session.id} />
 
       {findings && <FindingsPanel sessionId={session.id} findings={findings} />}
-
-      {(sessionNotes.length > 0 || viewer?.isLeader) && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("notes.sessionTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <TurnNotes sessionId={session.id} turnSeq={null} notes={sessionNotes} viewer={viewer} />
-          </CardContent>
-        </Card>
-      )}
 
       <section className="flex flex-col gap-3" aria-labelledby="timeline-heading">
         <h2 id="timeline-heading" className="scroll-mt-16 text-lg font-semibold">
@@ -161,6 +154,17 @@ export function SessionDetailView({
           ))}
         </section>
       )}
+
+      {(sessionNotes.length > 0 || viewer?.isLeader) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("notes.sessionTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TurnNotes sessionId={session.id} turnSeq={null} notes={sessionNotes} viewer={viewer} />
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
@@ -174,17 +178,68 @@ function MetaRow({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-function SessionMeta({ session }: { session: SessionDetail }) {
+/**
+ * Điều cần biết trước khi đọc session: ai, agent nào, lúc nào, tốn bao nhiêu, có mấy vấn đề, và dải nhịp.
+ * Các trường còn lại nằm trong "Thông tin kỹ thuật".
+ */
+function SessionSummaryStrip({
+  session,
+  findingCount,
+  flagged,
+}: {
+  session: SessionDetail;
+  findingCount: number | null;
+  flagged: ReadonlySet<number>;
+}) {
   const t = useTranslations("sessions");
   const format = useFormatter();
   const duration = sessionDuration(session);
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-4">
+        <dl className="flex flex-wrap gap-x-8 gap-y-3">
+          <MetaRow label={t("detail.meta.user")}>{session.user.name}</MetaRow>
+          <MetaRow label={t("detail.meta.agent")}>{t(`agents.${session.agent}`)}</MetaRow>
+          <MetaRow label={t("detail.meta.startedAt")}>
+            {format.dateTime(new Date(session.startedAt), { dateStyle: "medium", timeStyle: "short" })}
+          </MetaRow>
+          <MetaRow label={t("detail.meta.duration")}>
+            {duration ? t(`duration.${duration.key}`, duration.values) : t("list.running")}
+          </MetaRow>
+          <MetaRow label={t("detail.meta.turns")}>{format.number(session.turnCount)}</MetaRow>
+          <MetaRow label={t("list.columns.tokens")}>
+            {format.number(totalTokens(session.usage), { notation: "compact" })}
+          </MetaRow>
+          {findingCount !== null && (
+            <MetaRow label={t("detail.findingCount")}>
+              <span className={findingCount > 0 ? "text-warning font-semibold" : ""}>{findingCount}</span>
+            </MetaRow>
+          )}
+          {session.permissionMode === "bypass" && (
+            <MetaRow label={t("detail.meta.permissionMode")}>
+              <Badge variant="destructive">{t("permissionModes.bypass")}</Badge>
+            </MetaRow>
+          )}
+        </dl>
+        <SessionRhythm turns={session.turns} flagged={flagged} />
+        <details>
+          <summary className="cursor-pointer text-sm font-medium">{t("detail.technical")}</summary>
+          <div className="mt-3">
+            <SessionMeta session={session} />
+          </div>
+        </details>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SessionMeta({ session }: { session: SessionDetail }) {
+  const t = useTranslations("sessions");
+  const format = useFormatter();
   const tokens = session.usage;
 
   return (
-    <Card>
-      <CardContent>
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <MetaRow label={t("detail.meta.user")}>{session.user.name}</MetaRow>
           <MetaRow label={t("detail.meta.agent")}>
             {t(`agents.${session.agent}`)}
             {session.agentVersion && <span className="text-muted-foreground"> {session.agentVersion}</span>}
@@ -194,9 +249,6 @@ function SessionMeta({ session }: { session: SessionDetail }) {
           </MetaRow>
           <MetaRow label={t("detail.meta.model")}>
             <span className="font-mono text-xs">{session.model ?? "—"}</span>
-          </MetaRow>
-          <MetaRow label={t("detail.meta.startedAt")}>
-            {format.dateTime(new Date(session.startedAt), { dateStyle: "medium", timeStyle: "short" })}
           </MetaRow>
           <MetaRow label={t("detail.meta.repo")}>
             <span className="font-mono text-xs">{session.repoRemote}</span>
@@ -209,10 +261,6 @@ function SessionMeta({ session }: { session: SessionDetail }) {
               {session.cwdRelative === null ? "—" : session.cwdRelative || t("detail.meta.cwdRoot")}
             </span>
           </MetaRow>
-          <MetaRow label={t("detail.meta.duration")}>
-            {duration ? t(`duration.${duration.key}`, duration.values) : t("list.running")}
-          </MetaRow>
-          <MetaRow label={t("detail.meta.turns")}>{session.turnCount}</MetaRow>
           <MetaRow label={t("detail.meta.tokens")}>
             {t("list.tokensDetail", {
               input: format.number(tokens.input),
@@ -272,8 +320,6 @@ function SessionMeta({ session }: { session: SessionDetail }) {
             </MetaRow>
           )}
         </dl>
-      </CardContent>
-    </Card>
   );
 }
 
@@ -413,23 +459,23 @@ function TurnTimeline({
 }) {
   return (
     <ol className="flex flex-col gap-3">
-      {turns.map((turn) => (
+      {pairToolResults(turns).map(({ turn, result }) => (
         <li key={turn.seq}>
           <TurnItem
             turn={turn}
             findings={findingsByTurn?.get(turn.seq) ?? []}
             footer={
               <>
-                {(childrenByTurn.get(turn.seq) ?? []).map((child) => (
-                  <ChildSessionBlock key={child.id} child={child} projectId={projectId} />
-                ))}
-                {notes && (
-                  <TurnNotes
-                    sessionId={notes.sessionId}
-                    turnSeq={turn.seq}
-                    notes={notes.byTurn.get(turn.seq) ?? []}
-                    viewer={notes.viewer}
-                  />
+                {footerOf(turn)}
+                {result && (
+                  <div className="mt-2 border-t pt-2">
+                    <TurnItem
+                      turn={result}
+                      nested
+                      findings={findingsByTurn?.get(result.seq) ?? []}
+                      footer={footerOf(result)}
+                    />
+                  </div>
                 )}
               </>
             }
@@ -438,6 +484,42 @@ function TurnTimeline({
       ))}
     </ol>
   );
+
+  function footerOf(turn: SessionTurn) {
+    return (
+      <>
+        {(childrenByTurn.get(turn.seq) ?? []).map((child) => (
+          <ChildSessionBlock key={child.id} child={child} projectId={projectId} />
+        ))}
+        {notes && (
+          <TurnNotes
+            sessionId={notes.sessionId}
+            turnSeq={turn.seq}
+            notes={notes.byTurn.get(turn.seq) ?? []}
+            viewer={notes.viewer}
+          />
+        )}
+      </>
+    );
+  }
+}
+
+/** Ghép mỗi `tool_result` vào `tool_call` ngay trước nó (cùng tool) để đọc một lần. */
+function pairToolResults(turns: SessionTurn[]): { turn: SessionTurn; result?: SessionTurn }[] {
+  const rows: { turn: SessionTurn; result?: SessionTurn }[] = [];
+  for (const turn of turns) {
+    const last = rows.at(-1);
+    if (
+      turn.kind === "tool_result" &&
+      last &&
+      !last.result &&
+      last.turn.kind === "tool_call" &&
+      last.turn.tool?.name === turn.tool?.name
+    )
+      last.result = turn;
+    else rows.push({ turn });
+  }
+  return rows;
 }
 
 /** Session con (subagent) lồng trong session cha: thu gọn mặc định, mở thì tải turn của session con. */
@@ -513,10 +595,13 @@ export function TurnItem({
   turn,
   findings = [],
   footer,
+  nested = false,
 }: {
   turn: SessionTurn;
   findings?: SessionFinding[];
   footer?: React.ReactNode;
+  /** Kết quả tool nằm trong khối của lượt gọi: không vẽ khung riêng. */
+  nested?: boolean;
 }) {
   const t = useTranslations("sessions");
   const format = useFormatter();
@@ -530,19 +615,40 @@ export function TurnItem({
       id={`turn-${turn.seq}`}
       data-interrupted={turn.interrupted || undefined}
       className={[
-        "scroll-mt-16 rounded-lg border p-3 sm:p-4",
+        "group/turn relative scroll-mt-16",
+        nested ? "" : "rounded-lg border p-3 sm:p-4",
         isUserPrompt ? "bg-primary/5 border-primary/20" : "",
-        isTool ? "bg-muted/30 py-2 sm:py-2" : "",
+        isTool && !nested ? "bg-muted/30 py-2 sm:py-2" : "",
         turn.interrupted ? "border-l-4 border-l-amber-500" : "",
         findings.length > 0 ? "ring-destructive/40 ring-2" : "",
       ].join(" ")}
     >
       <header className="text-muted-foreground mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <span className="font-mono">#{turn.seq}</span>
-        <span className="text-foreground font-medium">{t(`detail.roles.${turn.role}`)}</span>
-        <span>· {t(`detail.kinds.${turn.kind}`)}</span>
+        {/* Kết quả tool được ghi với vai "user" trong log; hiện vai đó dễ hiểu nhầm là người gõ. */}
+        {turn.kind === "tool_result" ? (
+          <span className="text-foreground font-medium">{t(`detail.kinds.${turn.kind}`)}</span>
+        ) : (
+          <>
+            <span className="text-foreground font-medium">{t(`detail.roles.${turn.role}`)}</span>
+            <span>· {t(`detail.kinds.${turn.kind}`)}</span>
+          </>
+        )}
         <time dateTime={turn.ts}>· {format.dateTime(new Date(turn.ts), { timeStyle: "medium" })}</time>
         {turn.model && !isTool && <span className="font-mono">· {turn.model}</span>}
+        {turn.usage && (
+          <span
+            className="tabular-nums"
+            title={t("list.tokensDetail", {
+              input: format.number(turn.usage.input),
+              output: format.number(turn.usage.output),
+              cacheRead: format.number(turn.usage.cacheRead),
+              cacheWrite: format.number(turn.usage.cacheWrite),
+            })}
+          >
+            · {t("detail.turnTokens", { tokens: format.number(totalTokens(turn.usage), { notation: "compact" }) })}
+          </span>
+        )}
         {turn.reasoningEffort && <span>· {t("detail.reasoningEffort", { effort: turn.reasoningEffort })}</span>}
         {turn.interrupted && (
           <Badge variant="outline" className="border-amber-500 text-amber-700 dark:text-amber-400">

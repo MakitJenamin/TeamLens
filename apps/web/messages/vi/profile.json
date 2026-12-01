@@ -8,12 +8,9 @@
   },
   "totals": {
     "sessions": "Session",
-    "tokens": "Token"
+    "tokens": "Token (gồm cache)"
   },
   "radar": {
-    "title": "Điểm 5 nhóm kỹ năng",
-    "member": "Thành viên",
-    "team": "Trung bình team",
     "noScore": "Chưa có session được chấm."
   },
   "categories": {
@@ -32,7 +29,9 @@
       "tokens": "Token"
     },
     "team": "team {value}",
-    "noValue": "—"
+    "noValue": "—",
+    "chart": "Biểu đồ",
+    "table": "Bảng"
   },
   "patterns": {
     "title": "Thói quen cần sửa",
@@ -65,5 +64,8 @@
   },
   "error": {
     "title": "Không tải được hồ sơ thành viên"
+  },
+  "scores": {
+    "team": "team {value}"
   }
 }

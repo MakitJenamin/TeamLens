@@ -20,6 +20,6 @@ export default async function MePage({ params }: PageProps<"/[locale]/me">) {
 
   return <div className="space-y-6">
     <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-    <MyDataPanel name={me.user.name} role={me.user.role} />
+    <MyDataPanel name={me.user.name} role={me.user.role} email={me.user.email} memberships={me.memberships} />
   </div>;
 }

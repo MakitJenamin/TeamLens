@@ -26,6 +26,8 @@ export interface MemberOption {
   name: string;
 }
 
+import { cleanPrompt, isMachinePrompt } from "./cluster-text";
+
 const selectClass =
   "border-input bg-background dark:bg-input/30 h-8 rounded-lg border px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
@@ -100,7 +102,7 @@ export function SkillFinder({ projectId, members }: { projectId: string; members
         </Alert>
       ) : (
         <>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-sm tabular-nums">
             {t("summary", {
               analyzed: query.data.stats.promptsAnalyzed,
               clustered: query.data.stats.promptsClustered,
@@ -122,7 +124,7 @@ export function SkillFinder({ projectId, members }: { projectId: string; members
               </CardContent>
             </Card>
           ) : (
-            <ClusterTable
+            <Clusters
               projectId={projectId}
               clusters={query.data.clusters}
               showUsers={members !== null}
@@ -130,6 +132,26 @@ export function SkillFinder({ projectId, members }: { projectId: string; members
             />
           )}
         </>
+      )}
+    </div>
+  );
+}
+
+/** Cụm người gõ hiện trước; cụm do công cụ tự sinh thu gọn ở dưới. */
+function Clusters(props: { projectId: string; clusters: SkillCluster[]; showUsers: boolean; filters: ClusterFilters }) {
+  const t = useTranslations("skills");
+  const typed = props.clusters.filter((c) => !isMachinePrompt(c.label));
+  const machine = props.clusters.filter((c) => isMachinePrompt(c.label));
+  return (
+    <div className="flex flex-col gap-4">
+      {typed.length > 0 && <ClusterTable {...props} clusters={typed} />}
+      {machine.length > 0 && (
+        <details className="rounded-lg border p-3">
+          <summary className="cursor-pointer text-sm font-medium">{t("machine", { count: machine.length })}</summary>
+          <div className="mt-3">
+            <ClusterTable {...props} clusters={machine} />
+          </div>
+        </details>
       )}
     </div>
   );
@@ -186,7 +208,7 @@ function ClusterTable({
                     onClick={() => toggle(cluster.id)}
                   >
                     {expanded ? <ChevronDownIcon className="shrink-0" /> : <ChevronRightIcon className="shrink-0" />}
-                    <span className="line-clamp-2 break-words">{cluster.label}</span>
+                    <span className="line-clamp-2 break-words">{cleanPrompt(cluster.label)}</span>
                   </Button>
                 </TableCell>
                 <TableCell className="text-right align-top tabular-nums">

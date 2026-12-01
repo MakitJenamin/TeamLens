@@ -20,12 +20,13 @@ import {
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api/client";
 import type { SessionPage } from "@/lib/api/types";
+import { sessionDuration, totalTokens } from "../../../sessions/_components/format";
 import { rangeFrom, RANGE_WEEKS } from "../../../overview/_components/overview-range";
 import { SCORE_CATEGORIES } from "../../../overview/_components/overview-types";
+import { ScoreCards } from "../../../overview/_components/score-cards";
 import { VIZ_VARS } from "../../../overview/_components/viz-colors";
 import { ScoresChart } from "../../../overview/_components/weekly-charts";
 import { type MemberProfile, PROFILE_DEFAULT_WEEKS, RECENT_SESSIONS } from "./profile-types";
-import { ProfileRadar } from "./profile-radar";
 import { WeeklyReportCard } from "./weekly-report";
 import { displayExcerpt } from "@/lib/excerpt";
 import { useRuleName } from "@/lib/use-rule-name";
@@ -110,44 +111,24 @@ export function ProfileDashboard({ projectId, userId }: { projectId: string; use
             <StatCard label={t("totals.tokens")} value={compact(profile.totals.tokens)} />
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("radar.title")}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {hasScores ? (
-                  <ProfileRadar
-                    data={SCORE_CATEGORIES.map((key) => ({
-                      label: t(`categories.${key}`),
-                      member: profile.scores[key],
-                      team: profile.teamScores[key],
-                    }))}
-                    memberName={profile.user.name}
-                    teamName={t("radar.team")}
-                  />
-                ) : (
-                  <p className="text-muted-foreground text-sm">{t("radar.noScore")}</p>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("trend.title")}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ScoresChart
-                  data={profile.weeks.map((w) => ({ label: weekLabel(w.week), ...w.scores }))}
-                  series={SCORE_CATEGORIES.map((key) => ({ key, name: t(`categories.${key}`) }))}
-                />
-              </CardContent>
-            </Card>
-          </div>
-
-          <TrendTable profile={profile} weekLabel={weekLabel} compact={compact} />
-
-          <WeeklyReportCard projectId={projectId} userId={userId} weeks={profile.weeks} />
+          {hasScores ? (
+            <ScoreCards
+              items={SCORE_CATEGORIES.map((key) => {
+                const own = profile.scores[key];
+                const team = profile.teamScores[key];
+                return {
+                  key,
+                  label: t(`categories.${key}`),
+                  value: own,
+                  delta: own !== undefined && team !== undefined ? own - team : undefined,
+                  compare: team,
+                  note: team === undefined ? undefined : t("scores.team", { value: team }),
+                };
+              })}
+            />
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("radar.noScore")}</p>
+          )}
 
           <Card>
             <CardHeader>
@@ -214,6 +195,11 @@ export function ProfileDashboard({ projectId, userId }: { projectId: string; use
               )}
             </CardContent>
           </Card>
+
+          <TrendBlock profile={profile} weekLabel={weekLabel} compact={compact} />
+
+          <WeeklyReportCard projectId={projectId} userId={userId} weeks={profile.weeks} />
+
         </div>
       )}
 
@@ -227,9 +213,57 @@ function StatCard({ label, value }: { label: string; value: string }) {
     <Card size="sm">
       <CardHeader>
         <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl tabular-nums">{value}</CardTitle>
+        <CardTitle className="text-2xl tabular-nums group-data-[size=sm]/card:text-2xl">{value}</CardTitle>
       </CardHeader>
     </Card>
+  );
+}
+
+/** Xu hướng theo tuần: cùng số liệu, xem bằng biểu đồ hoặc bảng. */
+function TrendBlock({
+  profile,
+  weekLabel,
+  compact,
+}: {
+  profile: MemberProfile;
+  weekLabel: (week: string) => string;
+  compact: (value: number) => string;
+}) {
+  const t = useTranslations("profile");
+  const [view, setView] = useState<"chart" | "table">("chart");
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="profile-trend">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="profile-trend" className="text-lg font-semibold tracking-tight">
+          {t("trend.title")}
+        </h2>
+        <div className="bg-muted flex rounded-lg p-0.5">
+          {(["chart", "table"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={view === item}
+              className="aria-pressed:bg-background rounded-md px-3 py-1 text-sm aria-pressed:font-medium aria-pressed:shadow-sm"
+              onClick={() => setView(item)}
+            >
+              {t(`trend.${item}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {view === "chart" ? (
+        <Card>
+          <CardContent>
+            <ScoresChart
+              data={profile.weeks.map((w) => ({ label: weekLabel(w.week), ...w.scores }))}
+              series={SCORE_CATEGORIES.map((key) => ({ key, name: t(`categories.${key}`) }))}
+            />
+          </CardContent>
+        </Card>
+      ) : (
+        <TrendTable profile={profile} weekLabel={weekLabel} compact={compact} />
+      )}
+    </section>
   );
 }
 
@@ -298,6 +332,10 @@ function RecentSessions({ projectId, userId }: { projectId: string; userId: stri
       api.get<SessionPage>(`/projects/${projectId}/sessions?userId=${userId}&limit=${RECENT_SESSIONS}`),
   });
   const items = query.data?.items ?? [];
+  const durationText = (session: SessionPage["items"][number]) => {
+    const duration = sessionDuration(session);
+    return duration ? tSessions(`duration.${duration.key}`, duration.values) : tSessions("list.running");
+  };
 
   return (
     <Card>
@@ -315,6 +353,9 @@ function RecentSessions({ projectId, userId }: { projectId: string; userId: stri
                 <TableHead>{t("recent.columns.startedAt")}</TableHead>
                 <TableHead>{t("recent.columns.agent")}</TableHead>
                 <TableHead>{t("recent.columns.title")}</TableHead>
+                <TableHead className="hidden md:table-cell">{tSessions("list.columns.workType")}</TableHead>
+                <TableHead className="hidden md:table-cell">{tSessions("list.columns.duration")}</TableHead>
+                <TableHead className="hidden text-right sm:table-cell">{tSessions("list.columns.tokens")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -330,6 +371,13 @@ function RecentSessions({ projectId, userId }: { projectId: string; userId: stri
                   </TableCell>
                   <TableCell>{tSessions(`agents.${session.agent}`)}</TableCell>
                   <TableCell className="max-w-xs truncate">{session.title ?? tSessions("list.untitled")}</TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {session.workType ? tSessions(`workTypes.${session.workType}`) : "—"}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">{durationText(session)}</TableCell>
+                  <TableCell className="hidden text-right tabular-nums sm:table-cell">
+                    {format.number(totalTokens(session.usage), { notation: "compact" })}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -354,10 +402,7 @@ function ProfileSkeleton() {
           <Skeleton key={i} className="h-24 rounded-xl" />
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Skeleton className="h-96 rounded-xl" />
-        <Skeleton className="h-96 rounded-xl" />
-      </div>
+      <Skeleton className="h-96 rounded-xl" />
     </div>
   );
 }

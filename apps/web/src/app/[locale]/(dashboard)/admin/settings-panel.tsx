@@ -7,7 +7,7 @@ import { api, ApiError } from "@/lib/api/client";
 import type { RedactionPattern, ServerSettings } from "@/lib/api/types";
 
 const inputClass = "h-9 rounded-md border bg-background px-2";
-const buttonClass = "bg-primary text-primary-foreground h-9 rounded-md px-4 disabled:opacity-50";
+const buttonClass = "bg-primary text-primary-foreground h-9 rounded-md px-4 text-sm font-medium disabled:opacity-50";
 const MAX_PATTERNS = 50;
 const CONFLICTS = new Set(["consent_version_conflict", "redaction_patterns_conflict", "retention_conflict"]);
 
@@ -28,7 +28,7 @@ export function SettingsPanel() {
   if (query.error || !query.data) return <p className="text-destructive text-sm" role="alert">{query.error?.message}</p>;
   // `key` theo phiên bản: form nạp lại giá trị sau mỗi lần lưu thành công.
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <RedactionSection key={`r-${query.data.redactionPatternsVersion}`} settings={query.data} onSaved={() => client.invalidateQueries({ queryKey: ["server-settings"] })} />
       <RetentionSection key={`t-${query.data.retentionVersion}`} settings={query.data} onSaved={() => client.invalidateQueries({ queryKey: ["server-settings"] })} />
       <ConsentSection key={`c-${query.data.consentText.version}`} settings={query.data} onSaved={() => client.invalidateQueries({ queryKey: ["server-settings"] })} />
@@ -73,12 +73,12 @@ function RedactionSection({ settings, onSaved }: SectionProps) {
   }
 
   return (
-    <section className="space-y-3" aria-labelledby="settings-redaction">
+    <section className="space-y-3 rounded-xl border p-5" aria-labelledby="settings-redaction">
       <h2 id="settings-redaction" className="text-lg font-semibold">{t("settingsRedaction")}</h2>
       <p className="text-muted-foreground text-sm">{t("settingsRedactionHelp")}</p>
-      <label className="grid gap-1 text-sm">{t("settingsSample")}
+      {items.length > 0 && <label className="grid gap-1 text-sm">{t("settingsSample")}
         <textarea className="min-h-16 rounded-md border bg-background p-2" maxLength={4096} value={sample} onChange={(event) => setSample(event.target.value)} />
-      </label>
+      </label>}
       {items.map((item, index) => (
         <div key={index} className="grid gap-2 rounded-md border p-3 text-sm">
           <div className="grid gap-2 sm:grid-cols-2">
@@ -128,7 +128,7 @@ function RetentionSection({ settings, onSaved }: SectionProps) {
   }
 
   return (
-    <section className="space-y-3" aria-labelledby="settings-retention">
+    <section className="space-y-3 rounded-xl border p-5" aria-labelledby="settings-retention">
       <h2 id="settings-retention" className="text-lg font-semibold">{t("settingsRetention")}</h2>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={forever} onChange={(event) => setForever(event.target.checked)} />{t("settingsForever")}</label>
       {!forever && (
@@ -173,7 +173,7 @@ function ConsentSection({ settings, onSaved }: SectionProps) {
   }
 
   return (
-    <section className="space-y-3" aria-labelledby="settings-consent">
+    <section className="space-y-3 rounded-xl border p-5" aria-labelledby="settings-consent">
       <h2 id="settings-consent" className="text-lg font-semibold">{t("settingsConsent")}</h2>
       <p className="text-muted-foreground text-sm">{t("settingsConsentVersion", { version: settings.consentText.version })}</p>
       <textarea className="min-h-48 w-full rounded-md border bg-background p-2 text-sm" aria-label={t("settingsConsent")} value={text} onChange={(event) => { setText(event.target.value); setConfirming(false); }} />

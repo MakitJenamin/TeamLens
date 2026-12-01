@@ -49,5 +49,6 @@
     "not_found": "Không tìm thấy dữ liệu.",
     "network_error": "Không kết nối được tới máy chủ.",
     "unknown": "Có lỗi xảy ra. Thử lại sau."
-  }
+  },
+  "needKey": "Thêm API key để AI chọn prompt tốt từ session của nhóm."
 }

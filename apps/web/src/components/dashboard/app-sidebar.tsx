@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import {
   Sidebar,
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { ProjectSummary, User } from "@/lib/api/types";
+import { defaultProject, rememberProject } from "@/lib/last-project";
 import { generalNavItems, isActivePath, projectNavItems, type NavItem } from "./nav-items";
 import { ProjectSwitcher } from "./project-switcher";
 import { UserMenu } from "./user-menu";
@@ -49,13 +51,25 @@ function NavLinks({ items }: { items: NavItem[] }) {
   );
 }
 
-export function AppSidebar({ user, projects }: { user: User; projects: ProjectSummary[] }) {
+export function AppSidebar({
+  user,
+  projects,
+  lastProjectId,
+}: {
+  user: User;
+  projects: ProjectSummary[];
+  /** Từ cookie, đọc ở server khi tải trang. */
+  lastProjectId?: string;
+}) {
   const t = useTranslations("nav");
   const params = useParams<{ projectId?: string }>();
-  // Đang ở trang chung (/me, /admin) thì dùng project đầu tiên cho nhóm link project.
-  // (giống trang chủ: ưu tiên project mình là thành viên).
-  const currentProjectId =
-    params.projectId ?? (projects.find((p) => p.isMember) ?? projects[0])?.id;
+  const [last, setLast] = useState(lastProjectId);
+  if (params.projectId && params.projectId !== last) setLast(params.projectId);
+  useEffect(() => {
+    if (params.projectId) rememberProject(params.projectId);
+  }, [params.projectId]);
+  // Đang ở trang chung (/me, /admin) thì nhóm link project trỏ về project vừa xem (giống trang chủ).
+  const currentProjectId = params.projectId ?? defaultProject(projects, last)?.id;
 
   return (
     <Sidebar collapsible="icon">

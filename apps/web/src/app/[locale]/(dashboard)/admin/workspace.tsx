@@ -82,7 +82,11 @@ function ActionForm({
         className="flex flex-wrap items-end gap-2"
       >
         {children}
-        <Button type="submit" variant={variant}>
+        <Button
+          type="submit"
+          variant={variant === "destructive" ? "ghost" : variant}
+          className={variant === "destructive" ? "text-destructive hover:text-destructive" : undefined}
+        >
           {label}
         </Button>
       </fieldset>
@@ -110,36 +114,31 @@ function roleLabel(t: ReturnType<typeof useTranslations<"admin">>, role: User["r
   return role === "leader" ? t("leader") : t("member");
 }
 
+/** Tài khoản chưa có email cần nhập email và mật khẩu khi nâng quyền: ẩn hai ô cho tới khi bấm nút. */
+function PromoteForm({ needsCredentials, children }: { needsCredentials: boolean; children: ReactNode }) {
+  const t = useTranslations("admin");
+  const [open, setOpen] = useState(false);
+  if (!needsCredentials) return children;
+  if (!open)
+    return (
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        {t("makeLeader")}
+      </Button>
+    );
+  return (
+    <div className="flex w-full flex-wrap items-end gap-2">
+      {children}
+      <Button variant="ghost" onClick={() => setOpen(false)}>
+        {t("cancel")}
+      </Button>
+    </div>
+  );
+}
+
 export function UserAdmin({ users, currentUserId }: { users: User[]; currentUserId: string }) {
   const t = useTranslations("admin");
   return (
     <div className="space-y-5">
-      <section className={panel}>
-        <h2 className="text-lg font-semibold">{t("createLeader")}</h2>
-        <p className="text-sm text-muted-foreground">{t("createLeaderHint")}</p>
-        <ActionForm
-          reset
-          label={t("createLeader")}
-          variant="default"
-          submit={(data) =>
-            api.post("/users", {
-              name: value(data, "name"),
-              email: value(data, "email"),
-              password: String(data.get("password")),
-            })
-          }
-        >
-          <Field name="name" label={t("name")} autoComplete="off" />
-          <Field name="email" label={t("email")} type="email" />
-          <Field
-            name="password"
-            label={t("password")}
-            type="password"
-            autoComplete="new-password"
-            minLength={PASSWORD_MIN_LENGTH}
-          />
-        </ActionForm>
-      </section>
       <section className={panel}>
         <h2 className="text-lg font-semibold">
           {t("users")} ({users.length})
@@ -154,6 +153,7 @@ export function UserAdmin({ users, currentUserId }: { users: User[]; currentUser
                   {user.email ? ` · ${user.email}` : ""}
                 </p>
               </div>
+              <div className="ml-auto flex flex-wrap items-start justify-end gap-2">
               {/* Không đổi vai trò của chính mình: member không có mật khẩu, tự hạ là tự khóa mình (API cũng chặn). */}
               {user.id === currentUserId ? null : user.role === "leader" ? (
                 <ActionForm
@@ -165,6 +165,7 @@ export function UserAdmin({ users, currentUserId }: { users: User[]; currentUser
                   submit={() => api.patch(`/users/${user.id}`, { role: "member" })}
                 />
               ) : (
+                <PromoteForm needsCredentials={!user.email}>
                 <ActionForm
                   label={t("makeLeader")}
                   submit={(data) => {
@@ -190,14 +191,42 @@ export function UserAdmin({ users, currentUserId }: { users: User[]; currentUser
                     </>
                   )}
                 </ActionForm>
+                </PromoteForm>
               )}
               {/* Gộp xóa user nguồn: không gộp tài khoản đang đăng nhập (API trả cannot_merge_self). */}
               {user.id !== currentUserId && <MergeUser user={user} users={users} />}
               <EraseUser user={user} currentUserId={currentUserId} />
+              </div>
             </li>
           ))}
         </ul>
       </section>
+      <details className={panel}>
+        <summary className="w-fit cursor-pointer text-sm font-medium">{t("createLeader")}</summary>
+        <p className="text-sm text-muted-foreground">{t("createLeaderHint")}</p>
+        <ActionForm
+          reset
+          label={t("createLeader")}
+          variant="default"
+          submit={(data) =>
+            api.post("/users", {
+              name: value(data, "name"),
+              email: value(data, "email"),
+              password: String(data.get("password")),
+            })
+          }
+        >
+          <Field name="name" label={t("name")} autoComplete="off" />
+          <Field name="email" label={t("email")} type="email" />
+          <Field
+            name="password"
+            label={t("password")}
+            type="password"
+            autoComplete="new-password"
+            minLength={PASSWORD_MIN_LENGTH}
+          />
+        </ActionForm>
+      </details>
     </div>
   );
 }
@@ -207,11 +236,14 @@ export function ProjectAdmin({
   project,
   members,
   users,
+  otherPatterns,
 }: {
   projects: ProjectSummary[];
   project: ProjectDetail | null;
   members: Member[];
   users: User[];
+  /** Mẫu repo → tên các project khác cũng khai báo mẫu đó. */
+  otherPatterns?: Record<string, string[]>;
 }) {
   const t = useTranslations("admin");
   const router = useRouter();
@@ -264,7 +296,7 @@ export function ProjectAdmin({
         </details>
       </aside>
       {project ? (
-        <ProjectSettings project={project} members={members} users={users} />
+        <ProjectSettings project={project} members={members} users={users} otherPatterns={otherPatterns} />
       ) : (
         <p className="text-muted-foreground">{t("noProjects")}</p>
       )}
@@ -276,10 +308,12 @@ function ProjectSettings({
   project,
   members,
   users,
+  otherPatterns = {},
 }: {
   project: ProjectDetail;
   members: Member[];
   users: User[];
+  otherPatterns?: Record<string, string[]>;
 }) {
   const t = useTranslations("admin");
   const path = `/projects/${project.id}`;
@@ -287,6 +321,38 @@ function ProjectSettings({
   const candidates = users.filter((u) => !memberIds.has(u.id));
   return (
     <div className="min-w-0 space-y-5">
+      <section className={panel}>
+        <h2 className="text-lg font-semibold">
+          {t("repos")} ({project.repos.length})
+        </h2>
+        <ActionForm
+          reset
+          variant="default"
+          label={t("addRepo")}
+          submit={(data) => api.post(path + "/repos", { remotePattern: value(data, "pattern") })}
+        >
+          <Field label={t("pattern")} name="pattern" placeholder="github.com/acme/*" />
+        </ActionForm>
+        {project.repos.length === 0 && <p className="text-warning text-sm">{t("repoNone")}</p>}
+        <ul>
+          {project.repos.map((repo) => (
+            <li key={repo.id} className={row}>
+              <div className="min-w-0">
+                <code className="break-all text-sm">{repo.remotePattern}</code>
+                {otherPatterns[repo.remotePattern] && (
+                  <p className="text-warning text-sm">{t("repoDuplicate", { projects: otherPatterns[repo.remotePattern].join(", ") })}</p>
+                )}
+              </div>
+              <ActionForm
+                variant="destructive"
+                label={t("remove")}
+                confirm={{ title: t("confirmRepo", { name: repo.remotePattern }) }}
+                submit={() => api.delete(path + "/repos/" + repo.id)}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
       <section className={panel}>
         <h2 className="break-words text-xl font-semibold">{project.name}</h2>
         <ActionForm
@@ -336,32 +402,6 @@ function ProjectSettings({
                 label={t("removeMember")}
                 confirm={{ title: t("confirmMember", { name: m.name }) }}
                 submit={() => api.delete(path + "/members/" + m.userId)}
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className={panel}>
-        <h2 className="text-lg font-semibold">
-          {t("repos")} ({project.repos.length})
-        </h2>
-        <ActionForm
-          reset
-          variant="default"
-          label={t("addRepo")}
-          submit={(data) => api.post(path + "/repos", { remotePattern: value(data, "pattern") })}
-        >
-          <Field label={t("pattern")} name="pattern" placeholder="github.com/acme/*" />
-        </ActionForm>
-        <ul>
-          {project.repos.map((repo) => (
-            <li key={repo.id} className={row}>
-              <code className="break-all text-sm">{repo.remotePattern}</code>
-              <ActionForm
-                variant="destructive"
-                label={t("remove")}
-                confirm={{ title: t("confirmRepo", { name: repo.remotePattern }) }}
-                submit={() => api.delete(path + "/repos/" + repo.id)}
               />
             </li>
           ))}

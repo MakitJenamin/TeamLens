@@ -1,10 +1,12 @@
 import { FolderOpenIcon } from "lucide-react";
+import { cookies } from "next/headers";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link, redirect } from "@/i18n/navigation";
 import { serverApi } from "@/lib/api/server";
 import type { MeResponse, ProjectSummary } from "@/lib/api/types";
+import { defaultProject, LAST_PROJECT_COOKIE } from "@/lib/last-project";
 
 export default async function DashboardHome({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
@@ -12,8 +14,8 @@ export default async function DashboardHome({ params }: PageProps<"/[locale]">) 
 
   const projects = await serverApi<ProjectSummary[]>("/projects");
   if (projects.length > 0) {
-    // Ưu tiên project mà mình là thành viên, rồi mới tới project bất kỳ (leader).
-    const first = projects.find((p) => p.isMember) ?? projects[0];
+    // Ưu tiên project vừa xem, rồi project mà mình là thành viên, rồi project bất kỳ (leader).
+    const first = defaultProject(projects, (await cookies()).get(LAST_PROJECT_COOKIE)?.value)!;
     redirect({ href: `/projects/${encodeURIComponent(first.id)}/overview`, locale });
   }
 

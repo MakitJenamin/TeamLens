@@ -8,12 +8,9 @@
   },
   "totals": {
     "sessions": "Sessions",
-    "tokens": "Tokens"
+    "tokens": "Tokens (incl. cache)"
   },
   "radar": {
-    "title": "Score in the 5 skill groups",
-    "member": "Member",
-    "team": "Team average",
     "noScore": "No scored sessions."
   },
   "categories": {
@@ -32,7 +29,9 @@
       "tokens": "Tokens"
     },
     "team": "team {value}",
-    "noValue": "—"
+    "noValue": "—",
+    "chart": "Chart",
+    "table": "Table"
   },
   "patterns": {
     "title": "Habits to fix",
@@ -65,5 +64,8 @@
   },
   "error": {
     "title": "Could not load the member profile"
+  },
+  "scores": {
+    "team": "team {value}"
   }
 }

@@ -5,7 +5,6 @@
   "devices": "Devices",
   "addDevice": "Add machine",
   "deviceLinkExpires": "Expires at {time}. Works once.",
-  "consents": "Consent history",
   "views": "Who viewed",
   "loading": "Loading...",
   "noDevices": "No devices yet.",
@@ -24,5 +23,7 @@
     "profile_view": "Viewed profile"
   },
   "sessionDeleted": "Session deleted",
-  "sessionAt": "Session started {date}"
+  "sessionAt": "Session started {date}",
+  "projects": "My projects",
+  "olderConsents": "{count} earlier consents"
 }

@@ -9,7 +9,7 @@ import type { Device, MemberStatus, MemberStatusList } from "@teamlens/schema";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api/client";
 import type { User } from "@/lib/api/types";
@@ -47,9 +47,14 @@ export function MembersPanel({ projectId, currentUserId, initialData, users }: P
   const items = query.data.items;
   const recent = items.filter((m) => isRecentJoin(m.joinedAt, now));
   const date = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium" });
+  const newestCli = items
+    .flatMap((m) => m.devices.map((d) => d.cliVersion))
+    .reduce((newest, v) => (compareVersions(v, newest) > 0 ? v : newest), "0");
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Ai cũng mới thì khối này chỉ lặp lại danh sách bên dưới. */}
+      {(recent.length < items.length || items.length === 0) && (
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -77,6 +82,7 @@ export function MembersPanel({ projectId, currentUserId, initialData, users }: P
           )}
         </CardContent>
       </Card>
+      )}
 
       <section aria-labelledby="members-list" className="flex flex-col gap-3">
         <h2 id="members-list" className="text-lg font-semibold">
@@ -90,6 +96,9 @@ export function MembersPanel({ projectId, currentUserId, initialData, users }: P
             isSelf={member.userId === currentUserId}
             users={users}
             now={now}
+            // Ai cũng mới thì nhãn "Mới" không phân biệt được gì.
+            showNew={recent.length < items.length && isRecentJoin(member.joinedAt, now)}
+            newestCli={newestCli}
           />
         ))}
       </section>
@@ -103,12 +112,16 @@ function MemberCard({
   isSelf,
   users,
   now,
+  showNew,
+  newestCli,
 }: {
   projectId: string;
   member: MemberStatus;
   isSelf: boolean;
   users: User[];
   now: Date;
+  showNew: boolean;
+  newestCli: string;
 }) {
   const t = useTranslations("members");
   const format = useFormatter();
@@ -126,74 +139,97 @@ function MemberCard({
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   return (
-    <Card id={`member-${member.userId}`} aria-label={member.name} className="scroll-mt-4">
-      <CardHeader className="gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <CardTitle>
-            <Link href={`/projects/${projectId}/members/${member.userId}`} className="underline-offset-4 hover:underline">
+    <Card id={`member-${member.userId}`} aria-label={member.name} size="sm" className="scroll-mt-4">
+      <CardContent className="grid items-start gap-3 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,1.5fr)_auto]">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/projects/${projectId}/members/${member.userId}`}
+              className="text-base font-medium underline-offset-4 hover:underline"
+            >
               {member.name}
             </Link>
-          </CardTitle>
-          <Badge variant={member.role === "leader" ? "default" : "secondary"}>{t(`role.${member.role}`)}</Badge>
-          {isRecentJoin(member.joinedAt, now) && <Badge variant="outline">{t("newBadge")}</Badge>}
+            <Badge variant={member.role === "leader" ? "default" : "secondary"}>{t(`role.${member.role}`)}</Badge>
+            {showNew && <Badge variant="outline">{t("newBadge")}</Badge>}
+          </div>
+          <p className="text-muted-foreground flex flex-wrap gap-x-3 text-sm">
+            <span>
+              {member.lastSessionAt ? t("lastSession", { date: date(member.lastSessionAt) }) : t("noSession")}
+            </span>
+            <span>{t("joinedOn", { date: date(member.joinedAt) })}</span>
+            {member.email && <span>{member.email}</span>}
+          </p>
         </div>
-        <CardDescription className="flex flex-wrap gap-x-4 gap-y-1">
-          {member.email && <span>{member.email}</span>}
-          <span>{t("joinedOn", { date: date(member.joinedAt) })}</span>
-          <span>
-            {member.lastSessionAt
-              ? t("lastSession", { date: date(member.lastSessionAt) })
-              : t("noSession")}
-          </span>
-        </CardDescription>
-        <div className="flex flex-wrap items-start gap-2">
-          <Button
-            variant="outline"
-            render={<Link href={`/projects/${projectId}/members/${member.userId}`} />}
-            nativeButton={false}
-          >
-            {t("profile")}
-          </Button>
-          {!isSelf && (
-            <Button
-              variant="destructive"
-              disabled={remove.isPending}
-              onClick={() => setConfirmRemove(true)}
-            >
-              {t("remove")}
-            </Button>
-          )}
-          <ConfirmDialog
-            open={confirmRemove}
-            onOpenChange={setConfirmRemove}
-            title={t("confirmRemove", { name: member.name })}
-            confirmLabel={t("confirmRemoveAction")}
-            onConfirm={() => remove.mutate()}
-          />
-          {/* Gộp xóa user nguồn: không gộp tài khoản đang đăng nhập (API trả cannot_merge_self). */}
-          {!isSelf && <MergeUser user={user} users={users} />}
-        </div>
-      </CardHeader>
-      <CardContent>
         {member.devices.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("noDevices")}</p>
         ) : (
-          <ul aria-label={t("devices")} className="divide-y rounded-lg border">
+          <ul aria-label={t("devices")} className="min-w-0 divide-y rounded-lg border">
             {member.devices.map((device) => (
-              <DeviceRow key={device.id} projectId={projectId} device={device} now={now} />
+              <DeviceRow key={device.id} projectId={projectId} device={device} now={now} newestCli={newestCli} />
             ))}
           </ul>
         )}
+        {!isSelf && (
+          <details className="lg:justify-self-end">
+            <summary className="hover:bg-muted w-fit cursor-pointer rounded-lg border px-3 py-1.5 text-sm">
+              {t("actions")}
+            </summary>
+            <div className="mt-2 flex flex-wrap items-start gap-2">
+              <Button
+                variant="ghost"
+                className="text-destructive hover:text-destructive"
+                disabled={remove.isPending}
+                onClick={() => setConfirmRemove(true)}
+              >
+                {t("remove")}
+              </Button>
+              {/* Gộp xóa user nguồn: không gộp tài khoản đang đăng nhập (API trả cannot_merge_self). */}
+              <MergeUser user={user} users={users} />
+            </div>
+          </details>
+        )}
+        <ConfirmDialog
+          open={confirmRemove}
+          onOpenChange={setConfirmRemove}
+          title={t("confirmRemove", { name: member.name })}
+          confirmLabel={t("confirmRemoveAction")}
+          onConfirm={() => remove.mutate()}
+        />
       </CardContent>
     </Card>
   );
 }
 
-function DeviceRow({ projectId, device, now }: { projectId: string; device: Device; now: Date }) {
+/** So hai phiên bản `a.b.c`: âm khi `a` cũ hơn `b`. */
+function compareVersions(a: string, b: string): number {
+  return a.localeCompare(b, undefined, { numeric: true });
+}
+
+/** Quá mức này không thấy máy thì đánh dấu cần xem. */
+const STALE_DEVICE_MS = 2 * 24 * 60 * 60_000;
+
+function DeviceRow({
+  projectId,
+  device,
+  now,
+  newestCli,
+}: {
+  projectId: string;
+  device: Device;
+  now: Date;
+  /** Phiên bản `tl` mới nhất đang có trong project. */
+  newestCli: string;
+}) {
   const t = useTranslations("members");
   const client = useQueryClient();
   const badge = deviceBadge(device, now);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const stale =
+    !device.revokedAt &&
+    device.status === "offline" &&
+    Boolean(device.lastSeenAt) &&
+    now.getTime() - new Date(device.lastSeenAt!).getTime() > STALE_DEVICE_MS;
+  const outdated = !device.revokedAt && compareVersions(device.cliVersion, newestCli) < 0;
   const revoke = useMutation({
     mutationFn: () => api.post<void>(`/devices/${device.id}/revoke`),
     onSuccess: () => {
@@ -215,7 +251,8 @@ function DeviceRow({ projectId, device, now }: { projectId: string; device: Devi
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <Badge variant={badge.variant}>{"count" in badge ? t(`status.${badge.key}`, { count: badge.count }) : t(`status.${badge.key}`)}</Badge>
+        {outdated && <Badge variant="outline" className="border-warning text-warning">{t("outdated")}</Badge>}
+        <Badge variant={badge.variant} className={stale ? "border-warning text-warning" : undefined}>{"count" in badge ? t(`status.${badge.key}`, { count: badge.count }) : t(`status.${badge.key}`)}</Badge>
         {!device.revokedAt && (
           <Button
             size="sm"
