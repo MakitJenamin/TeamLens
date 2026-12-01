@@ -139,7 +139,7 @@ describe("dòng thời gian chia trang", () => {
 
   it("link lượt trong danh sách vấn đề chuyển sang trang có lượt đó", async () => {
     renderWithProviders(<SessionDetailView session={makeSession(120)} />);
-    const link = await screen.findByRole("link", { name: /75/ });
+    const link = await screen.findByRole("link", { name: "Lượt 75" });
     expect(link).toHaveAttribute("href", "#turn-75");
     // jsdom không tự phát hashchange khi bấm link hash, nên đổi hash và phát sự kiện như trình duyệt.
     await act(async () => {

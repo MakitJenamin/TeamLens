@@ -1,9 +1,9 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { AlertCircleIcon, BotIcon, InboxIcon, SearchIcon, SearchXIcon } from "lucide-react";
+import { AlertCircleIcon, BotIcon, ChevronDownIcon, ChevronRightIcon, InboxIcon, SearchIcon, SearchXIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useId, useState } from "react";
+import { Fragment, useEffect, useId, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -238,7 +238,8 @@ export function SessionList({ projectId, members }: { projectId: string; members
         </Card>
       ) : (
         <>
-          <SessionTable projectId={projectId} sessions={sessions} />
+          {/* Đang tìm kiếm thì không gộp: mọi kết quả khớp phải thấy được. */}
+          <SessionTable projectId={projectId} sessions={sessions} groupAuto={!q} />
           {query.hasNextPage && (
             <div className="flex justify-center">
               <Button variant="outline" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
@@ -257,9 +258,31 @@ export function SessionList({ projectId, members }: { projectId: string; members
   );
 }
 
-function SessionTable({ projectId, sessions }: { projectId: string; sessions: SessionSummary[] }) {
+/** Model của session do công cụ tự mở để duyệt thay đổi, không phải người gõ. */
+const AUTO_REVIEW_MODEL = "codex-auto-review";
+const COLUMN_COUNT = 7;
+
+function SessionTable({
+  projectId,
+  sessions,
+  groupAuto,
+}: {
+  projectId: string;
+  sessions: SessionSummary[];
+  groupAuto: boolean;
+}) {
   const t = useTranslations("sessions");
   const format = useFormatter();
+  const [showAuto, setShowAuto] = useState(false);
+  const isAuto = (s: SessionSummary) => groupAuto && s.model === AUTO_REVIEW_MODEL;
+  const auto = sessions.filter(isAuto);
+  const days: { day: string; items: SessionSummary[] }[] = [];
+  for (const session of sessions.filter((s) => !isAuto(s))) {
+    const day = format.dateTime(new Date(session.startedAt), { dateStyle: "full" });
+    const last = days.at(-1);
+    if (last?.day === day) last.items.push(session);
+    else days.push({ day, items: [session] });
+  }
 
   return (
     <Table>
@@ -269,86 +292,130 @@ function SessionTable({ projectId, sessions }: { projectId: string; sessions: Se
           <TableHead>{t("list.columns.user")}</TableHead>
           <TableHead className="hidden sm:table-cell">{t("list.columns.agent")}</TableHead>
           <TableHead className="hidden md:table-cell">{t("list.columns.workType")}</TableHead>
-          <TableHead className="hidden lg:table-cell">{t("list.columns.model")}</TableHead>
-          <TableHead className="hidden md:table-cell">{t("list.columns.repo")}</TableHead>
-          <TableHead className="hidden md:table-cell">{t("list.columns.duration")}</TableHead>
+          <TableHead className="hidden lg:table-cell">{t("list.columns.branch")}</TableHead>
           <TableHead className="text-right">{t("list.columns.turns")}</TableHead>
           <TableHead className="hidden text-right sm:table-cell">{t("list.columns.tokens")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {sessions.map((s) => {
-          const duration = sessionDuration(s);
-          return (
-            <TableRow key={s.id}>
-              <TableCell className="max-w-72 align-top whitespace-normal">
-                <Link
-                  href={`/projects/${projectId}/sessions/${s.id}`}
-                  className="font-medium underline-offset-4 hover:underline"
-                >
-                  {format.dateTime(new Date(s.startedAt), { dateStyle: "short", timeStyle: "short" })}
-                </Link>
-                <p className="text-muted-foreground line-clamp-2 text-xs break-words">{s.title ?? t("list.untitled")}</p>
-                {s.match && (
-                  <Link
-                    href={`/projects/${projectId}/sessions/${s.id}#turn-${s.match.turnSeq}`}
-                    className="hover:bg-muted mt-1 block rounded text-xs break-words"
-                  >
-                    <span className="text-muted-foreground">{t("list.matchTurn", { seq: s.match.turnSeq })} </span>
-                    <SnippetText snippet={s.match.snippet} />
-                  </Link>
-                )}
-                {/* Màn hình hẹp ẩn bớt cột, nên gộp các giá trị đó vào đây. */}
-                <p className="text-muted-foreground mt-1 text-xs md:hidden">
-                  {[
-                    t(`agents.${s.agent}`),
-                    s.workType ? t(`workTypes.${s.workType}`) : null,
-                    `${format.number(totalTokens(s.usage), { notation: "compact" })} token`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                {s.childCount > 0 && (
-                  <Badge variant="outline" className="mt-1">
-                    <BotIcon />
-                    {t("list.children", { count: s.childCount })}
-                  </Badge>
-                )}
-              </TableCell>
-              <TableCell className="align-top">{s.user.name}</TableCell>
-              <TableCell className="hidden align-top sm:table-cell">
-                <Badge variant="secondary">{t(`agents.${s.agent}`)}</Badge>
-              </TableCell>
-              <TableCell className="hidden align-top md:table-cell">
-                {s.workType ? <Badge variant="outline">{t(`workTypes.${s.workType}`)}</Badge> : <span className="text-muted-foreground">—</span>}
-              </TableCell>
-              <TableCell className="hidden align-top font-mono text-xs lg:table-cell">{s.model ?? "—"}</TableCell>
-              <TableCell className="hidden max-w-56 align-top md:table-cell">
-                <span className="block truncate font-mono text-xs" title={s.repoRemote}>
-                  {s.repoRemote}
-                </span>
-                {s.branch && <span className="text-muted-foreground block truncate font-mono text-xs">{s.branch}</span>}
-              </TableCell>
-              <TableCell className="hidden align-top md:table-cell">
-                {duration ? t(`duration.${duration.key}`, duration.values) : t("list.running")}
-              </TableCell>
-              <TableCell className="text-right align-top tabular-nums">{s.turnCount}</TableCell>
-              <TableCell
-                className="hidden text-right align-top tabular-nums sm:table-cell"
-                title={t("list.tokensDetail", {
-                  input: format.number(s.usage.input),
-                  output: format.number(s.usage.output),
-                  cacheRead: format.number(s.usage.cacheRead),
-                  cacheWrite: format.number(s.usage.cacheWrite),
-                })}
-              >
-                {format.number(totalTokens(s.usage), { notation: "compact" })}
+        {days.map((group) => (
+          <Fragment key={group.day}>
+            <TableRow className="bg-muted/50 hover:bg-muted/50">
+              <TableCell colSpan={COLUMN_COUNT} className="text-muted-foreground py-1.5 text-xs font-medium">
+                {group.day}
               </TableCell>
             </TableRow>
-          );
-        })}
+            {group.items.map((s) => (
+              <SessionRow key={s.id} projectId={projectId} session={s} />
+            ))}
+          </Fragment>
+        ))}
+        {auto.length > 0 && (
+          <>
+            <TableRow className="bg-muted/50">
+              <TableCell colSpan={COLUMN_COUNT} className="py-1.5">
+                <button
+                  type="button"
+                  className="flex items-center gap-1 text-sm font-medium"
+                  aria-expanded={showAuto}
+                  onClick={() => setShowAuto((v) => !v)}
+                >
+                  {showAuto ? <ChevronDownIcon className="size-4" /> : <ChevronRightIcon className="size-4" />}
+                  {t("list.autoGroup", { count: auto.length })}
+                </button>
+              </TableCell>
+            </TableRow>
+            {showAuto && auto.map((s) => <SessionRow key={s.id} projectId={projectId} session={s} showDate />)}
+          </>
+        )}
       </TableBody>
     </Table>
+  );
+}
+
+function SessionRow({
+  projectId,
+  session: s,
+  showDate = false,
+}: {
+  projectId: string;
+  session: SessionSummary;
+  /** Dòng nằm ngoài nhóm ngày thì hiện cả ngày. */
+  showDate?: boolean;
+}) {
+  const t = useTranslations("sessions");
+  const format = useFormatter();
+  const duration = sessionDuration(s);
+  const started = new Date(s.startedAt);
+  const full = format.dateTime(started, { dateStyle: "short", timeStyle: "short" });
+  const durationText = duration ? t(`duration.${duration.key}`, duration.values) : t("list.running");
+
+  return (
+    <TableRow>
+      <TableCell className="max-w-96 align-top whitespace-normal">
+        <Link
+          href={`/projects/${projectId}/sessions/${s.id}`}
+          className="font-medium underline-offset-4 hover:underline"
+          aria-label={full}
+        >
+          {showDate ? full : format.dateTime(started, { timeStyle: "short" })}
+        </Link>
+        <span className="text-muted-foreground ml-2 text-xs" title={t("list.columns.duration")}>
+          {durationText}
+        </span>
+        <p className="text-muted-foreground line-clamp-2 text-xs break-words">{s.title ?? t("list.untitled")}</p>
+        {s.match && (
+          <Link
+            href={`/projects/${projectId}/sessions/${s.id}#turn-${s.match.turnSeq}`}
+            className="hover:bg-muted mt-1 block rounded text-xs break-words"
+          >
+            <span className="text-muted-foreground">{t("list.matchTurn", { seq: s.match.turnSeq })} </span>
+            <SnippetText snippet={s.match.snippet} />
+          </Link>
+        )}
+        {/* Màn hình hẹp ẩn bớt cột, nên gộp các giá trị đó vào đây. */}
+        <p className="text-muted-foreground mt-1 text-xs md:hidden">
+          {[
+            t(`agents.${s.agent}`),
+            s.workType ? t(`workTypes.${s.workType}`) : null,
+            `${format.number(totalTokens(s.usage), { notation: "compact" })} token`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        {s.childCount > 0 && (
+          <Badge variant="outline" className="mt-1">
+            <BotIcon />
+            {t("list.children", { count: s.childCount })}
+          </Badge>
+        )}
+      </TableCell>
+      <TableCell className="align-top">{s.user.name}</TableCell>
+      <TableCell className="hidden align-top sm:table-cell">
+        <Badge variant="secondary">{t(`agents.${s.agent}`)}</Badge>
+        <span className="text-muted-foreground mt-1 block font-mono text-xs">{s.model ?? "—"}</span>
+      </TableCell>
+      <TableCell className="hidden align-top md:table-cell">
+        {s.workType ? <Badge variant="outline">{t(`workTypes.${s.workType}`)}</Badge> : <span className="text-muted-foreground">—</span>}
+      </TableCell>
+      <TableCell className="hidden max-w-56 align-top lg:table-cell">
+        <span className="block truncate font-mono text-xs" title={s.repoRemote}>
+          {s.branch ?? "—"}
+        </span>
+      </TableCell>
+      <TableCell className="text-right align-top tabular-nums">{s.turnCount}</TableCell>
+      <TableCell
+        className="hidden text-right align-top tabular-nums sm:table-cell"
+        title={t("list.tokensDetail", {
+          input: format.number(s.usage.input),
+          output: format.number(s.usage.output),
+          cacheRead: format.number(s.usage.cacheRead),
+          cacheWrite: format.number(s.usage.cacheWrite),
+        })}
+      >
+        {format.number(totalTokens(s.usage), { notation: "compact" })}
+      </TableCell>
+    </TableRow>
   );
 }
 

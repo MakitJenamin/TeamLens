@@ -44,7 +44,7 @@ describe("SessionList", () => {
     expect(link).toHaveAttribute("href", "/projects/p-1/sessions/s-1");
     expect(screen.getByText("Prompt s-1")).toBeInTheDocument();
     expect(screen.getByText("5 phút")).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "Claude Code" })).toBeInTheDocument();
+    expect(screen.getByText("Claude Code", { selector: "[data-slot='badge']" })).toBeInTheDocument();
     expect(screen.getByText("1,5 N")).toBeInTheDocument();
     // Member không có bộ lọc người.
     expect(screen.queryByLabelText("Thành viên")).not.toBeInTheDocument();
@@ -90,8 +90,8 @@ describe("SessionList", () => {
     renderWithProviders(<SessionList projectId="p-1" members={null} />);
 
     const rows = await screen.findAllByRole("row");
-    expect(within(rows[1]).getByText("Sửa lỗi")).toBeInTheDocument();
-    expect(within(rows[2]).queryByText("Sửa lỗi")).not.toBeInTheDocument();
+    expect(within(rows[2]).getByText("Sửa lỗi")).toBeInTheDocument();
+    expect(within(rows[3]).queryByText("Sửa lỗi")).not.toBeInTheDocument();
     expect(String(fetchMock.mock.calls[0][0])).not.toContain("workType");
 
     await userEvent.selectOptions(screen.getByLabelText("Loại việc"), "refactor");

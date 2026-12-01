@@ -164,7 +164,14 @@ export function TurnNotes({
   if (notes.length === 0 && !canAdd) return null;
 
   return (
-    <div className="mt-2 flex flex-col gap-2">
+    <div
+      className={
+        // Lượt chưa có ghi chú: nút nằm ở góc khối, không chiếm thêm một dòng trống.
+        turnSeq !== null && notes.length === 0 && !adding
+          ? "absolute top-2 right-2"
+          : "mt-2 flex flex-col gap-2"
+      }
+    >
       {notes.length > 0 && (
         <ul className="flex flex-col gap-1.5" aria-label={t("listLabel")}>
           {notes.map((note) => (
@@ -179,7 +186,11 @@ export function TurnNotes({
           <Button
             variant="ghost"
             size="xs"
-            className="text-muted-foreground w-fit"
+            className={
+              turnSeq === null
+                ? "text-muted-foreground w-fit"
+                : "text-muted-foreground w-fit focus-visible:opacity-100 group-hover/turn:opacity-100 group-focus-within/turn:opacity-100 [@media(hover:hover)]:opacity-0"
+            }
             onClick={() => setAdding(true)}
             aria-label={turnSeq === null ? t("addSession") : t("addTurn", { seq: turnSeq })}
           >

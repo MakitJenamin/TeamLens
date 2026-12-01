@@ -20,10 +20,11 @@
       "model": "Model",
       "repo": "Repo / branch",
       "startedAt": "Started",
-      "duration": "Duration",
+      "duration": "First to last turn",
       "turns": "Turns",
-      "tokens": "Tokens",
-      "workType": "Type of work"
+      "tokens": "Tokens (excl. cache)",
+      "workType": "Type of work",
+      "branch": "Branch"
     },
     "untitled": "(no prompt yet)",
     "running": "Running",
@@ -34,7 +35,8 @@
     "tokensDetail": "Input {input} · output {output} · cache read {cacheRead} · cache write {cacheWrite}",
     "children": "{count, plural, one {# subagent session} other {# subagent sessions}}",
     "noResultsTitle": "No matching sessions",
-    "matchTurn": "Turn #{seq}:"
+    "matchTurn": "Turn #{seq}:",
+    "autoGroup": "{count} auto-review sessions"
   },
   "agents": {
     "claude_code": "Claude Code",
@@ -67,7 +69,7 @@
       "cwd": "Directory",
       "cwdRoot": "(repo root)",
       "startedAt": "Started",
-      "duration": "Duration",
+      "duration": "First to last turn",
       "turns": "Turns",
       "tokens": "Tokens",
       "device": "Device",
@@ -128,7 +130,9 @@
       "page": "Page {page}",
       "range": "Turns {from}–{to} / {total}"
     },
-    "turnTokens": "{tokens} token"
+    "turnTokens": "{tokens} token",
+    "technical": "Technical details",
+    "findingCount": "Findings"
   },
   "findings": {
     "title": "Issues",
@@ -214,5 +218,18 @@
     "docs": "Docs",
     "test": "Testing",
     "other": "Other"
+  },
+  "rhythm": {
+    "label": "Session rhythm",
+    "jump": {
+      "prompt": "Go to prompt at turn {seq}",
+      "error": "Go to error at turn {seq}",
+      "finding": "Go to finding at turn {seq}"
+    },
+    "legend": {
+      "prompt": "Prompt turn",
+      "error": "Error turn",
+      "finding": "Flagged turn"
+    }
   }
 }
