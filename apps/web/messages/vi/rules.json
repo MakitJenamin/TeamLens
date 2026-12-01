@@ -31,5 +31,13 @@
     "succeeded": "Hoàn tất",
     "failed": "Thất bại"
   },
-  "openSession": "Mở session"
+  "openSession": "Mở session",
+  "rerunFailed": "Chấm lại thất bại. Bấm \"Chấm lại\" để thử lần nữa.",
+  "search": "Tìm quy tắc",
+  "categoryFilter": "Nhóm",
+  "allCategories": "Mọi nhóm",
+  "noMatch": "Không có quy tắc khớp.",
+  "advice": "Lời khuyên",
+  "thresholdNumbers": "Ngưỡng",
+  "invalidNumber": "Ngưỡng phải là số."
 }

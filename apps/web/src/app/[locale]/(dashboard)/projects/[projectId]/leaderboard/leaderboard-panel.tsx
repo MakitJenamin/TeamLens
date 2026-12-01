@@ -25,6 +25,13 @@ export function LeaderboardPanel({ projectId, isLeader }: { projectId: string; i
   // Member khi leader chưa công khai bảng: chỉ hiện một dòng, không hiện bộ lọc vô dụng.
   const hidden = query.error instanceof ApiError && query.error.code === "leaderboard_disabled";
 
+  /** Ngày đầu và cuối kỳ theo UTC, viết theo ngôn ngữ đang xem. */
+  function rangeText(from: string, to: string) {
+    const range = leaderboardRange(from, to);
+    const day = (value: string) => format.dateTime(new Date(`${value}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
+    return { from: day(range.from), to: day(range.to) };
+  }
+
   function formatScore(score: number | null | undefined) {
     return score == null ? "—" : format.number(score, { maximumFractionDigits: 1 });
   }
@@ -70,13 +77,16 @@ export function LeaderboardPanel({ projectId, isLeader }: { projectId: string; i
     {query.isPending && <p className="text-muted-foreground">{t("loading")}</p>}
     {query.error && <p className="text-destructive" role="alert">{query.error.message}</p>}
     {data && <>
-      <p className="text-muted-foreground text-sm">{t("range", leaderboardRange(data.from, data.to))}</p>
+      <p className="text-muted-foreground text-sm">{t("range", rangeText(data.from, data.to))}</p>
       {!data.leaderboardEnabled ? <p>{t("disabled")}</p> : <>
-        {data.sessionsNeeded > 0 && <p className="rounded-lg border p-4">{t("progress", { count: data.mySessions, needed: data.sessionsNeeded })}</p>}
-        {data.entries.length === 0 ? <p className="rounded-lg border p-6 text-center">{t("empty")}</p> :
-          <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-lg text-sm">
-            <thead className="bg-muted/50"><tr><th className="px-4 py-3 text-left">{t("rank")}</th><th className="px-4 py-3 text-left">{t("member")}</th><th className="px-4 py-3 text-right">{t("sessions")}</th><th className="px-4 py-3 text-right">{t("score")}</th></tr></thead>
-            <tbody>{data.entries.map((entry) => <tr key={entry.rank} className="border-t"><td className="px-4 py-3">{entry.rank}</td><td className="px-4 py-3">{entry.name ?? t("anonymous")}{entry.isSelf ? ` (${t("you")})` : ""}</td><td className="px-4 py-3 text-right">{entry.sessions}</td><td className="px-4 py-3 text-right font-medium">{formatScore(category === "overall" ? entry.overall : entry.scores[category])}</td></tr>)}</tbody>
+        {data.entries.length > 0 && data.sessionsNeeded > 0 && <p className="rounded-lg border p-4">{t("progress", { count: data.mySessions, needed: data.sessionsNeeded })}</p>}
+        {data.entries.length === 0 ? <div className="rounded-lg border p-6 text-center">
+          <p>{t("empty")}</p>
+          {data.sessionsNeeded > 0 && <p className="text-muted-foreground mt-1 text-sm">{t("progress", { count: data.mySessions, needed: data.sessionsNeeded })}</p>}
+        </div> :
+          <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-3xl text-sm">
+            <thead className="bg-muted/50"><tr><th className="px-4 py-3 text-left">{t("rank")}</th><th className="px-4 py-3 text-left">{t("member")}</th><th className="px-4 py-3 text-right">{t("sessions")}</th>{categories.map((item) => <th key={item} aria-current={item === category ? "true" : undefined} className="aria-[current]:bg-muted px-4 py-3 text-right">{t(`categories.${item}`)}</th>)}</tr></thead>
+            <tbody>{data.entries.map((entry) => <tr key={entry.rank} className="border-t"><td className="px-4 py-3">{entry.rank}</td><td className="px-4 py-3">{entry.name ?? t("anonymous")}{entry.isSelf ? ` (${t("you")})` : ""}</td><td className="px-4 py-3 text-right">{entry.sessions}</td>{categories.map((item) => <td key={item} className={`px-4 py-3 text-right tabular-nums ${item === category ? "bg-muted/50 font-semibold" : ""}`}>{formatScore(item === "overall" ? entry.overall : entry.scores[item])}</td>)}</tr>)}</tbody>
           </table></div>}
       </>}
     </>}

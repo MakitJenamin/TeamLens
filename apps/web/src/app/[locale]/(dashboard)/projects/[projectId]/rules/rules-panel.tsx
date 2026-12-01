@@ -10,13 +10,15 @@ import { useRuleName } from "@/lib/use-rule-name";
 
 const statusActive = (status: RuleRerunStatus | null | undefined) => status?.status === "queued" || status?.status === "running";
 
-export function RulesPanel({ projectId }: { projectId: string }) {
+export function RulesPanel({ projectId, initialRuleKey }: { projectId: string; initialRuleKey?: string }) {
   const t = useTranslations("rules");
   const tOverview = useTranslations("overview");
   const tFindings = useTranslations("sessions.findings");
   const ruleName = useRuleName();
   const client = useQueryClient();
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(initialRuleKey ?? null);
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -37,7 +39,15 @@ export function RulesPanel({ projectId }: { projectId: string }) {
       void client.invalidateQueries({ queryKey: ["rules", projectId] });
     seenFinishedAt.current = finishedAt;
   }, [finishedAt, rerun.isSuccess, client, projectId]);
-  const selected = rules.data?.find((item) => item.key === selectedKey) ?? rules.data?.[0];
+  const needle = search.trim().toLocaleLowerCase();
+  const visible = (rules.data ?? []).filter(
+    (item) =>
+      (!categoryFilter || item.category === categoryFilter) &&
+      (!needle || `${ruleName(item.key)} ${item.key}`.toLocaleLowerCase().includes(needle)),
+  );
+  const categories = [...new Set((rules.data ?? []).map((item) => item.category))];
+  const selected = visible.find((item) => item.key === selectedKey) ?? visible[0];
+  const description = selected ? ruleText(selected.definition) : null;
 
   async function refresh() {
     await Promise.all([
@@ -81,7 +91,7 @@ export function RulesPanel({ projectId }: { projectId: string }) {
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
       <div><p className="font-medium">{t("rescoreTitle")}</p>
         <p className="text-muted-foreground text-sm">{rerun.data ? t(`statuses.${rerun.data.status}`) + ` · ${rerun.data.processedSessions}/${rerun.data.totalSessions}` : t("neverRun")}</p>
-        {rerun.data?.errorCode && <p className="text-destructive text-sm">{rerun.data.errorCode}</p>}
+        {rerun.data?.errorCode && <p className="text-destructive text-sm">{t("rerunFailed")}</p>}
       </div>
       <button className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm disabled:opacity-50" disabled={busy || statusActive(rerun.data)} onClick={() => void run()}>{t("rerun")}</button>
     </div>
@@ -90,9 +100,19 @@ export function RulesPanel({ projectId }: { projectId: string }) {
     {error && <p className="text-destructive text-sm" role="alert">{error}</p>}
     {rules.isPending && <p>{t("loading")}</p>}
     {rules.error && <p className="text-destructive">{rules.error.message}</p>}
+    {rules.data && <div className="flex flex-wrap gap-3">
+      <input type="search" aria-label={t("search")} placeholder={t("search")} value={search} onChange={(event) => setSearch(event.target.value)}
+        className="border-input bg-background h-9 min-w-56 rounded-md border px-3 text-sm" />
+      <select aria-label={t("categoryFilter")} value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}
+        className="border-input bg-background h-9 rounded-md border px-3 text-sm">
+        <option value="">{t("allCategories")}</option>
+        {categories.map((category) => <option key={category} value={category}>{tOverview(`categories.${category}`)}</option>)}
+      </select>
+    </div>}
+    {rules.data && visible.length === 0 && <p className="text-muted-foreground text-sm">{t("noMatch")}</p>}
     {rules.data && <div className="grid gap-5 lg:grid-cols-[minmax(14rem,18rem)_minmax(0,1fr)]">
       <div className="max-h-[36rem] overflow-auto rounded-lg border">
-        {rules.data.map((rule) => <button key={rule.key} type="button" onClick={() => { setSelectedKey(rule.key); setTrial(null); setNotice(""); }}
+        {visible.map((rule) => <button key={rule.key} type="button" onClick={() => { setSelectedKey(rule.key); setTrial(null); setNotice(""); }}
           className={`flex w-full items-center justify-between gap-2 border-b px-4 py-3 text-left text-sm last:border-b-0 ${selected?.key === rule.key ? "bg-muted" : "hover:bg-muted/50"}`}>
           <span><span className="block font-medium">{ruleName(rule.key)}</span><span className="text-muted-foreground">{tOverview(`categories.${rule.category}`)} · {tOverview(`findings.severity.${rule.severity}`)}</span></span>
           <span className="text-muted-foreground">{rule.enabled ? t("on") : t("off")}</span>
@@ -103,6 +123,8 @@ export function RulesPanel({ projectId }: { projectId: string }) {
           <p className="text-muted-foreground text-sm"><code>{selected.key}</code> · {t(selected.source === "project" ? "projectOverride" : "serverDefault")} · v{selected.version}</p></div>
           {selected.needsRerun && <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs text-amber-700 dark:text-amber-300">{t("needsRerun")}</span>}
         </div>
+        {description?.message && <p className="text-sm">{description.message}</p>}
+        {description?.advice && <p className="text-sm"><span className="font-medium">{t("advice")}:</span> {description.advice}</p>}
         <RuleEditor key={`${selected.key}/${selected.version}`} rule={selected} projectId={projectId} onSaved={refresh} />
         <div className="flex flex-wrap gap-2">
           <button className="rounded-md border px-3 py-2 text-sm disabled:opacity-50" disabled={busy} onClick={() => void testRule()}>{t("try50")}</button>
@@ -121,6 +143,20 @@ export function RulesPanel({ projectId }: { projectId: string }) {
   </div>;
 }
 
+/** Mô tả và lời khuyên trong định nghĩa quy tắc; `{{count}}`, `{{total}}` là số điền lúc chấm, hiện thành N, M. */
+function ruleText(definition: unknown): { message: string | null; advice: string | null } {
+  const record = (definition ?? {}) as Record<string, unknown>;
+  const text = (value: unknown) =>
+    typeof value === "string" ? value.replaceAll("{{total}}", "M").replace(/\{\{\w+\}\}/g, "N") : null;
+  return { message: text(record.message), advice: text(record.advice) };
+}
+
+/** Ngưỡng toàn số thì sửa bằng ô số; dạng khác giữ ô JSON. */
+function allNumbers(value: object): boolean {
+  const values = Object.values(value);
+  return values.length > 0 && values.every((v) => typeof v === "number");
+}
+
 function RuleEditor({ rule, projectId, onSaved }: { rule: ProjectRule; projectId: string; onSaved: () => Promise<void> }) {
   const t = useTranslations("rules");
   const tOverview = useTranslations("overview");
@@ -129,10 +165,15 @@ function RuleEditor({ rule, projectId, onSaved }: { rule: ProjectRule; projectId
   const [thresholds, setThresholds] = useState(JSON.stringify(rule.thresholds, null, 2));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const numeric = allNumbers(rule.thresholds);
+  const [numbers, setNumbers] = useState(() => Object.fromEntries(Object.entries(rule.thresholds).map(([k, v]) => [k, String(v)])));
   async function save() {
     setError(""); setSaving(true);
     try {
-      const parsed: unknown = JSON.parse(thresholds);
+      if (numeric && Object.values(numbers).some((v) => v.trim() === "" || !Number.isFinite(Number(v)))) throw new Error(t("invalidNumber"));
+      const parsed: unknown = numeric
+        ? Object.fromEntries(Object.entries(numbers).map(([k, v]) => [k, Number(v)]))
+        : JSON.parse(thresholds);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error(t("invalidJson"));
       await api.patch<ProjectRule>(`/projects/${projectId}/rules/${rule.key}`, { enabled, severity, thresholds: parsed });
       await onSaved();
@@ -146,9 +187,16 @@ function RuleEditor({ rule, projectId, onSaved }: { rule: ProjectRule; projectId
         {(["low", "medium", "high"] as const).map((level) => <option key={level} value={level}>{tOverview(`findings.severity.${level}`)}</option>)}
       </select>
     </label>
-    <label className="block text-sm">{t("thresholds")}
+    {numeric ? <fieldset className="flex flex-wrap gap-3 text-sm">
+      <legend className="mb-1">{t("thresholdNumbers")}</legend>
+      {Object.entries(numbers).map(([key, value]) => <label key={key} className="grid gap-1">
+        <code className="text-muted-foreground text-xs">{key}</code>
+        <input type="number" step="any" className="border-input bg-background w-36 rounded-md border px-3 py-2" value={value}
+          onChange={(event) => setNumbers({ ...numbers, [key]: event.target.value })} />
+      </label>)}
+    </fieldset> : <label className="block text-sm">{t("thresholds")}
       <textarea className="border-input bg-background mt-1 block min-h-32 w-full rounded-md border p-3 font-mono text-xs" value={thresholds} onChange={(event) => setThresholds(event.target.value)} />
-    </label>
+    </label>}
     {error && <p className="text-destructive text-sm" role="alert">{error}</p>}
     <button className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm disabled:opacity-50" disabled={saving} onClick={() => void save()}>{saving ? t("saving") : t("save")}</button>
   </div>;

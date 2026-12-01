@@ -31,5 +31,13 @@
     "succeeded": "Complete",
     "failed": "Failed"
   },
-  "openSession": "Open session"
+  "openSession": "Open session",
+  "rerunFailed": "Rescoring failed. Select \"Rescore\" to try again.",
+  "search": "Search rules",
+  "categoryFilter": "Category",
+  "allCategories": "All categories",
+  "noMatch": "No matching rules.",
+  "advice": "Advice",
+  "thresholdNumbers": "Thresholds",
+  "invalidNumber": "Thresholds must be numbers."
 }

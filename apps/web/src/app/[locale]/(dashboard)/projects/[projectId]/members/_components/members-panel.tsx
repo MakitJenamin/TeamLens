@@ -50,6 +50,8 @@ export function MembersPanel({ projectId, currentUserId, initialData, users }: P
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Ai cũng mới thì khối này chỉ lặp lại danh sách bên dưới. */}
+      {(recent.length < items.length || items.length === 0) && (
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -77,6 +79,7 @@ export function MembersPanel({ projectId, currentUserId, initialData, users }: P
           )}
         </CardContent>
       </Card>
+      )}
 
       <section aria-labelledby="members-list" className="flex flex-col gap-3">
         <h2 id="members-list" className="text-lg font-semibold">
@@ -156,7 +159,8 @@ function MemberCard({
           </Button>
           {!isSelf && (
             <Button
-              variant="destructive"
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
               disabled={remove.isPending}
               onClick={() => setConfirmRemove(true)}
             >
