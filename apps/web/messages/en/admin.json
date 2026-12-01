@@ -74,7 +74,9 @@
     "revoke": "Revoke",
     "confirmRevoke": "Revoke this invite link?",
     "revoked": "Invite link revoked",
-    "maxUsesPlaceholder": "Unlimited"
+    "maxUsesPlaceholder": "Unlimited",
+    "createdBy": "Created {date} by {name}",
+    "createdAt": "Created {date}"
   },
   "settings": "Settings",
   "settingsLoading": "Loading settings...",

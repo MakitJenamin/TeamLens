@@ -74,7 +74,9 @@
     "revoke": "Thu hồi",
     "confirmRevoke": "Thu hồi link mời này?",
     "revoked": "Đã thu hồi link mời",
-    "maxUsesPlaceholder": "Không giới hạn"
+    "maxUsesPlaceholder": "Không giới hạn",
+    "createdBy": "Tạo {date} bởi {name}",
+    "createdAt": "Tạo {date}"
   },
   "settings": "Cài đặt",
   "settingsLoading": "Đang tải cài đặt...",

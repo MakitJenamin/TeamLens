@@ -4,12 +4,23 @@ import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { api } from "@/lib/api/client";
-import type { Device, MyConsent, SessionViewPage } from "@/lib/api/types";
+import { Link } from "@/i18n/navigation";
+import type { Device, MeResponse, MyConsent, SessionViewPage } from "@/lib/api/types";
 import { osLabel } from "@/lib/os-label";
 import { deviceBadge } from "../projects/[projectId]/members/_components/device-status";
 import { AddDevice, myDevicesQuery } from "./add-device";
 
-export function MyDataPanel({ name, role }: { name: string; role: "leader" | "member" }) {
+export function MyDataPanel({
+  name,
+  role,
+  email,
+  memberships = [],
+}: {
+  name: string;
+  role: "leader" | "member";
+  email?: string | null;
+  memberships?: MeResponse["memberships"];
+}) {
   const t = useTranslations("me");
   const tStatus = useTranslations("members.status");
   const status = (device: Device) => { const badge = deviceBadge(device, new Date()); return "count" in badge ? tStatus(badge.key, { count: badge.count }) : tStatus(badge.key); };
@@ -25,7 +36,10 @@ export function MyDataPanel({ name, role }: { name: string; role: "leader" | "me
   const allViews = cursor ? [...pages, ...(views.data?.items ?? [])] : (views.data?.items ?? []);
   const date = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" });
   return <div className="space-y-6">
-    <section className="rounded-xl border p-5"><h2 className="text-lg font-semibold">{name}</h2><p className="text-muted-foreground text-sm">{role === "leader" ? t("leader") : t("member")}</p></section>
+    <section className="rounded-xl border p-5"><h2 className="text-lg font-semibold">{name}</h2><p className="text-muted-foreground text-sm">{role === "leader" ? t("leader") : t("member")}{email ? ` · ${email}` : ""}</p>
+      {memberships.length > 0 && <ul aria-label={t("projects")} className="mt-3 flex flex-wrap gap-2">{memberships.map((m) => <li key={m.projectId}>
+        <Link href={`/projects/${m.projectId}/overview`} className="hover:bg-muted inline-block rounded-lg border px-3 py-1.5 text-sm">{m.projectName}</Link></li>)}</ul>}
+    </section>
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="rounded-xl border p-5"><AddDevice title={t("devices")} />
         {devices.isPending && <p className="text-muted-foreground mt-3 text-sm">{t("loading")}</p>}
@@ -38,6 +52,7 @@ export function MyDataPanel({ name, role }: { name: string; role: "leader" | "me
         {consents.error && <p className="text-destructive mt-3 text-sm">{consents.error.message}</p>}
         {consents.data?.length === 0 && <p className="text-muted-foreground mt-3 text-sm">{t("noConsents")}</p>}
         <ul className="mt-3 divide-y">{consents.data?.map((consent) => <li key={consent.id} className="py-3 text-sm"><strong>{consent.deviceName ?? t("removedDevice")}</strong>
+          {consent.deviceStatus && <p className="text-muted-foreground">{t(`deviceStatus.${consent.deviceStatus}`)}</p>}
           <p className="text-muted-foreground">v{consent.textVersion} · {date(consent.grantedAt)} · {consent.revokedAt ? t("revoked") : t("granted")}</p>
           <p className="text-muted-foreground">{consent.backfill ? t("backfillYes") : t("backfillNo")}</p></li>)}</ul>
       </section>

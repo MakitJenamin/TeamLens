@@ -110,6 +110,27 @@ function roleLabel(t: ReturnType<typeof useTranslations<"admin">>, role: User["r
   return role === "leader" ? t("leader") : t("member");
 }
 
+/** Tài khoản chưa có email cần nhập email và mật khẩu khi nâng quyền: ẩn hai ô cho tới khi bấm nút. */
+function PromoteForm({ needsCredentials, children }: { needsCredentials: boolean; children: ReactNode }) {
+  const t = useTranslations("admin");
+  const [open, setOpen] = useState(false);
+  if (!needsCredentials) return children;
+  if (!open)
+    return (
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        {t("makeLeader")}
+      </Button>
+    );
+  return (
+    <div className="flex w-full flex-wrap items-end gap-2">
+      {children}
+      <Button variant="ghost" onClick={() => setOpen(false)}>
+        {t("cancel")}
+      </Button>
+    </div>
+  );
+}
+
 export function UserAdmin({ users, currentUserId }: { users: User[]; currentUserId: string }) {
   const t = useTranslations("admin");
   return (
@@ -165,6 +186,7 @@ export function UserAdmin({ users, currentUserId }: { users: User[]; currentUser
                   submit={() => api.patch(`/users/${user.id}`, { role: "member" })}
                 />
               ) : (
+                <PromoteForm needsCredentials={!user.email}>
                 <ActionForm
                   label={t("makeLeader")}
                   submit={(data) => {
@@ -190,6 +212,7 @@ export function UserAdmin({ users, currentUserId }: { users: User[]; currentUser
                     </>
                   )}
                 </ActionForm>
+                </PromoteForm>
               )}
               {/* Gộp xóa user nguồn: không gộp tài khoản đang đăng nhập (API trả cannot_merge_self). */}
               {user.id !== currentUserId && <MergeUser user={user} users={users} />}

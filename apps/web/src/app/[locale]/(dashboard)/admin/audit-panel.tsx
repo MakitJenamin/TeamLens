@@ -3,8 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
+import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api/client";
-import type { AuditPage, User } from "@/lib/api/types";
+import type { AuditPage, ProjectSummary, User } from "@/lib/api/types";
 
 /** Hành động audit có tên hiển thị trong `admin.auditActions` (khóa thay `.` bằng `_`). */
 const AUDIT_ACTIONS = [
@@ -16,7 +17,7 @@ const AUDIT_ACTIONS = [
 type Filters = { action: string; actorId: string; from: string; to: string };
 const empty: Filters = { action: "", actorId: "", from: "", to: "" };
 
-export function AuditPanel({ users }: { users: User[] }) {
+export function AuditPanel({ users, projects = [] }: { users: User[]; projects?: ProjectSummary[] }) {
   const t = useTranslations("admin");
   const actionLabel = (action: string) => {
     const key = `auditActions.${action.replaceAll(".", "_")}`;
@@ -24,6 +25,16 @@ export function AuditPanel({ users }: { users: User[] }) {
   };
   const targetLabel = (type: string) => (t.has(`auditTargets.${type}`) ? t(`auditTargets.${type}`) : type);
   const format = useFormatter();
+  /** Tên của đối tượng nếu tra được; không thì mã rút gọn (rê chuột để xem đủ). */
+  const targetName = (type: string, id: string | null) => {
+    if (!id) return null;
+    const project = type === "project" ? projects.find((p) => p.id === id) : undefined;
+    if (project)
+      return <Link href={`/projects/${project.id}/overview`} className="font-medium underline-offset-4 hover:underline">{project.name}</Link>;
+    const user = type === "user" ? users.find((u) => u.id === id) : undefined;
+    if (user) return <span className="font-medium">{user.name}</span>;
+    return <span className="text-muted-foreground font-mono text-xs" title={id}>{id.slice(0, 8)}</span>;
+  };
   const [draft, setDraft] = useState<Filters>(empty);
   const [filters, setFilters] = useState<Filters>(empty);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -61,7 +72,7 @@ export function AuditPanel({ users }: { users: User[] }) {
     {query.error && <p className="text-destructive text-sm" role="alert">{query.error.message}</p>}
     {rows.length === 0 && !query.isPending && <p className="text-muted-foreground text-sm">{t("auditEmpty")}</p>}
     <div className="overflow-x-auto"><table className="w-full min-w-xl text-sm"><thead><tr className="border-b text-left"><th className="py-2 pr-3">{t("auditTime")}</th><th className="py-2 pr-3">{t("auditActor")}</th><th className="py-2 pr-3">{t("auditAction")}</th><th className="py-2">{t("auditTarget")}</th></tr></thead>
-      <tbody>{rows.map((item) => <tr className="border-b" key={item.id}><td className="py-2 pr-3 whitespace-nowrap">{format.dateTime(new Date(item.at), { dateStyle: "medium", timeStyle: "short" })}</td><td className="py-2 pr-3">{item.actorName ?? t("auditDeleted")}</td><td className="py-2 pr-3">{actionLabel(item.action)}</td><td className="py-2 break-all">{targetLabel(item.targetType)} <span className="text-muted-foreground font-mono text-xs">{item.targetId}</span></td></tr>)}</tbody></table></div>
+      <tbody>{rows.map((item) => <tr className="border-b" key={item.id}><td className="py-2 pr-3 whitespace-nowrap">{format.dateTime(new Date(item.at), { dateStyle: "medium", timeStyle: "short" })}</td><td className="py-2 pr-3">{item.actorName ?? t("auditDeleted")}</td><td className="py-2 pr-3">{actionLabel(item.action)}</td><td className="py-2 break-all">{targetLabel(item.targetType)} {targetName(item.targetType, item.targetId)}</td></tr>)}</tbody></table></div>
     {query.data?.nextCursor && <button className="rounded-md border px-3 py-2 text-sm" onClick={() => { setPrevious(rows); setCursor(query.data!.nextCursor); }}>{t("auditMore")}</button>}
   </section>;
 }

@@ -3,6 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse, renderWithProviders } from "@/test/utils";
 import { MyDataPanel } from "./my-data-panel";
 
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, ...props }: { href: string } & React.ComponentProps<"a">) => <a href={href} {...props} />,
+}));
+
 afterEach(() => vi.restoreAllMocks());
 
 describe("MyDataPanel", () => {

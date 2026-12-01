@@ -24,5 +24,12 @@
     "profile_view": "Viewed profile"
   },
   "sessionDeleted": "Session deleted",
-  "sessionAt": "Session started {date}"
+  "sessionAt": "Session started {date}",
+  "projects": "My projects",
+  "deviceStatus": {
+    "online": "Online",
+    "offline": "Offline",
+    "paused": "Paused",
+    "consent_revoked": "Consent revoked on device"
+  }
 }

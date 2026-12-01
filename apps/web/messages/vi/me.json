@@ -1,6 +1,6 @@
 {
   "title": "Của tôi",
-  "leader": "Trưởng nhóm",
+  "leader": "Leader",
   "member": "Thành viên",
   "devices": "Thiết bị",
   "addDevice": "Thêm máy",
@@ -24,5 +24,12 @@
     "profile_view": "Xem hồ sơ"
   },
   "sessionDeleted": "Session đã xóa",
-  "sessionAt": "Session bắt đầu {date}"
+  "sessionAt": "Session bắt đầu {date}",
+  "projects": "Project của tôi",
+  "deviceStatus": {
+    "online": "Đang trực tuyến",
+    "offline": "Ngoại tuyến",
+    "paused": "Đang tạm dừng",
+    "consent_revoked": "Đã rút đồng ý trên máy"
+  }
 }
