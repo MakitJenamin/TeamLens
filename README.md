@@ -1,79 +1,125 @@
 # TeamLens
 
-Công cụ open-source, tự host, giúp leader xem thành viên trong team làm việc với AI coding agent (Claude Code, Codex) như thế nào: prompt gì, mắc thói quen nào cần sửa, tiến bộ ra sao theo thời gian.
+Nền tảng tự host giúp leader đánh giá cách thành viên làm việc với AI coding agent.
 
-- **CLI `tl`** (Rust, Windows) chạy nền trên máy thành viên, chỉ lấy session thuộc repo của dự án, che secret rồi gửi lên server.
-- **Server** (NestJS + Postgres) chấm điểm bằng quy tắc; tính năng AI chạy khi người dùng bấm, bằng API key của chính họ.
-- **Dashboard** (Next.js) cho leader và thành viên.
+TeamLens thu thập session Claude Code và Codex trên máy từng thành viên, chấm điểm theo năm nhóm kỹ năng và hiển thị trên dashboard. Leader đọc lại từng session, thấy thói quen cần sửa và theo dõi tiến bộ theo tuần. Thành viên xem dữ liệu của chính mình để tự cải thiện.
 
-Đặc tả: [docs/SPEC.md](docs/SPEC.md). License: [AGPL-3.0](LICENSE).
+- **Xem lại session:** prompt, câu trả lời, lệnh agent đã chạy, code đã sửa.
+- **Chấm điểm tự động:** chất lượng prompt, cung cấp context, vòng sửa lỗi, quản lý session, kiểm chứng kết quả.
+- **Tổng quan nhóm:** điểm theo tuần, hồ sơ từng người, bảng xếp hạng.
+- **AI:** tóm tắt session, báo cáo tuần, gợi ý skill. Chạy khi bấm, bằng API key của người bấm.
+- **MCP:** hỏi thẳng Claude Code, Codex về dữ liệu của mình.
 
-## Dựng server trên VPS
+## Mục lục
 
-Cần một VPS Linux (Ubuntu 22.04/24.04, 2 vCPU, 4 GB RAM, 40 GB SSD cho team 20 người) và một tên miền.
+- [Bối cảnh](#bối-cảnh)
+- [Cài đặt](#cài-đặt)
+  - [Leader: dựng server](#leader-dựng-server)
+  - [Thành viên: tham gia](#thành-viên-tham-gia)
+  - [Cập nhật](#cập-nhật)
+- [Sử dụng](#sử-dụng)
+- [Phát triển](#phát-triển)
+- [Đóng góp](#đóng-góp)
+- [Giấy phép](#giấy-phép)
 
-**1. Trỏ tên miền về VPS.** Trong trang quản lý DNS, tạo bản ghi **A** cho tên miền (vd. `teamlens.congty.com`) với giá trị là IP của VPS. Dùng Cloudflare thì để "DNS only" (đám mây xám).
+## Bối cảnh
 
-Chưa có tên miền thì dùng tên miễn phí:
-- [DuckDNS](https://www.duckdns.org): đăng nhập, tạo tên (vd. `teamlens-congty.duckdns.org`), điền IP của VPS.
-- [sslip.io](https://sslip.io): không cần đăng ký, dùng luôn `<IP nối bằng dấu gạch>.sslip.io` (vd. `203-0-113-5.sslip.io`). Đổi VPS là đổi tên.
+AI coding agent đã thành công cụ làm việc hằng ngày, nhưng hiệu quả giữa các thành viên chênh lệch lớn. Leader thấy task trễ hoặc code kém chất lượng, nhưng không thấy nguyên nhân: prompt mơ hồ, thiếu context, sa vào vòng sửa lỗi, nhận code mà không kiểm tra. TeamLens làm quá trình đó hiện ra, để leader kèm cặp đúng chỗ và mỗi người tự biết cần cải thiện gì.
 
-Chọn tên dùng lâu dài: đổi tên miền sau này thì cả nhóm phải `tl join` lại.
+Dữ liệu là công việc của thành viên, nên quyền riêng tư được đặt lên đầu:
 
-**2. Mở cổng 80 và 443.** SSH vào VPS:
+- Chỉ lấy session trong repo của dự án đã khai báo. Session ngoài phạm vi không rời máy, kể cả metadata.
+- Mật khẩu, key, đường dẫn cá nhân được che ngay trên máy trước khi gửi. `tl preview` cho xem đúng nội dung sẽ gửi.
+- Mỗi lần leader mở session của người khác đều được ghi lại, và người đó xem được.
+- Thành viên tạm dừng hoặc rút đồng ý bất cứ lúc nào.
+- Dữ liệu nằm trên server của chính nhóm.
+
+Hiện hỗ trợ Windows 10/11 với Claude Code và Codex. Đặc tả đầy đủ: [docs/SPEC.md](docs/SPEC.md).
+
+## Cài đặt
+
+### Leader: dựng server
+
+Cần một VPS Ubuntu 22.04 hoặc 24.04 (2 vCPU, 4 GB RAM, 40 GB SSD đủ cho 20 người) và một tên miền.
+
+**1. Trỏ tên miền về VPS.** Tạo bản ghi **A**, giá trị là IP của VPS. Dùng Cloudflare thì chọn "DNS only".
+
+Chưa có tên miền thì tạo miễn phí ở [DuckDNS](https://www.duckdns.org). Chọn tên dùng lâu dài: đổi tên thì cả nhóm phải cài lại.
+
+**2. Mở cổng.** SSH vào VPS bằng root:
 
 ```bash
-sudo ufw allow OpenSSH && sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw enable
+apt update && apt install -y ufw
+ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw enable
 ```
 
-Nếu nhà cung cấp có tường lửa riêng trên web, mở thêm ở đó, mỗi cổng một luật vào (inbound), nguồn `0.0.0.0/0`:
+Không dùng `snap install ufw`: bản snap chặn Docker ra mạng.
 
-| Nhà cung cấp | Chỗ mở |
-| --- | --- |
-| AWS EC2 | Instance → Security → Security group → Edit inbound rules → thêm HTTP và HTTPS |
-| AWS Lightsail | Instance → Networking → IPv4 Firewall → Add rule → HTTP, rồi HTTPS |
-| Google Cloud | VM → Edit → Firewall → tick "Allow HTTP traffic" và "Allow HTTPS traffic" |
-| Azure | VM → Networking → Add inbound port rule → cổng 80, rồi 443 |
-| DigitalOcean | Networking → Firewalls → firewall đang gắn với droplet → Inbound Rules → thêm HTTP và HTTPS |
-| Vultr, Hetzner | Firewall group đang gắn với máy → thêm luật TCP 80 và TCP 443 |
+Nhà cung cấp có tường lửa trên web (AWS, Google Cloud, Azure...) thì mở thêm TCP 80 và 443 ở đó.
 
-Không thấy mục tường lửa nào (nhiều nhà cung cấp trong nước) thì bỏ qua. Kiểm tra từ máy bạn sau bước 3: `curl -I http://<tên miền>` có trả lời là cổng đã mở.
-
-**3. Cài và chạy.**
+**3. Cài server.**
 
 ```bash
 git clone https://github.com/MakitJenamin/TeamLens.git && cd TeamLens && ./setup.sh
 ```
 
-Nhập tên miền, bấm Enter hai lần để tự sinh mật khẩu Postgres và khóa bí mật. Script cài Docker nếu chưa có, build và chạy server, HTTPS tự có.
+Nhập tên miền, Enter hai lần.
 
-**4. Mở `https://<tên miền>`**: tạo tài khoản leader, project, mẫu repo (vd. `github.com/congty/*`). Bước cuối có hai thứ:
-- **Máy của bạn:** lệnh cài `tl` và `tl join <tên miền>/d/<mã>`. Chạy trên máy của bạn để session của bạn lên dưới tên leader và agent có quyền leader qua MCP. Link dùng một lần, sống 30 phút; hết hạn thì vào Của tôi > Thêm máy lấy link mới.
-- **Link mời** để gửi cho nhóm.
+**4. Mở `https://<tên miền>`.** Tạo tài khoản, project và mẫu repo (vd. `github.com/congty/*`).
 
-**5. Cập nhật bản mới:** `cd TeamLens && git pull && ./setup.sh`, Enter để giữ tên miền.
+**5. Nối máy bạn vào server.** Để session của chính bạn cũng lên dashboard. Trên máy Windows của bạn, mở PowerShell:
 
-Sao lưu DB, xem log, xử lý lỗi: [deploy/README.md](deploy/README.md).
+```powershell
+irm https://github.com/MakitJenamin/TeamLens/releases/latest/download/install.ps1 | iex
+tl join https://<tên miền>/d/<mã>
+```
 
-## Thành viên tham gia
+Lệnh `tl join` đầy đủ hiện ở bước cuối trên web, bấm để chép. Lệnh hết hạn sau 30 phút; lấy lại ở **Của tôi > Thêm máy**.
 
-Trên máy Windows của mỗi người:
+**6. Gửi link mời cho nhóm.** Link nằm ở bước cuối trên web.
 
-1. Mở link mời, chạy lệnh cài `tl` hiện trên trang (PowerShell):
-   ```powershell
-   irm https://github.com/MakitJenamin/TeamLens/releases/latest/download/install.ps1 | iex
-   ```
-2. `tl join <link mời>`, Enter. Bước cuối hiện danh sách agent trên máy (Claude Code, Codex, Claude Desktop, Cursor) đã chọn sẵn: Space để bỏ chọn, Enter để cài TeamLens vào agent.
-3. Code bằng Claude Code hoặc Codex như thường. Session trong repo khớp mẫu tự lên dashboard. Hỏi agent về dữ liệu TeamLens ("session hôm qua của tôi mắc vấn đề gì?") cũng được.
-4. `tl open` để vào dashboard, `tl status` để xem trạng thái.
+Sao lưu, xem log, sửa lỗi: [deploy/README.md](deploy/README.md).
 
-Cài thêm agent sau này: `tl mcp install`. Gỡ khỏi agent: `tl mcp uninstall`.
+### Thành viên: tham gia
 
-Thêm máy thứ hai: trên máy cũ `tl open`, vào Của tôi > Thêm máy, chạy lệnh hiện ra trên máy mới. Đừng dùng lại link mời, vì nó tạo một người dùng mới.
+Trên máy Windows, mở PowerShell:
 
-## Môi trường dev
+```powershell
+irm https://github.com/MakitJenamin/TeamLens/releases/latest/download/install.ps1 | iex
+tl join <link mời>
+```
 
-Cài một lần: Node 22+, pnpm (`corepack enable`), Docker Desktop. Sửa CLI thì thêm [Rust](https://rustup.rs) và Visual Studio Build Tools (C++).
+Enter tới hết.
+
+### Cập nhật
+
+Server, trên VPS:
+
+```bash
+cd TeamLens && git pull && ./setup.sh
+```
+
+`tl`, khi được nhắc có bản mới:
+
+```powershell
+tl update
+```
+
+## Sử dụng
+
+Code bằng Claude Code hoặc Codex như thường. Session tự lên dashboard. Hỏi thẳng agent cũng được, vd. "session hôm qua của tôi có lỗi gì?".
+
+```powershell
+tl open           # mở dashboard
+tl status         # xem trạng thái
+tl mcp install    # nối thêm agent mới cài
+```
+
+**Thêm máy thứ hai:** trên máy cũ chạy `tl open`, vào **Của tôi > Thêm máy**, làm theo trên máy mới. Đừng dùng lại link mời: nó tạo ra một người mới.
+
+## Phát triển
+
+Cần Node 22+, pnpm (`corepack enable`), Docker Desktop. Sửa CLI thì thêm [Rust](https://rustup.rs) và Visual Studio Build Tools (C++).
 
 **Lần đầu:**
 
@@ -107,11 +153,19 @@ cargo run -p teamlens -- open
 
 Seed có sẵn mẫu repo `github.com/makitjenamin/teamlens`, nên session Claude Code mở trong chính repo này sẽ được gửi. `cargo build --release` ra `cli/target/release/tl.exe`.
 
-**Trước khi mở PR:**
+Quy ước, vùng sở hữu, đổi DB và contract: [AGENTS.md](AGENTS.md).
+
+## Đóng góp
+
+Hỏi đáp và báo lỗi ở [GitHub Issues](https://github.com/MakitJenamin/TeamLens/issues). Nhận pull request.
+
+Mỗi PR một nhánh `feat/<mã-task>-<tên-ngắn>`, commit theo [Conventional Commits](https://www.conventionalcommits.org), kèm test hoặc ghi cách đã tự test. Chạy trước khi mở PR:
 
 ```bash
 pnpm lint && pnpm typecheck && pnpm test
 cd cli && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-Quy ước, vùng sở hữu, đổi DB và contract: [AGENTS.md](AGENTS.md). Mỗi app có `AGENTS.md` riêng.
+## Giấy phép
+
+[AGPL-3.0-only](LICENSE) © MakitJenamin
