@@ -25,7 +25,9 @@ export async function readProviderError(
   const codes: string[] = [];
   let message = '';
   try {
-    const body = JSON.parse(raw) as {
+    const parsed = JSON.parse(raw) as unknown;
+    // Gemini (endpoint OpenAI) bọc lỗi trong mảng: `[{ "error": {...} }]`.
+    const body = (Array.isArray(parsed) ? parsed[0] : parsed) as {
       error?: { code?: unknown; type?: unknown; message?: unknown } | string;
       type?: unknown;
       message?: unknown;
@@ -56,7 +58,13 @@ export function classifyProviderError(info: ProviderErrorInfo): ApiError {
   const { status, codes } = info;
   const text = `${codes.join(' ')} ${info.message}`.toLowerCase();
   const detail = info.message ? `: ${info.message}` : ` (HTTP ${status})`;
-  if (status === 401 || status === 403 || codes.includes('invalid_api_key')) {
+  if (
+    status === 401 ||
+    status === 403 ||
+    codes.includes('invalid_api_key') ||
+    // Gemini: 400 "API key not valid. Please pass a valid API key."
+    /valid api key|api key not valid/.test(text)
+  ) {
     return llmError(
       'llm_key_invalid',
       `Nhà cung cấp AI từ chối API key${detail}`,
@@ -64,6 +72,8 @@ export function classifyProviderError(info: ProviderErrorInfo): ApiError {
   }
   if (
     status === 429 ||
+    // 402: hết credit trả trước (Gemini).
+    status === 402 ||
     codes.includes('insufficient_quota') ||
     text.includes('insufficient_quota')
   ) {
