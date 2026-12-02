@@ -7,7 +7,8 @@
 //! - Id session chỉ nằm ở tên thư mục `<uuid>` ([`AntigravityAdapter::conversation_id`]),
 //!   `source_id = antigravity:<uuid>`.
 //! - Transcript không ghi thư mục làm việc (bản CLI). Thư mục lấy từ
-//!   `<app>\conversation_summaries.db` ([`workspace`]); không có thì lấy `Cwd` của lệnh
+//!   `<app>\conversation_summaries.db` ([`workspace`]), rồi DB của các `<app>` khác (từ IDE
+//!   1.107, DB trong `antigravity\` là chỉ mục chung của mọi bản); không có thì lấy `Cwd` của lệnh
 //!   `run_command` đầu tiên; vẫn không có thì `cwd = None` và pipeline coi session nằm
 //!   ngoài phạm vi (không gửi gì).
 //! - Định dạng từng bước và cách chuẩn hóa ở [`normalize`].
@@ -142,8 +143,16 @@ impl Adapter for AntigravityAdapter {
         let app_dir = conversation_dir(&file.path)
             .and_then(Path::parent)
             .and_then(Path::parent);
+        // DB của chính bản đó trước, rồi DB của các bản khác: từ IDE 1.107, DB trong
+        // `antigravity\` là chỉ mục chung, có cả hội thoại cũ của IDE và CLI.
         let cwd = app_dir
-            .and_then(|dir| workspace::lookup(dir, id))
+            .and_then(|dir| {
+                let gemini = dir.parent()?;
+                let others = APP_DIRS.iter().map(|app| gemini.join(app));
+                std::iter::once(dir.to_path_buf())
+                    .chain(others.filter(|d| d != dir))
+                    .find_map(|d| workspace::lookup(&d, id))
+            })
             .or_else(|| normalize::first_command_cwd(&events));
         normalize::normalize(id, cwd, &events).into_iter().collect()
     }
