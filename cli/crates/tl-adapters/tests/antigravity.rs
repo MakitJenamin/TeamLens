@@ -188,7 +188,7 @@ fn cli_workspace_from_db_usage_and_broken_line() {
         .filter(|t| t.role == Role::Assistant)
         .all(|t| t.model == Some(Some("Gemini 4 Flash".into()))
             && t.reasoning_effort == Some(Some("low".into()))));
-    // Token cộng lại khớp log: input gồm cả phần đọc từ cache.
+    // Token cộng lại khớp log: `input_tokens` không gồm phần đọc từ cache.
     let (input, cached, output) = s
         .turns
         .iter()
@@ -196,7 +196,7 @@ fn cli_workspace_from_db_usage_and_broken_line() {
         .fold((0, 0, 0), |(i, c, o), u| {
             (i + u.input, c + u.cache_read.unwrap_or(0), o + u.output)
         });
-    assert_eq!(input + cached, 7504 + 9120 + 9800);
+    assert_eq!(input, 7504 + 9120 + 9800);
     assert_eq!(cached, 7000 + 9000);
     assert_eq!(output, 31 + 40 + 120);
     insta::assert_json_snapshot!(s);

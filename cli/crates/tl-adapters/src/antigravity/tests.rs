@@ -404,9 +404,96 @@ fn usage_goes_on_first_assistant_turn_of_step() {
     let usage = s.turns[1].usage.as_ref().unwrap();
     assert_eq!(
         (usage.input, usage.output, usage.cache_read),
-        (7000, 20, Some(500))
+        (7500, 20, Some(500))
     );
     assert!(s.turns[2].usage.is_none());
+}
+
+/// Shape của `agy` 1.5.22 (log thật): hai tool gọi song song, kết quả đều là `GENERIC`,
+/// tool sửa file dùng `Path`, id model nằm trên từng bước planner.
+#[test]
+fn cli_1_5_step_model_and_path_based_edit_tools() {
+    let generic =
+        |ts: &str, content: &str| step(ts, "MODEL", "GENERIC", json!({ "content": content }));
+    let mut first = planner(
+        "2026-12-02T10:19:30Z",
+        "",
+        json!([
+            { "name": "read_file", "args": { "Path": "C:\\w\\lib.rs", "StartLine": 1, "EndLine": 10 } },
+            { "name": "run_command", "args": { "CommandLine": "git log --oneline -3", "toolSummary": "log" } }
+        ]),
+    );
+    first["model"] = json!("gemini-4-hydrogen-high");
+    let mut write = planner(
+        "2026-12-02T10:19:38Z",
+        "",
+        json!([{ "name": "write_file", "args": { "Path": "C:\\w\\a.txt", "Content": "xin chào\n", "Overwrite": false } }]),
+    );
+    write["model"] = json!("gemini-4-hydrogen-high");
+    let mut edit = planner(
+        "2026-12-02T10:19:43Z",
+        "",
+        json!([{ "name": "edit_file", "args": { "Path": "C:\\w\\a.txt", "Target": "xin chào", "Replacement": "xin chào TeamLens" } }]),
+    );
+    edit["model"] = json!("gemini-4-pro");
+    let s = one(&[
+        prompt(
+            "2026-12-02T10:19:29Z",
+            "<USER_REQUEST>\nđọc rồi sửa\n</USER_REQUEST>",
+        ),
+        first,
+        generic(
+            "2026-12-02T10:19:32Z",
+            "Created At: x\nCompleted At: y\nmod a;",
+        ),
+        generic(
+            "2026-12-02T10:19:33Z",
+            "Created At: x\nCompleted At: y\n1eec0c9 feat",
+        ),
+        write,
+        generic(
+            "2026-12-02T10:19:40Z",
+            "Created At: x\nCompleted At: y\nCreated file",
+        ),
+        edit,
+        generic(
+            "2026-12-02T10:19:45Z",
+            "Created At: x\nCompleted At: y\nEdited file",
+        ),
+    ]);
+    let names: Vec<_> = s
+        .turns
+        .iter()
+        .map(|t| (t.kind, t.tool.as_ref().map(|x| x.name.as_str())))
+        .collect();
+    assert_eq!(
+        names,
+        vec![
+            (TurnKind::Prompt, None),
+            (TurnKind::ToolCall, Some("read_file")),
+            (TurnKind::ToolCall, Some("run_command")),
+            (TurnKind::ToolResult, Some("read_file")),
+            (TurnKind::ToolResult, Some("run_command")),
+            (TurnKind::ToolCall, Some("write_file")),
+            (TurnKind::ToolResult, Some("write_file")),
+            (TurnKind::ToolCall, Some("edit_file")),
+            (TurnKind::ToolResult, Some("edit_file")),
+        ]
+    );
+    assert_eq!(s.turns[4].output.as_ref().unwrap().text, "1eec0c9 feat");
+    // Id model: đuôi mức suy luận tách ra; id không có đuôi giữ mức trước đó.
+    assert_eq!(s.turns[1].model, Some(Some("gemini-4-hydrogen".into())));
+    assert_eq!(s.turns[1].reasoning_effort, Some(Some("high".into())));
+    assert_eq!(s.turns[7].model, Some(Some("gemini-4-pro".into())));
+    assert_eq!(s.turns[7].reasoning_effort, Some(Some("high".into())));
+    let created = s.turns[5].diff.as_ref().unwrap();
+    assert_eq!(
+        (created.path.as_str(), created.added, created.removed),
+        (r"C:\w\a.txt", 1, 0)
+    );
+    let edited = s.turns[7].diff.as_ref().unwrap();
+    assert_eq!((edited.added, edited.removed), (1, 1));
+    assert!(edited.patch.contains("+xin chào TeamLens"));
 }
 
 #[test]

@@ -81,7 +81,7 @@ expression: s
         "status": "ok"
       },
       "usage": {
-        "input": 2120,
+        "input": 9120,
         "output": 40,
         "cache_read": 7000
       },
@@ -109,7 +109,7 @@ expression: s
       "model": "Gemini 4 Flash",
       "text": "API thanh toán được gọi ở `src/pay.ts` dòng 12 qua `checkout(order)`.",
       "usage": {
-        "input": 800,
+        "input": 9800,
         "output": 120,
         "cache_read": 9000
       },

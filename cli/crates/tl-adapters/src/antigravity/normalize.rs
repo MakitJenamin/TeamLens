@@ -3,18 +3,20 @@
 //! Định dạng là nội bộ của Antigravity (không có tài liệu), kiểm chứng trên log thật của
 //! IDE và CLI. Mỗi dòng là một bước:
 //! `{ step_index, source, type, status, created_at, content?, thinking?, tool_calls?,
-//! exit_code?, error?, input_tokens?, output_tokens?, cache_read_tokens? }`.
+//! exit_code?, error?, model?, input_tokens?, output_tokens?, cache_read_tokens? }`.
 //!
 //! Mỗi bước được phân loại đúng một lần theo `(source, type)` ở [`Step::classify`]:
 //!
 //! - `USER_EXPLICIT`/`USER_INPUT` → prompt. Prompt thật nằm trong `<USER_REQUEST>`; phần
 //!   `<ADDITIONAL_METADATA>` (giờ máy, file đang mở) bị bỏ. `<USER_SETTINGS_CHANGE>` đổi
 //!   `Model Selection` sang `<Tên> (<Mức>)` → `model`, `reasoning_effort` của các turn
-//!   assistant sau đó.
+//!   assistant sau đó. Bản CLI mới ghi id model trên từng bước planner
+//!   (`model: "gemini-4-hydrogen-high"`): có thì dùng id đó, đuôi mức suy luận tách ra
+//!   `reasoning_effort`.
 //! - `MODEL`/`PLANNER_RESPONSE` → turn `reply` (nếu có `content`) rồi mỗi phần tử
-//!   `tool_calls` một turn `tool_call`; `thinking` không gửi. Token (`input_tokens` gồm cả
-//!   phần đọc từ cache như API Gemini, nên `usage.input = input - cache_read`) gắn vào turn
-//!   assistant đầu tiên của bước.
+//!   `tool_calls` một turn `tool_call`; `thinking` không gửi. Token gắn vào turn assistant
+//!   đầu tiên của bước; `input_tokens` không gồm phần đọc từ cache (log thật: input 3027,
+//!   cache_read 14136 ở bước thứ hai).
 //! - Bước `MODEL` khác (`RUN_COMMAND`, `VIEW_FILE`, `CODE_ACTION`...) là kết quả của tool
 //!   gọi sớm nhất chưa có kết quả (hàng đợi FIFO, theo thứ tự gọi). Lỗi khi `exit_code` khác
 //!   0 hoặc có `error`. Hai dòng đầu `Created At:`/`Completed At:` của output bị bỏ.
@@ -194,6 +196,12 @@ impl Builder {
 
     fn planner(&mut self, line: &Value, content: &str, ts: DateTime<Utc>) {
         self.pending.clear();
+        if let Some((model, effort)) = step_model(line) {
+            self.model = Some(model);
+            if effort.is_some() {
+                self.effort = effort;
+            }
+        }
         let first = self.turns.len();
         if !content.trim().is_empty() {
             let mut turn = Turn::new(0, Role::Assistant, TurnKind::Reply, ts);
@@ -387,17 +395,18 @@ fn edit_diff(name: &str, input: &Map<String, Value>) -> Option<Diff> {
     fn text<'a>(m: &'a Map<String, Value>, k: &str) -> Option<&'a str> {
         m.get(k).and_then(Value::as_str)
     }
-    let path = text(input, "TargetFile")?;
+    // IDE: `TargetFile`; CLI 1.5+: `Path`.
+    let path = text(input, "TargetFile").or_else(|| text(input, "Path"))?;
+    let replace = |target: &str, replacement: &str| {
+        let mut b = PatchBuilder::default();
+        b.replace(text(input, target)?, text(input, replacement)?);
+        b.finish(path)
+    };
     match name {
         "write_to_file" => created_file(path, text(input, "CodeContent")?),
-        "replace_file_content" => {
-            let mut b = PatchBuilder::default();
-            b.replace(
-                text(input, "TargetContent")?,
-                text(input, "ReplacementContent")?,
-            );
-            b.finish(path)
-        }
+        "write_file" => created_file(path, text(input, "Content")?),
+        "replace_file_content" => replace("TargetContent", "ReplacementContent"),
+        "edit_file" => replace("Target", "Replacement"),
         "multi_replace_file_content" => {
             let mut b = PatchBuilder::default();
             for chunk in input.get("ReplacementChunks")?.as_array()? {
@@ -413,15 +422,32 @@ fn edit_diff(name: &str, input: &Map<String, Value>) -> Option<Diff> {
     }
 }
 
-/// Token của bước planner (bản CLI). `input_tokens` gồm cả phần đọc từ cache.
+/// Mức suy luận có thể nằm ở đuôi id model.
+const EFFORT_SUFFIXES: [&str; 6] = ["minimal", "low", "medium", "high", "xhigh", "max"];
+
+/// Id model trên bước planner: `gemini-4-hydrogen-high` → (`gemini-4-hydrogen`,
+/// `Some("high")`). Id không có đuôi mức suy luận thì giữ nguyên, mức là `None`.
+fn step_model(line: &Value) -> Option<(String, Option<String>)> {
+    let id = line.get("model")?.as_str()?.trim();
+    if id.is_empty() {
+        return None;
+    }
+    let (name, effort) = match id.rsplit_once('-') {
+        Some((name, effort)) if !name.is_empty() && EFFORT_SUFFIXES.contains(&effort) => {
+            (name, Some(effort.to_owned()))
+        }
+        _ => (id, None),
+    };
+    Some((name.chars().take(128).collect(), effort))
+}
+
+/// Token của bước planner (bản CLI). `input_tokens` không gồm phần đọc từ cache.
 fn parse_usage(line: &Value) -> Option<Usage> {
     let num = |k: &str| line.get(k).and_then(Value::as_u64);
-    let input = num("input_tokens")?;
-    let cached = num("cache_read_tokens").unwrap_or(0);
     Some(Usage {
-        input: input.saturating_sub(cached),
+        input: num("input_tokens")?,
         output: num("output_tokens").unwrap_or(0),
-        cache_read: Some(cached),
+        cache_read: Some(num("cache_read_tokens").unwrap_or(0)),
         cache_write: None,
         estimated: None,
     })
