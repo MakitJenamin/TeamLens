@@ -25,7 +25,10 @@
           "claude_code",
           "codex",
           "copilot_vscode",
-          "antigravity"
+          "copilot_cli",
+          "antigravity",
+          "hermes",
+          "kilo_code"
         ],
         "description": "Chỉ session của agent này."
       },
@@ -163,7 +166,10 @@
                 "claude_code",
                 "codex",
                 "copilot_vscode",
-                "antigravity"
+                "copilot_cli",
+                "antigravity",
+                "hermes",
+                "kilo_code"
               ],
               "description": "Agent sinh ra session."
             },
