@@ -8,7 +8,7 @@
 //! - Đọc tăng dần dùng chung [`read_jsonl`] (dòng > 10 MB bị cắt, dòng hỏng đếm cảnh báo).
 
 mod normalize;
-mod patch;
+pub(crate) mod patch;
 
 use std::path::{Path, PathBuf};
 
