@@ -372,7 +372,11 @@ fn agent_label(agent: &str) -> &str {
     match agent {
         "claude_code" => "Claude Code",
         "codex" => "Codex",
+        "copilot_vscode" => "Copilot (VS Code)",
+        "copilot_cli" => "Copilot CLI",
         "antigravity" => "Antigravity",
+        "hermes" => "Hermes",
+        "kilo_code" => "Kilo Code",
         other => other,
     }
 }
