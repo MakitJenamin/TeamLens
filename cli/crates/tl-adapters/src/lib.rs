@@ -11,7 +11,7 @@
 //! | [`copilot_cli`] | GitHub Copilot CLI (`copilot`) | W1 |
 //! | [`hermes`] | Hermes Agent (Nous Research), đọc `state.db` | W2 |
 //! | [`kilo_code`] | Kilo Code (extension VS Code/JetBrains, CLI `kilo`; bản 7 trở lên) | W3 |
-//! | [`kiro`] | Kiro IDE 1.x và Kiro CLI (chung kho `~/.kiro/sessions`) | K1 |
+//! | [`kiro`] | Kiro IDE 1.x và Kiro CLI (chung kho `~/.kiro/sessions`, cả kho V2 `sessions\cli` của CLI) | K1, K2 |
 //!
 //! Quy tắc chung: bản ghi không nhận ra thì bỏ qua và đếm vào `parse_warnings`,
 //! không crash; dòng quá [`MAX_LINE_BYTES`] bị cắt; ghi lại `agent_version` đọc được.

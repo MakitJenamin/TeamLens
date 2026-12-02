@@ -225,4 +225,5 @@ như `computeWorkspaceHash` của Kiro.
 | `.../sess_7f3a.../sub-executions/subexec_5d6e7f80.jsonl` | Log subagent: session con `kiro:<id>:<sub>` |
 | `.../sess_0a1b.../` | Subagent chạy thành session riêng (`parentSessionId`), chế độ `plan`, model `auto` (bỏ), `delete_file` bị từ chối (`denied`) |
 | `kiro/1.4.154/sessions/_global/sess_global01/` | Không mở thư mục nào: không có `cwd` |
-| `kiro/1.4.154/sessions/cli/` | Kho V2 riêng của Kiro CLI: adapter phải bỏ qua |
+| `kiro/1.4.154/sessions/cli/` | Kho V2 riêng của Kiro CLI: bản V2 của session chính (cùng uuid với `sess_7f3a...`, tức đã chép sang KAS), `discover` phải bỏ; chuẩn hóa tay thì ra cùng `source_id` với bản KAS |
+| `kiro/cli-v2/sessions/cli/5b2c8e1a-....jsonl` + `.json` | Kho V2 của Kiro CLI, dữ liệu **tổng hợp** sinh bằng `kiro/make_cli_v2_fixture.py` theo tên trường trong chuỗi serde của `kiro-cli.exe` 3.8.1 (MSI Windows chính thức), mã tiền thân `aws/amazon-q-developer-cli@15cc8f3` và parser `getagentseal/codeburn`; không chép gì từ log thật. Prompt có ảnh, khối `thinking` (bỏ), `fs_write` `create` đường dẫn tương đối, `shell` lỗi (kết quả dạng `json`), dòng bị cắt, `fs_write` `strReplace`, kết quả không có lời gọi, `Compaction`, `CancelledPrompt`, `Clear`; token hai lượt trong `session_state` (ghép theo `message_ids`) |

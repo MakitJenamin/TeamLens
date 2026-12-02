@@ -8,12 +8,14 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-use tl_adapters::kiro::KiroAdapter;
+use tl_adapters::kiro::{KiroAdapter, Store};
 use tl_adapters::{Adapter, AgentKind, NormalizedSession, Offset, SourceFile};
 use tl_core::paths::PathContext;
 use tl_core::session::{IngestBatch, PermissionMode, SessionEnvelope, ToolStatus, TurnKind};
 
 const MAIN: &str = "sess_7f3a9c1e-2b4d-4e6f-8a0b-1c2d3e4f5a6b";
+/// `source_id` bỏ tiền tố `sess_`: trùng với bản V2 cùng uuid.
+const MAIN_ID: &str = "kiro:7f3a9c1e-2b4d-4e6f-8a0b-1c2d3e4f5a6b";
 const SUB: &str = "subexec_5d6e7f80";
 const CHILD: &str = "sess_0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const GLOBAL: &str = "sess_global01";
@@ -85,7 +87,7 @@ fn tools(s: &NormalizedSession) -> Vec<(&str, Option<ToolStatus>)> {
 }
 
 #[test]
-fn discover_bo_qua_kho_cli() {
+fn discover_bo_ban_v2_da_chep_sang_kas_va_hai_ban_cung_source_id() {
     let names: Vec<PathBuf> = files()
         .iter()
         .map(|f| f.path.strip_prefix(adapter_root()).unwrap().to_path_buf())
@@ -93,6 +95,23 @@ fn discover_bo_qua_kho_cli() {
     assert_eq!(names.len(), 4, "{names:?}");
     assert!(names.iter().all(|p| !p.starts_with("sessions/cli")));
     assert!(files().iter().all(|f| f.agent == AgentKind::Kiro));
+
+    // Bản V2 (bị bỏ ở `discover`) và bản KAS của nó ra cùng `source_id`: server thay bản V2.
+    let path = adapter_root()
+        .join("sessions/cli")
+        .join("7f3a9c1e-2b4d-4e6f-8a0b-1c2d3e4f5a6b.jsonl");
+    assert_eq!(KiroAdapter::log_ref(&path).unwrap().store, Store::CliV2);
+    let file = SourceFile {
+        agent: AgentKind::Kiro,
+        size: std::fs::metadata(&path).unwrap().len(),
+        modified: None,
+        path,
+    };
+    let (events, _) = adapter().read_incremental(&file, Offset(0)).unwrap();
+    let v2 = adapter().normalize(&file, events);
+    assert_eq!(v2.len(), 1);
+    assert_eq!(v2[0].session.source_id, MAIN_ID);
+    assert_eq!(load(MAIN, None).session.source_id, MAIN_ID);
 }
 
 fn adapter_root() -> PathBuf {
@@ -103,7 +122,7 @@ fn adapter_root() -> PathBuf {
 fn main_vibe_autopilot_edit_error_cancel() {
     let s = load(MAIN, None);
     assert_schema_valid(&s);
-    assert_eq!(s.session.source_id, format!("kiro:{MAIN}"));
+    assert_eq!(s.session.source_id, MAIN_ID);
     assert_eq!(s.cwd.as_deref(), Some(Path::new(CWD)));
     assert_eq!(s.session.permission_mode, Some(PermissionMode::AcceptEdits));
     assert_eq!(s.session.parent_source_id, None);
@@ -126,11 +145,8 @@ fn main_vibe_autopilot_edit_error_cancel() {
 fn sub_execution_la_session_con() {
     let s = load(MAIN, Some(SUB));
     assert_schema_valid(&s);
-    assert_eq!(s.session.source_id, format!("kiro:{MAIN}:{SUB}"));
-    assert_eq!(
-        s.session.parent_source_id.as_deref(),
-        Some(format!("kiro:{MAIN}").as_str())
-    );
+    assert_eq!(s.session.source_id, format!("{MAIN_ID}:{SUB}"));
+    assert_eq!(s.session.parent_source_id.as_deref(), Some(MAIN_ID));
     assert_eq!(tools(&s), [("grep_search", Some(ToolStatus::Ok))]);
     insta::assert_json_snapshot!("sub_execution", s);
 }
@@ -140,10 +156,7 @@ fn child_plan_tool_bi_tu_choi() {
     let s = load(CHILD, None);
     assert_schema_valid(&s);
     assert_eq!(s.session.permission_mode, Some(PermissionMode::Plan));
-    assert_eq!(
-        s.session.parent_source_id.as_deref(),
-        Some(format!("kiro:{MAIN}").as_str())
-    );
+    assert_eq!(s.session.parent_source_id.as_deref(), Some(MAIN_ID));
     assert_eq!(tools(&s), [("delete_file", Some(ToolStatus::Error))]);
     assert!(s.turns.iter().all(|t| t.model.is_none()), "auto bị bỏ");
     insta::assert_json_snapshot!("child_plan_denied", s);

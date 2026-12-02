@@ -1,0 +1,194 @@
+---
+source: crates/tl-adapters/tests/kiro_cli_v2.rs
+expression: s
+---
+{
+  "cwd": "C:\\Users\\dev\\work\\shop",
+  "session": {
+    "source_id": "kiro:5b2c8e1a-7d4f-4a3b-9c6e-0f1a2b3c4d5e",
+    "agent": "kiro",
+    "agent_version": null,
+    "repo_remote": "",
+    "branch": null,
+    "cwd_relative": null,
+    "started_at": "2026-11-30T09:00:00Z",
+    "ended_at": "2026-11-30T09:05:20.500Z",
+    "parent_source_id": null
+  },
+  "turns": [
+    {
+      "seq": 0,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-11-30T09:00:00Z",
+      "text": "Thêm file hello.py in ra Hello rồi chạy thử",
+      "attachments": [
+        {
+          "type": "image",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "seq": 1,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-11-30T09:00:00Z",
+      "model": "claude-sonnet-5.5",
+      "text": "Tôi sẽ tạo file rồi chạy.",
+      "usage": {
+        "input": 1400,
+        "output": 310,
+        "cache_read": 9000,
+        "cache_write": 2000
+      }
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-11-30T09:00:00Z",
+      "model": "claude-sonnet-5.5",
+      "tool": {
+        "name": "fs_write",
+        "input": {
+          "command": "create",
+          "content": "print('Hello')\n",
+          "path": "hello.py"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "C:\\Users\\dev\\work\\shop\\hello.py",
+        "patch": "@@ -0,0 +1,1 @@\n+print('Hello')\n",
+        "added": 1,
+        "removed": 0
+      }
+    },
+    {
+      "seq": 3,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-11-30T09:00:00Z",
+      "tool": {
+        "name": "fs_write",
+        "status": "ok"
+      },
+      "output": {
+        "text": "Đã tạo hello.py",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-11-30T09:00:00Z",
+      "model": "claude-sonnet-5.5",
+      "tool": {
+        "name": "shell",
+        "input": {
+          "command": "python hello.py",
+          "summary": "chạy thử"
+        },
+        "status": "error"
+      }
+    },
+    {
+      "seq": 5,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-11-30T09:00:00Z",
+      "tool": {
+        "name": "shell",
+        "status": "error"
+      },
+      "output": {
+        "text": "{\"exit_status\":\"1\",\"stderr\":\"python: not found\"}",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 6,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-11-30T09:00:00Z",
+      "model": "claude-sonnet-5.5",
+      "text": "Máy chưa có python trong PATH."
+    },
+    {
+      "seq": 7,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-11-30T09:03:00Z",
+      "text": "Đổi thành Xin chào"
+    },
+    {
+      "seq": 8,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-11-30T09:03:00Z",
+      "model": "claude-sonnet-5.5",
+      "tool": {
+        "name": "fs_write",
+        "input": {
+          "command": "strReplace",
+          "newStr": "Xin chào",
+          "oldStr": "Hello",
+          "path": "C:\\Users\\dev\\work\\shop\\hello.py"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "C:\\Users\\dev\\work\\shop\\hello.py",
+        "patch": "@@ -1,1 +1,1 @@\n-Hello\n+Xin chào\n",
+        "added": 1,
+        "removed": 1
+      },
+      "usage": {
+        "input": 1000,
+        "output": 120,
+        "cache_read": 14000,
+        "cache_write": 0
+      }
+    },
+    {
+      "seq": 9,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-11-30T09:03:00Z",
+      "tool": {
+        "name": "fs_write",
+        "status": "ok"
+      },
+      "output": {
+        "text": "ok",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 10,
+      "role": "system",
+      "kind": "compaction",
+      "ts": "2026-11-30T09:03:00Z",
+      "text": "Đã tạo hello.py và đổi lời chào."
+    },
+    {
+      "seq": 11,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-11-30T09:05:00Z",
+      "text": "Viết test"
+    },
+    {
+      "seq": 12,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-11-30T09:05:00Z",
+      "model": "claude-sonnet-5.5",
+      "text": "Đang viết test...",
+      "interrupted": true
+    }
+  ],
+  "parse_warnings": 2
+}

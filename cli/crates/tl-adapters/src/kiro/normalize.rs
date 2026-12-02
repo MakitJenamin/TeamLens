@@ -42,6 +42,7 @@ use tl_core::session::{
     Session, Tool, ToolStatus, Turn, TurnKind,
 };
 
+use super::source_key;
 use crate::claude_code::diff::{created_file, PatchBuilder};
 use crate::RawEvent;
 
@@ -287,14 +288,14 @@ impl Builder {
         };
         let (source_id, parent_source_id) = match sub {
             Some(sub) => (
-                AgentKind::Kiro.source_id(&format!("{id}:{sub}")),
-                Some(AgentKind::Kiro.source_id(id)),
+                AgentKind::Kiro.source_id(&format!("{}:{sub}", source_key(id))),
+                Some(AgentKind::Kiro.source_id(source_key(id))),
             ),
             None => (
-                AgentKind::Kiro.source_id(id),
+                AgentKind::Kiro.source_id(source_key(id)),
                 meta_str("parentSessionId")
                     .filter(|p| !p.is_empty() && *p != id)
-                    .map(|p| AgentKind::Kiro.source_id(p)),
+                    .map(|p| AgentKind::Kiro.source_id(source_key(p))),
             ),
         };
         Some(NormalizedSession {
