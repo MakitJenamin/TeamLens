@@ -196,3 +196,14 @@ test dựng lại DB trong thư mục tạm bằng `execute_batch`.
 
 Đã grep lại `hermes/` với tên người dùng Windows thật, `Temp`, `scratchpad` và key giả của
 server LLM: không còn kết quả nào.
+
+## Kilo Code
+
+Máy dev chưa có Kilo Code, nên fixture là dữ liệu **tổng hợp** dựng theo tên trường trong mã
+nguồn [Kilo-Org/kilocode@7c44bcc](https://github.com/Kilo-Org/kilocode/tree/7c44bcc13dec1b7e04470da33e66284eaa30c6f9) (không chép gì từ log thật; đường dẫn giả `C:\Users\dev\work\shop`). Test
+dựng `kilo.db` thật trong thư mục tạm từ hai file:
+
+| File | Nội dung |
+| --- | --- |
+| `kilo_code/schema.sql` | Bảng `session`, `message`, `part` và index, chép theo `packages/core/src/session/sql.ts` và migration `20260127222353_familiar_lady_ursula` |
+| `kilo_code/7.8.36/kilo.json` | Các dòng của hai session. Session cha (extension): prompt có part `synthetic` và ảnh, `read`, `edit` có `metadata.filediff`, `bash` lỗi, `apply_patch` hai file (`metadata.files`), token kèm `reasoning` và cache, người dùng dừng lúc `bash` đang chạy (`MessageAbortedError`). Session con (CLI, có `parent_id`, `directory` trống): part `compaction` + message assistant `summary`, part loại lạ, part và message có `data` không phải JSON |

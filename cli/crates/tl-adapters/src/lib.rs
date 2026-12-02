@@ -10,6 +10,7 @@
 //! | [`copilot_vscode`] | GitHub Copilot Chat trong VS Code (Stable, Insiders) | W1 |
 //! | [`copilot_cli`] | GitHub Copilot CLI (`copilot`) | W1 |
 //! | [`hermes`] | Hermes Agent (Nous Research), đọc `state.db` | W2 |
+//! | [`kilo_code`] | Kilo Code (extension VS Code/JetBrains, CLI `kilo`; bản 7 trở lên) | W3 |
 //!
 //! Quy tắc chung: bản ghi không nhận ra thì bỏ qua và đếm vào `parse_warnings`,
 //! không crash; dòng quá [`MAX_LINE_BYTES`] bị cắt; ghi lại `agent_version` đọc được.
@@ -21,6 +22,7 @@ pub mod copilot_cli;
 pub mod copilot_vscode;
 pub mod hermes;
 mod jsonl;
+pub mod kilo_code;
 
 pub use jsonl::read_jsonl;
 
