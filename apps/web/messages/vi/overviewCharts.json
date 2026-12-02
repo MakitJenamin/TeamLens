@@ -1,0 +1,22 @@
+{
+  "title": "Nhịp hoạt động của nhóm",
+  "range": "Thời gian biểu đồ",
+  "days": "{count} ngày gần đây",
+  "loading": "Đang tải biểu đồ…",
+  "error": "Không tải được biểu đồ.",
+  "retry": "Tải lại biểu đồ",
+  "members": "Prompt theo thành viên",
+  "promptCount": "{count, number} prompt",
+  "sessionCount": "{count, number} session",
+  "memberLink": "Xem hồ sơ {name}, {count} prompt",
+  "empty": "Chưa có dữ liệu trong khoảng này.",
+  "less": "Thu gọn thành viên",
+  "allMembers": "Xem đủ {count} thành viên",
+  "volumeNote": "Số prompt không phản ánh năng suất.",
+  "work": "Loại công việc",
+  "unclassified": "Chưa phân loại",
+  "classificationNote": "Phân loại tự động theo session, không phải số việc hoàn thành.",
+  "activity": "Session theo thời gian",
+  "daily": "Theo ngày · UTC",
+  "weekly": "Mỗi cột 7 ngày · UTC"
+}

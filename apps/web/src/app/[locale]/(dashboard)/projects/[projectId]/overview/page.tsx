@@ -4,6 +4,7 @@ import { redirect } from "@/i18n/navigation";
 import { serverApiOrNull } from "@/lib/api/server";
 import type { MeResponse } from "@/lib/api/types";
 import { OverviewDashboard } from "./_components/overview-dashboard";
+import { OverviewCharts } from "./_components/overview-charts";
 
 type Props = PageProps<"/[locale]/projects/[projectId]/overview">;
 
@@ -30,6 +31,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
       </div>
       <OverviewDashboard projectId={projectId} viewerId={me.user.id} />
+      <OverviewCharts projectId={projectId} viewerId={me.user.id} />
     </div>
   );
 }

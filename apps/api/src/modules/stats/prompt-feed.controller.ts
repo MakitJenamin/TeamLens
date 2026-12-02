@@ -13,6 +13,7 @@ import { PromptFeedService } from './prompt-feed.service.js';
 import { PromptDigestService } from './prompt-digest.service.js';
 import {
   promptDigestQuery,
+  promptChartsQuery,
   promptFeedQuery,
   type PromptFeedQuery,
   type PromptFilter,
@@ -31,6 +32,14 @@ export class PromptFeedController {
     @Query({ schema: promptFeedQuery }) query: PromptFeedQuery,
   ) {
     return this.feed.list(user, id, query);
+  }
+  @Get('prompt-charts')
+  charts(
+    @CurrentUser() user: AuthUser,
+    @Param('projectId') id: string,
+    @Query({ schema: promptChartsQuery }) query: { from: string; to: string },
+  ) {
+    return this.feed.charts(user, id, query);
   }
   @Get('ai/prompt-summary')
   saved(

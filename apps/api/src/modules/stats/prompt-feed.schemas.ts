@@ -27,6 +27,12 @@ export const promptDigestQuery = z
   .refine(validRange, 'Khoảng thời gian tối đa 90 ngày');
 export type PromptFilter = z.infer<typeof promptDigestQuery>;
 export type PromptFeedQuery = z.infer<typeof promptFeedQuery>;
+export const promptChartsQuery = z
+  .strictObject({
+    from: rangeFields.from,
+    to: rangeFields.to,
+  })
+  .refine(validRange, 'Khoảng thời gian tối đa 90 ngày');
 
 const cursorSchema = z.object({
   ts: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/),

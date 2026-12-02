@@ -1,0 +1,22 @@
+{
+  "title": "Team activity",
+  "range": "Chart period",
+  "days": "Last {count} days",
+  "loading": "Loading charts…",
+  "error": "Could not load charts.",
+  "retry": "Reload charts",
+  "members": "Prompts by member",
+  "promptCount": "{count, number} prompts",
+  "sessionCount": "{count, number} sessions",
+  "memberLink": "View {name}'s profile, {count} prompts",
+  "empty": "No data for this period.",
+  "less": "Show fewer members",
+  "allMembers": "Show all {count} members",
+  "volumeNote": "Prompt volume does not measure productivity.",
+  "work": "Work types",
+  "unclassified": "Unclassified",
+  "classificationNote": "Automatic session labels, not completed task counts.",
+  "activity": "Sessions over time",
+  "daily": "Daily · UTC",
+  "weekly": "7 days per bar · UTC"
+}

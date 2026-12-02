@@ -129,13 +129,11 @@ describe('Prompt trên Tổng quan (e2e)', () => {
     );
     await addTurn(child, 0, 'childonlyword');
     await addTurn(outside, 0, 'outsideonlyword');
-    await app
-      .get(LlmKeyService)
-      .saveKey(leaderId, {
-        provider: 'anthropic',
-        model: 'test',
-        apiKey: 'fake-test-key',
-      });
+    await app.get(LlmKeyService).saveKey(leaderId, {
+      provider: 'anthropic',
+      model: 'test',
+      apiKey: 'fake-test-key',
+    });
   });
   afterAll(async () => {
     await app?.close();
@@ -206,6 +204,37 @@ describe('Prompt trên Tổng quan (e2e)', () => {
     expect(match.body.items[0].turnSeq).toBe(2);
     await leader.get(feed()).query({ from, to, cursor: 'broken' }).expect(400);
     await leader.get(feed()).query({ from: to, to: from }).expect(400);
+  });
+  it('biểu đồ chỉ leader, đếm đầy đủ prompt và session gốc, điền ngày trống', async () => {
+    const charts = `/api/v1/projects/${project}/prompt-charts`;
+    await request(server).get(charts).query({ from, to }).expect(401);
+    await member.get(charts).query({ from, to }).expect(403);
+    await leader.get(charts).query({ from: to, to: from }).expect(400);
+    await leader.get(charts).query({ from, to, userId: memberId }).expect(400);
+    const earlier = new Date(start.getTime() - 86_400_000).toISOString();
+    const result = (
+      await leader.get(charts).query({ from: earlier, to }).expect(200)
+    ).body;
+    expect(result.members).toEqual([
+      { userId: memberId, userName: 'An', prompts: 2 },
+      { userId: secondMember, userName: 'Bình', prompts: 1 },
+    ]);
+    expect(result.workTypes).toEqual([{ workType: null, sessions: 2 }]);
+    expect(result.days).toEqual([
+      { date: earlier.slice(0, 10), sessions: 0 },
+      { date: from.slice(0, 10), sessions: 2 },
+    ]);
+    const audits = await querySql<{ n: number }>(
+      "SELECT count(*)::int AS n FROM audit_log WHERE action='member.stats' AND target_id=$1",
+      [memberId],
+    );
+    expect(audits[0].n).toBeGreaterThan(0);
+    const empty = (
+      await leader.get(charts).query({ from: earlier, to: from }).expect(200)
+    ).body;
+    expect(empty.members).toEqual([]);
+    expect(empty.workTypes).toEqual([]);
+    expect(empty.days).toEqual([{ date: earlier.slice(0, 10), sessions: 0 }]);
   });
   it('thiếu key không gọi provider', async () => {
     fake.reset();

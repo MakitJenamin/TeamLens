@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ProjectPrompt, ProjectPromptPage } from '@teamlens/schema';
+import type {
+  ProjectPrompt,
+  ProjectPromptPage,
+  ProjectPromptCharts,
+} from '@teamlens/schema';
 import {
   and,
   asc,
@@ -108,6 +112,82 @@ export class PromptFeedService {
             ).toString('base64url')
           : null,
     };
+  }
+
+  async charts(
+    viewer: AuthUser,
+    projectId: string,
+    query: { from: string; to: string },
+  ): Promise<ProjectPromptCharts> {
+    await this.assertProject(viewer, projectId);
+    const root = and(
+      eq(sessions.projectId, projectId),
+      isNull(sessions.parentSourceId),
+      isNull(sessions.parentSessionId),
+    );
+    const inRange = and(
+      root,
+      gte(sessions.startedAt, new Date(query.from)),
+      lt(sessions.startedAt, new Date(query.to)),
+    );
+    const count = sql<number>`count(*)::int`;
+    const day = sql<string>`to_char(${sessions.startedAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`;
+    const [members, workTypes, activity] = await Promise.all([
+      this.db
+        .select({ userId: users.id, userName: users.name, prompts: count })
+        .from(turns)
+        .innerJoin(sessions, eq(sessions.id, turns.sessionId))
+        .innerJoin(users, eq(users.id, sessions.userId))
+        .where(
+          and(
+            root,
+            eq(turns.role, 'user'),
+            eq(turns.kind, 'prompt'),
+            notSlashCommand(turns.text),
+            sql`length(trim(${turns.text})) > 0`,
+            gte(turns.ts, new Date(query.from)),
+            lt(turns.ts, new Date(query.to)),
+          ),
+        )
+        .groupBy(users.id, users.name)
+        .orderBy(desc(count), asc(users.name), asc(users.id)),
+      this.db
+        .select({ workType: sessions.workType, sessions: count })
+        .from(sessions)
+        .where(inRange)
+        .groupBy(sessions.workType)
+        .orderBy(desc(count)),
+      this.db
+        .select({ date: day, sessions: count })
+        .from(sessions)
+        .where(inRange)
+        .groupBy(day)
+        .orderBy(asc(day)),
+    ]);
+    for (const member of members) {
+      if (!this.access.canViewUserData(viewer, member.userId))
+        throw forbidden();
+      if (member.userId !== viewer.id)
+        await this.audit.record(
+          viewer.id,
+          'member.stats',
+          'user',
+          member.userId,
+          undefined,
+          undefined,
+          { ownerId: member.userId, projectId },
+        );
+    }
+    const counts = new Map(activity.map((row) => [row.date, row.sessions]));
+    const days: ProjectPromptCharts['days'] = [];
+    const date = new Date(query.from);
+    date.setUTCHours(0, 0, 0, 0);
+    while (date.getTime() < Date.parse(query.to)) {
+      const key = date.toISOString().slice(0, 10);
+      days.push({ date: key, sessions: counts.get(key) ?? 0 });
+      date.setUTCDate(date.getUTCDate() + 1);
+    }
+    return { members, workTypes, days };
   }
 
   async recordViews(
