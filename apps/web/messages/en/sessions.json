@@ -226,7 +226,8 @@
       "not_found": "Data not found.",
       "network_error": "Could not connect to the server.",
       "unknown": "Something went wrong while running AI. Try again later."
-    }
+    },
+    "outcomeTitle": "Outcome"
   },
   "workTypes": {
     "bugfix": "Bug fix",

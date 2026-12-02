@@ -22,7 +22,7 @@ import { api } from "@/lib/api/client";
 import type { SessionDetail, SessionTurn } from "@/lib/api/types";
 import { placeChildSessions } from "./child-sessions";
 import { DiffView } from "./diff-view";
-import { FindingExplain, SessionAiCard } from "./session-ai";
+import { FindingExplain, SessionOutcomeCard, SessionSummaryCard } from "./session-ai";
 import { parseFindings, sessionDuration, summarizeToolInput, type SessionFinding, totalTokens } from "./format";
 import { groupNotes, type NoteViewer, TurnNotes, useSessionNotes } from "./session-notes";
 import { SessionRhythm } from "./session-rhythm";
@@ -159,9 +159,12 @@ export function SessionDetailView({
         </h1>
       </div>
 
-      <SessionSummaryStrip session={session} findingCount={findings?.length ?? null} flagged={new Set(findingsByTurn.keys())} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <SessionSummaryStrip session={session} findingCount={findings?.length ?? null} flagged={new Set(findingsByTurn.keys())} />
+        <SessionOutcomeCard sessionId={session.id} />
+      </div>
 
-      <SessionAiCard sessionId={session.id} />
+      <SessionSummaryCard sessionId={session.id} />
 
       {findings && <FindingsPanel sessionId={session.id} findings={findings} />}
 
