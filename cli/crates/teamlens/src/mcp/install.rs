@@ -4,12 +4,12 @@
 //! Mỗi agent hỗ trợ là một dòng trong [`CLIENTS`]: đường dẫn file cấu hình tính từ [`AgentDirs`]
 //! (home, `%APPDATA%`; test trỏ vào thư mục tạm) và định dạng của file đó. Chỉ thêm, sửa hoặc xóa
 //! đúng mục `teamlens`:
-//! - giữ nguyên mọi khóa khác và thứ tự khóa (JSON), comment (TOML của Codex);
+//! - giữ nguyên mọi khóa khác và thứ tự khóa (JSON), comment (TOML của Codex, YAML của Hermes);
 //! - chạy lại không đổi file (mục đã đúng thì không ghi);
 //! - sao lưu `<file>.teamlens.bak` một lần, trước lần sửa đầu tiên;
 //! - đọc file ngay trước khi ghi (`~/.claude.json` bị Claude Code ghi lại liên tục), ghi qua file tạm
 //!   rồi đổi tên;
-//! - file không đọc được (JSON/TOML hỏng) thì bỏ qua agent đó, không ghi đè.
+//! - file không đọc được (JSON/TOML/YAML hỏng) thì bỏ qua agent đó, không ghi đè.
 //!
 //! `command` là đường dẫn tuyệt đối của `tl.exe` đang chạy, vì app desktop không thấy PATH mới cập
 //! nhật. Bản cài thật nằm ở `%LOCALAPPDATA%\teamlens\bin\tl.exe`; chạy bằng `cargo run` thì là
@@ -25,17 +25,46 @@ use serde_json::{json, Value};
 
 use crate::context::DATA_DIR_ENV;
 
+mod yaml;
+
 /// Tên mục server trong cấu hình agent.
 pub const SERVER_NAME: &str = "teamlens";
 
 /// Định dạng file cấu hình.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
-    /// JSON, mục `mcpServers.teamlens`. `typed`: thêm `"type": "stdio"` (Claude Code).
-    JsonMcpServers { typed: bool },
+    /// JSON, mục `<servers_key>.teamlens` có hình `entry`.
+    Json {
+        servers_key: &'static str,
+        entry: JsonEntry,
+    },
     /// TOML của Codex, bảng `[mcp_servers.teamlens]`.
     CodexToml,
+    /// YAML của Hermes Agent, mục `mcp_servers.teamlens` (sửa theo dòng, xem `yaml.rs`).
+    HermesYaml,
 }
+
+/// Hình mục `teamlens` trong file JSON.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JsonEntry {
+    /// `command` (chuỗi), `args`, `env`. `kind`: giá trị `type`; `all_tools`: thêm
+    /// `"tools": ["*"]` khi mục chưa có `tools` (Copilot CLI).
+    CommandArgs {
+        kind: Option<&'static str>,
+        all_tools: bool,
+    },
+    /// Kiểu OpenCode (Kilo): `"type": "local"`, `command` là mảng `[tl.exe, "mcp"]`, `environment`.
+    CommandArray,
+}
+
+/// Mục `mcpServers` chỉ có `command`, `args`, `env` (Claude Desktop, Cursor).
+const PLAIN: Format = Format::Json {
+    servers_key: "mcpServers",
+    entry: JsonEntry::CommandArgs {
+        kind: None,
+        all_tools: false,
+    },
+};
 
 /// Gốc thư mục để tính đường dẫn cấu hình agent.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,6 +77,12 @@ pub struct AgentDirs {
     pub claude_config_dir: Option<PathBuf>,
     /// `CODEX_HOME` nếu có, thay `~/.codex`.
     pub codex_home: Option<PathBuf>,
+    /// `COPILOT_HOME` nếu có, thay `~/.copilot`.
+    pub copilot_home: Option<PathBuf>,
+    /// `HERMES_HOME` nếu có, thay `~/.hermes`.
+    pub hermes_home: Option<PathBuf>,
+    /// `XDG_CONFIG_HOME` nếu có, thay `~/.config` (Kilo đọc `<thư mục này>/kilo/`).
+    pub xdg_config_home: Option<PathBuf>,
 }
 
 impl AgentDirs {
@@ -65,23 +100,44 @@ impl AgentDirs {
             appdata,
             claude_config_dir: var("CLAUDE_CONFIG_DIR"),
             codex_home: var("CODEX_HOME"),
+            copilot_home: var("COPILOT_HOME"),
+            hermes_home: var("HERMES_HOME"),
+            xdg_config_home: var("XDG_CONFIG_HOME"),
         })
     }
 
-    /// Cả bốn gốc nằm dưới `root` (test).
+    /// Home và `%APPDATA%` nằm dưới `root`, không theo biến môi trường nào (test).
     pub fn under(root: &Path) -> Self {
         Self {
             home: root.join("home"),
             appdata: root.join("appdata"),
             claude_config_dir: None,
             codex_home: None,
+            copilot_home: None,
+            hermes_home: None,
+            xdg_config_home: None,
         }
     }
 
+    /// Thư mục từ biến môi trường nếu có, không thì `~/<default>`.
+    fn home_or(&self, var: &Option<PathBuf>, default: &str) -> PathBuf {
+        var.clone().unwrap_or_else(|| self.home.join(default))
+    }
+
     fn codex_dir(&self) -> PathBuf {
-        self.codex_home
-            .clone()
-            .unwrap_or_else(|| self.home.join(".codex"))
+        self.home_or(&self.codex_home, ".codex")
+    }
+
+    fn copilot_dir(&self) -> PathBuf {
+        self.home_or(&self.copilot_home, ".copilot")
+    }
+
+    fn hermes_dir(&self) -> PathBuf {
+        self.home_or(&self.hermes_home, ".hermes")
+    }
+
+    fn kilo_dir(&self) -> PathBuf {
+        self.home_or(&self.xdg_config_home, ".config").join("kilo")
     }
 }
 
@@ -109,12 +165,20 @@ impl Client {
 }
 
 /// Các agent hỗ trợ. Claude Code CLI và app desktop dùng chung `~/.claude.json`; Codex CLI và app
-/// dùng chung `~/.codex/config.toml`.
+/// dùng chung `~/.codex/config.toml`; Copilot CLI và Copilot trong VS Code (harness Copilot) dùng
+/// chung `~/.copilot/mcp-config.json`; Kilo CLI và extension Kilo Code dùng chung
+/// `~/.config/kilo/kilo.json(c)`. Nguồn định dạng của từng agent: `cli/AGENTS.md`.
 pub const CLIENTS: &[Client] = &[
     Client {
         id: "claude-code",
         label: "Claude Code",
-        format: Format::JsonMcpServers { typed: true },
+        format: Format::Json {
+            servers_key: "mcpServers",
+            entry: JsonEntry::CommandArgs {
+                kind: Some("stdio"),
+                all_tools: false,
+            },
+        },
         config: |d| match &d.claude_config_dir {
             Some(dir) => dir.join(".claude.json"),
             None => d.home.join(".claude.json"),
@@ -137,16 +201,78 @@ pub const CLIENTS: &[Client] = &[
     Client {
         id: "claude-desktop",
         label: "Claude Desktop",
-        format: Format::JsonMcpServers { typed: false },
+        format: PLAIN,
         config: |d| d.appdata.join("Claude").join("claude_desktop_config.json"),
         detect: |d| vec![d.appdata.join("Claude")],
     },
     Client {
         id: "cursor",
         label: "Cursor",
-        format: Format::JsonMcpServers { typed: false },
+        format: PLAIN,
         config: |d| d.home.join(".cursor").join("mcp.json"),
         detect: |d| vec![d.home.join(".cursor")],
+    },
+    Client {
+        id: "copilot-cli",
+        label: "GitHub Copilot CLI",
+        format: Format::Json {
+            servers_key: "mcpServers",
+            entry: JsonEntry::CommandArgs {
+                kind: Some("local"),
+                all_tools: true,
+            },
+        },
+        config: |d| d.copilot_dir().join("mcp-config.json"),
+        detect: |d| vec![d.copilot_dir()],
+    },
+    Client {
+        id: "vscode",
+        label: "VS Code",
+        format: Format::Json {
+            servers_key: "servers",
+            entry: JsonEntry::CommandArgs {
+                kind: Some("stdio"),
+                all_tools: false,
+            },
+        },
+        config: |d| d.appdata.join("Code").join("User").join("mcp.json"),
+        detect: |d| vec![d.appdata.join("Code").join("User")],
+    },
+    Client {
+        id: "kilo-code",
+        label: "Kilo Code",
+        format: Format::Json {
+            servers_key: "mcp",
+            entry: JsonEntry::CommandArray,
+        },
+        // Như Kilo tự chọn file để ghi (`globalConfigFile`): `kilo.jsonc` nếu có, rồi `kilo.json`,
+        // chưa có file nào thì tạo `kilo.jsonc`.
+        config: |d| {
+            let json = d.kilo_dir().join("kilo.json");
+            if json.exists() && !d.kilo_dir().join("kilo.jsonc").exists() {
+                json
+            } else {
+                d.kilo_dir().join("kilo.jsonc")
+            }
+        },
+        detect: |d| {
+            vec![
+                d.kilo_dir(),
+                d.home.join(".local").join("share").join("kilo"),
+                d.appdata
+                    .join("Code")
+                    .join("User")
+                    .join("globalStorage")
+                    .join("kilocode.kilo-code"),
+            ]
+        },
+    },
+    Client {
+        id: "hermes",
+        label: "Hermes Agent",
+        format: Format::HermesYaml,
+        config: |d| d.hermes_dir().join("config.yaml"),
+        detect: |d| vec![d.hermes_dir()],
     },
 ];
 
@@ -214,8 +340,9 @@ impl Outcome {
 pub fn install(client: &Client, dirs: &AgentDirs, launch: &Launch) -> Outcome {
     let path = client.config_path(dirs);
     edit_file(&path, |text| match client.format {
-        Format::JsonMcpServers { typed } => json_install(text, typed, launch),
+        Format::Json { servers_key, entry } => json_install(text, servers_key, entry, launch),
         Format::CodexToml => toml_install(text, launch),
+        Format::HermesYaml => yaml::install(text, launch),
     })
 }
 
@@ -226,8 +353,9 @@ pub fn uninstall(client: &Client, dirs: &AgentDirs) -> Outcome {
         return Outcome::Absent;
     }
     edit_file(&path, |text| match client.format {
-        Format::JsonMcpServers { .. } => json_uninstall(text),
+        Format::Json { servers_key, .. } => json_uninstall(text, servers_key),
         Format::CodexToml => toml_uninstall(text),
+        Format::HermesYaml => yaml::uninstall(text),
     })
 }
 
@@ -317,21 +445,31 @@ fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
     Err(last.unwrap_or_else(|| std::io::Error::other("đổi tên thất bại")))
 }
 
-/// Mục `teamlens` mới từ mục cũ (giữ trường người dùng tự thêm và thứ tự khóa): đặt `type` (nếu
-/// `typed`), `command`, `args`, và `env.TL_DATA_DIR` theo `launch`.
+/// Mục `teamlens` mới từ mục cũ (giữ trường người dùng tự thêm và thứ tự khóa): đặt lệnh chạy theo
+/// `shape` và `TL_DATA_DIR` trong `env` (`environment` với Kilo) theo `launch`.
 fn json_entry(
     old: Option<IndexMap<String, Value>>,
-    typed: bool,
+    shape: JsonEntry,
     launch: &Launch,
 ) -> IndexMap<String, Value> {
     let mut entry = old.unwrap_or_default();
-    if typed {
-        entry.insert("type".into(), json!("stdio"));
-    }
-    entry.insert("command".into(), json!(launch.command));
-    entry.insert("args".into(), json!(["mcp"]));
+    let env_key = match shape {
+        JsonEntry::CommandArgs { kind, .. } => {
+            if let Some(kind) = kind {
+                entry.insert("type".into(), json!(kind));
+            }
+            entry.insert("command".into(), json!(launch.command));
+            entry.insert("args".into(), json!(["mcp"]));
+            "env"
+        }
+        JsonEntry::CommandArray => {
+            entry.insert("type".into(), json!("local"));
+            entry.insert("command".into(), json!([launch.command, "mcp"]));
+            "environment"
+        }
+    };
     let mut env: IndexMap<String, Value> = entry
-        .get("env")
+        .get(env_key)
         .and_then(|v| serde_json::from_value(v.clone()).ok())
         .unwrap_or_default();
     env.shift_remove(DATA_DIR_ENV);
@@ -339,9 +477,15 @@ fn json_entry(
         env.insert(k.clone(), json!(v));
     }
     if env.is_empty() {
-        entry.shift_remove("env");
+        entry.shift_remove(env_key);
     } else {
-        entry.insert("env".into(), json!(env));
+        entry.insert(env_key.into(), json!(env));
+    }
+    if let JsonEntry::CommandArgs {
+        all_tools: true, ..
+    } = shape
+    {
+        entry.entry("tools".into()).or_insert_with(|| json!(["*"]));
     }
     entry
 }
@@ -363,25 +507,30 @@ fn parse_raw_object(text: &str) -> Result<RawObject, String> {
     serde_json::from_str::<RawObject>(text).map_err(|_| "lỗi cú pháp JSON".into())
 }
 
-/// Tách `mcpServers` (nếu có) khỏi phần còn lại của file.
-fn split_servers(root: &RawObject) -> Result<Option<RawObject>, String> {
-    match root.get("mcpServers") {
+/// Tách object server ở khóa `key` (nếu có) khỏi phần còn lại của file.
+fn split_servers(root: &RawObject, key: &str) -> Result<Option<RawObject>, String> {
+    match root.get(key) {
         None => Ok(None),
         Some(raw) => serde_json::from_str::<RawObject>(raw.get())
             .map(Some)
-            .map_err(|_| "có mcpServers không phải object".into()),
+            .map_err(|_| format!("có {key} không phải object")),
     }
 }
 
-/// Ghi lại file: mọi khóa giữ nguyên văn và thứ tự, chỉ `mcpServers` dựng lại từ `servers`.
-fn render_json(original: &str, root: RawObject, servers: RawObject) -> Result<String, String> {
+/// Ghi lại file: mọi khóa giữ nguyên văn và thứ tự, chỉ khóa `key` dựng lại từ `servers`.
+fn render_json(
+    original: &str,
+    root: RawObject,
+    key: &str,
+    servers: RawObject,
+) -> Result<String, String> {
     let object =
         |s: RawObject| Node::Object(s.into_iter().map(|(k, v)| (k, Node::Raw(v))).collect());
     let mut servers = Some(servers);
     let mut out: IndexMap<String, Node> = root
         .into_iter()
         .map(|(k, v)| {
-            let node = match servers.take_if(|_| k == "mcpServers") {
+            let node = match servers.take_if(|_| k == key) {
                 Some(s) => object(s),
                 None => Node::Raw(v),
             };
@@ -389,7 +538,7 @@ fn render_json(original: &str, root: RawObject, servers: RawObject) -> Result<St
         })
         .collect();
     if let Some(s) = servers {
-        out.insert("mcpServers".into(), object(s));
+        out.insert(key.into(), object(s));
     }
     let mut text = serde_json::to_string_pretty(&out).map_err(|e| e.to_string())?;
     if original.trim().is_empty() || original.ends_with('\n') {
@@ -398,20 +547,20 @@ fn render_json(original: &str, root: RawObject, servers: RawObject) -> Result<St
     Ok(text)
 }
 
-/// Mục `teamlens` dạng nguyên văn, thụt lề cho đúng độ sâu `mcpServers.teamlens`.
+/// Mục `teamlens` dạng nguyên văn, thụt lề cho đúng độ sâu `<servers_key>.teamlens`.
 fn raw_entry(entry: &IndexMap<String, Value>) -> Result<Box<RawValue>, String> {
     let pretty = serde_json::to_string_pretty(entry).map_err(|e| e.to_string())?;
     RawValue::from_string(pretty.replace('\n', "\n    ")).map_err(|e| e.to_string())
 }
 
-fn json_install(text: &str, typed: bool, launch: &Launch) -> Edit {
+fn json_install(text: &str, key: &str, shape: JsonEntry, launch: &Launch) -> Edit {
     let root = parse_raw_object(text)?;
-    let mut servers = split_servers(&root)?.unwrap_or_default();
+    let mut servers = split_servers(&root, key)?.unwrap_or_default();
     let old: Option<IndexMap<String, Value>> = match servers.get(SERVER_NAME) {
         None => None,
         Some(raw) => Some(
             serde_json::from_str(raw.get())
-                .map_err(|_| "có mcpServers.teamlens không phải object")?,
+                .map_err(|_| format!("có {key}.teamlens không phải object"))?,
         ),
     };
     let outcome = if old.is_some() {
@@ -419,23 +568,26 @@ fn json_install(text: &str, typed: bool, launch: &Launch) -> Edit {
     } else {
         Outcome::Installed
     };
-    let entry = json_entry(old.clone(), typed, launch);
+    let entry = json_entry(old.clone(), shape, launch);
     if old.as_ref() == Some(&entry) {
         return Ok((None, Outcome::Unchanged));
     }
     servers.insert(SERVER_NAME.into(), raw_entry(&entry)?);
-    Ok((Some(render_json(text, root, servers)?), outcome))
+    Ok((Some(render_json(text, root, key, servers)?), outcome))
 }
 
-fn json_uninstall(text: &str) -> Edit {
+fn json_uninstall(text: &str, key: &str) -> Edit {
     let root = parse_raw_object(text)?;
-    let Some(mut servers) = split_servers(&root)? else {
+    let Some(mut servers) = split_servers(&root, key)? else {
         return Ok((None, Outcome::Absent));
     };
     if servers.shift_remove(SERVER_NAME).is_none() {
         return Ok((None, Outcome::Absent));
     }
-    Ok((Some(render_json(text, root, servers)?), Outcome::Removed))
+    Ok((
+        Some(render_json(text, root, key, servers)?),
+        Outcome::Removed,
+    ))
 }
 
 fn parse_toml(text: &str) -> Result<toml_edit::DocumentMut, String> {

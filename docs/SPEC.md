@@ -420,7 +420,7 @@ Thiết kế đầy đủ, task và vùng sở hữu: [AI_PLAN.md](AI_PLAN.md). 
 Điểm do AI đưa ra (nếu có) không tính vào leaderboard.
 
 **MCP**
-- Một endpoint Streamable HTTP ở `/api/v1/mcp`. Member cài ở bước cuối của `tl join` (chọn agent trong danh sách) hoặc bằng `tl mcp install`: ghi mục `teamlens` chạy `tl mcp` (cầu nối stdio, dùng device token sẵn có) vào config của Claude Code, Codex, Claude Desktop, Cursor. Leader tạo token `tlp_` ở trang "Cài đặt AI" rồi cấu hình agent gọi thẳng endpoint.
+- Một endpoint Streamable HTTP ở `/api/v1/mcp`. Member cài ở bước cuối của `tl join` (chọn agent trong danh sách) hoặc bằng `tl mcp install`: ghi mục `teamlens` chạy `tl mcp` (cầu nối stdio, dùng device token sẵn có) vào config của Claude Code, Codex, Claude Desktop, Cursor, GitHub Copilot CLI (cũng là nơi Copilot trong VS Code đọc), VS Code (`mcp.json`), Kilo Code, Hermes Agent (đường dẫn, định dạng và nguồn: `cli/AGENTS.md`). Leader tạo token `tlp_` ở trang "Cài đặt AI" rồi cấu hình agent gọi thẳng endpoint.
 - Tool thấy đúng dữ liệu người dùng thấy trên dashboard. Agent của người dùng là AI, nên MCP không cần key nào trên server.
 - Tool đọc: dự án, thành viên, tổng quan, leaderboard, hồ sơ, tìm và đọc session, finding, rule, cụm skill, thư viện prompt, kết quả AI của chính mình.
 - Tool ghi cho leader: soạn và chạy thử rule, lưu rule, **bật/tắt rule** (ghi audit giá trị cũ và mới, rồi chạy lại rule), thêm ghi chú session.
