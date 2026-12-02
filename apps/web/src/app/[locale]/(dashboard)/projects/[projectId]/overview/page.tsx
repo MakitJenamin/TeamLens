@@ -27,7 +27,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
     return redirect({ href: `/projects/${projectId}/sessions`, locale });
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="flex w-full min-w-0 flex-col gap-6">
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
       </div>

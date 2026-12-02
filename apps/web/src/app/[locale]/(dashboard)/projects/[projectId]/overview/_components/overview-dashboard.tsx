@@ -450,7 +450,7 @@ function ReadingDashboard({
   ]);
   return (
     <div
-      className="mx-auto flex w-full max-w-4xl flex-col gap-5"
+      className="flex w-full min-w-0 flex-col gap-5"
       onClickCapture={save}
     >
       <form
