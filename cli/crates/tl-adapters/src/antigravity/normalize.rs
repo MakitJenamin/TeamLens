@@ -22,9 +22,10 @@
 //! - `SYSTEM`/`CHECKPOINT` → turn `compaction` (role `system`).
 //! - `CONVERSATION_HISTORY`, `KNOWLEDGE_ARTIFACTS`, `SYSTEM_MESSAGE`: bỏ có chủ đích.
 //! - Loại lạ, dòng hỏng, thiếu `created_at` → `parse_warnings`.
+//! - Xử lý theo `step_index` (không theo thứ tự dòng trong file, xem [`in_step_order`]).
 //! - Prompt hoặc bước planner mới xóa các tool còn chờ (tool không có kết quả).
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
@@ -78,10 +79,39 @@ pub(crate) fn normalize(
     events: &[RawEvent],
 ) -> Option<NormalizedSession> {
     let mut b = Builder::default();
-    for event in events {
-        b.push(&event.value);
+    for value in in_step_order(events) {
+        b.push(value);
     }
     b.finish(id, cwd)
+}
+
+/// Các dòng theo `step_index`. File thường đúng thứ tự, nhưng đôi khi kết quả tool được ghi
+/// trước bước planner gọi nó (bước 260 nằm trước bước 259).
+///
+/// Một `step_index` gặp lại lần hai là nhánh mới: hội thoại được chạy lại từ bước đó (log
+/// thật: bước 528–533 rồi lại 528 với prompt khác). Mỗi nhánh sắp riêng, các nhánh giữ thứ
+/// tự trong file, nên cả lần chạy cũ lẫn mới đều còn và không xen nhau. Dòng thiếu
+/// `step_index` (hoặc hỏng) đi theo dòng ngay trước nó.
+fn in_step_order(events: &[RawEvent]) -> Vec<&Value> {
+    let mut branch = 0u32;
+    let mut seen = HashSet::new();
+    let mut last = 0;
+    let mut keyed: Vec<((u32, u64), &Value)> = events
+        .iter()
+        .map(|e| {
+            if let Some(step) = e.value.get("step_index").and_then(Value::as_u64) {
+                if !seen.insert(step) {
+                    branch += 1;
+                    seen.clear();
+                    seen.insert(step);
+                }
+                last = step;
+            }
+            ((branch, last), &e.value)
+        })
+        .collect();
+    keyed.sort_by_key(|(key, _)| *key);
+    keyed.into_iter().map(|(_, v)| v).collect()
 }
 
 /// `Cwd` của lệnh `run_command` đầu tiên, dùng khi DB không có thư mục làm việc.

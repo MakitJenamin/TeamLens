@@ -473,3 +473,51 @@ fn no_turns_no_session() {
     )])
     .is_empty());
 }
+
+#[test]
+fn rerun_from_earlier_step_keeps_both_branches_in_order() {
+    let at = |mut v: Value, i: u64| {
+        v["step_index"] = json!(i);
+        v
+    };
+    let call = |name: &str| json!([{ "name": name, "args": {} }]);
+    let s = one(&[
+        at(prompt("2026-10-13T09:00:00Z", "bản đầu"), 1),
+        at(planner("2026-10-13T09:00:01Z", "", call("run_command")), 2),
+        at(
+            step("2026-10-13T09:00:02Z", "MODEL", "RUN_COMMAND", json!({})),
+            3,
+        ),
+        // Người dùng sửa prompt: chạy lại từ bước 1; kết quả ghi trước bước gọi nó.
+        at(prompt("2026-10-13T09:01:00Z", "bản sửa"), 1),
+        at(
+            step("2026-10-13T09:01:02Z", "MODEL", "LIST_DIRECTORY", json!({})),
+            3,
+        ),
+        at(planner("2026-10-13T09:01:01Z", "", call("list_dir")), 2),
+    ]);
+    let summary: Vec<(TurnKind, String)> = s
+        .turns
+        .iter()
+        .map(|t| {
+            let label = t
+                .text
+                .clone()
+                .or_else(|| t.tool.as_ref().map(|x| x.name.clone()))
+                .unwrap_or_default();
+            (t.kind, label)
+        })
+        .collect();
+    assert_eq!(
+        summary,
+        vec![
+            (TurnKind::Prompt, "bản đầu".into()),
+            (TurnKind::ToolCall, "run_command".into()),
+            (TurnKind::ToolResult, "run_command".into()),
+            (TurnKind::Prompt, "bản sửa".into()),
+            (TurnKind::ToolCall, "list_dir".into()),
+            (TurnKind::ToolResult, "list_dir".into()),
+        ]
+    );
+    assert_eq!(s.parse_warnings, 0);
+}
