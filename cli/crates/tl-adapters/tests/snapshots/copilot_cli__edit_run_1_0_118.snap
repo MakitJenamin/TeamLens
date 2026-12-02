@@ -1,0 +1,217 @@
+---
+source: crates/tl-adapters/tests/copilot_cli.rs
+expression: s
+---
+{
+  "cwd": "C:\\Users\\dev\\work\\shop",
+  "session": {
+    "source_id": "copilot_cli:b75953d0-645b-4dfd-919a-7b27f1ac92f2",
+    "agent": "copilot_cli",
+    "agent_version": "1.0.118",
+    "repo_remote": "",
+    "branch": null,
+    "cwd_relative": null,
+    "started_at": "2026-12-02T11:30:11.348Z",
+    "ended_at": "2026-12-02T11:30:24.200Z",
+    "parent_source_id": null
+  },
+  "turns": [
+    {
+      "seq": 0,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-12-02T11:30:11.348Z",
+      "text": "Create a file hello.py that prints 'hi', then run 'python hello.py', then change README.md title to '# demo app'. Be brief."
+    },
+    {
+      "seq": 1,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T11:30:15.245Z",
+      "model": "gpt-6-luna",
+      "tool": {
+        "name": "powershell",
+        "input": {
+          "command": "git status --short",
+          "description": "Check worktree changes"
+        },
+        "status": "ok"
+      },
+      "usage": {
+        "input": 3,
+        "output": 116,
+        "cache_read": 0,
+        "cache_write": 15042
+      },
+      "reasoning_effort": "medium"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T11:30:15.245Z",
+      "model": "gpt-6-luna",
+      "tool": {
+        "name": "powershell",
+        "input": {
+          "command": "Get-Content README.md -TotalCount 20",
+          "description": "Read README title"
+        },
+        "status": "ok"
+      },
+      "reasoning_effort": null
+    },
+    {
+      "seq": 3,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T11:30:16.341Z",
+      "tool": {
+        "name": "powershell",
+        "status": "ok"
+      },
+      "output": {
+        "text": "\n<shellId: 0 completed with exit code 0>",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 4,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T11:30:16.393Z",
+      "tool": {
+        "name": "powershell",
+        "status": "ok"
+      },
+      "output": {
+        "text": "# demo\n<shellId: 1 completed with exit code 0>",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 5,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T11:30:19.691Z",
+      "model": "gpt-6-luna",
+      "tool": {
+        "name": "apply_patch",
+        "input": {
+          "patch": "*** Begin Patch\n*** Add File: hello.py\n+print('hi')\n*** Update File: README.md\n@@\n-# demo\n+# demo app\n*** End Patch\n",
+          "path": "C:\\Users\\dev\\work\\shop\\hello.py"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "C:\\Users\\dev\\work\\shop\\hello.py",
+        "patch": "--- C:\\Users\\dev\\work\\shop\\hello.py\n+++ C:\\Users\\dev\\work\\shop\\hello.py\n@@ -0,0 +1,1 @@\n+print('hi')\n--- C:\\Users\\dev\\work\\shop\\README.md\n+++ C:\\Users\\dev\\work\\shop\\README.md\n@@\n-# demo\n+# demo app\n",
+        "added": 2,
+        "removed": 1
+      },
+      "usage": {
+        "input": 3,
+        "output": 77,
+        "cache_read": 15042,
+        "cache_write": 168
+      },
+      "reasoning_effort": "medium"
+    },
+    {
+      "seq": 6,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T11:30:19.740Z",
+      "tool": {
+        "name": "apply_patch",
+        "status": "ok"
+      },
+      "output": {
+        "text": "Added 1 file(s): C:\\Users\\dev\\work\\shop\\hello.py\nModified 1 file(s): C:\\Users\\dev\\work\\shop\\README.md",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 7,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T11:30:22.181Z",
+      "model": "gpt-6-luna",
+      "tool": {
+        "name": "powershell",
+        "input": {
+          "command": "python hello.py",
+          "description": "Run hello.py"
+        },
+        "status": "ok"
+      },
+      "usage": {
+        "input": 3,
+        "output": 99,
+        "cache_read": 15210,
+        "cache_write": 143
+      },
+      "reasoning_effort": "medium"
+    },
+    {
+      "seq": 8,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T11:30:22.181Z",
+      "model": "gpt-6-luna",
+      "tool": {
+        "name": "powershell",
+        "input": {
+          "command": "git --no-pager diff -- README.md hello.py",
+          "description": "Review requested file changes"
+        },
+        "status": "ok"
+      },
+      "reasoning_effort": null
+    },
+    {
+      "seq": 9,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T11:30:22.585Z",
+      "tool": {
+        "name": "powershell",
+        "status": "ok"
+      },
+      "output": {
+        "text": "warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it\ndiff --git a/README.md b/README.md\nindex fc72a5c..f9c892c 100644\n--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-# demo\n+# demo app\n<shellId: 3 completed with exit code 0>",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 10,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T11:30:22.587Z",
+      "tool": {
+        "name": "powershell",
+        "status": "ok"
+      },
+      "output": {
+        "text": "hi\n<shellId: 2 completed with exit code 0>",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 11,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-02T11:30:24.200Z",
+      "model": "gpt-6-luna",
+      "text": "Created `hello.py` and ran it; output: `hi`. Updated the README title to `# demo app`.",
+      "usage": {
+        "input": 3,
+        "output": 48,
+        "cache_read": 15353,
+        "cache_write": 229
+      },
+      "reasoning_effort": "medium"
+    }
+  ],
+  "parse_warnings": 0
+}

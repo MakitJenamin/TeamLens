@@ -119,6 +119,47 @@ python sanitize.py $S/06/20/rollout-...-019ee3ce-....jsonl 0.142.0-alpha.1/exec-
 python sanitize.py $S/11/27/rollout-...-01a219a9-....jsonl 0.172.0/teamlens-exec-list-cli.jsonl
 ```
 
+## Copilot CLI (W1)
+
+Hai log **thật** của Copilot CLI 1.0.118 (`copilot -p "..." --allow-all-tools`, model `auto` →
+`gpt-6-luna`), chạy trong một repo git giả ở thư mục tạm với `COPILOT_HOME` riêng (không đụng
+cấu hình thật). Prompt, lệnh và file đều thuộc repo giả nên giữ nguyên.
+
+| File | Tình huống |
+| --- | --- |
+| `copilot_cli/1.0.118/session-state/b75953d0-.../events.jsonl` | Hai lệnh `powershell` song song, `apply_patch` tạo `hello.py` và sửa `README.md` (`fileEdits`), bốn `session.usage_record`, `session.shutdown` |
+| `copilot_cli/1.0.118/session-state/0d4adea4-.../events.jsonl` | Hai `apply_patch` liên tiếp, lệnh `python missing_script.py` thoát mã 2 mà vẫn `success: true` |
+
+Sinh bằng [`copilot_cli/sanitize.py`](copilot_cli/sanitize.py):
+
+```bash
+S=<COPILOT_HOME tạm>/session-state
+cd cli/crates/tl-adapters/tests/fixtures/copilot_cli
+python sanitize.py $S/<uuid>/events.jsonl 1.0.118/session-state/<uuid>/events.jsonl \
+  --map AppData/Local/Temp/<thư-mục-tạm>/repo=work/shop --map <org>/<repo>=acme/shop
+```
+
+Script chỉ giữ khóa adapter dùng (bỏ `reasoningText`, `reasoningOpaque`, `transformedContent`,
+nội dung `system.message`, `copilotUsage`, `toolTelemetry`...), thay `apiCallId`/`usageId` bằng
+`API_<n>`, cắt chuỗi dài hơn 400 ký tự, thay đường dẫn người dùng, tên máy, email, token và các
+cặp `--map` (`/` khớp mọi dạng dấu phân cách), rồi tự kiểm tra như script Claude Code. Đã grep
+lại `copilot_cli/` với tên người dùng, tên máy và thư mục tạm: không còn kết quả nào.
+
+## Copilot VS Code (W1)
+
+Ba cuộc chat **tổng hợp**, viết tay theo cấu trúc thư mục và định dạng trong mã nguồn VS Code
+(`microsoft/vscode` commit `9ae533a5ef3a`: `chatModel.ts`, `objectMutationLog.ts`,
+`toolCallingLoop.ts`); máy làm task chưa có chat Copilot thật nào. Đường dẫn giả
+`c:\Users\dev\work\shop`, không có secret.
+
+| File | Tình huống |
+| --- | --- |
+| `copilot_vscode/Code/User/workspaceStorage/9f8e.../chatSessions/7c1e2d3f-....jsonl` | Log biến đổi `kind` 0/1/2 (có `i` cắt mảng), một dòng hỏng; chế độ agent với `toolCallRounds` (đọc file, lệnh terminal thoát mã 1, `replace_string_in_file`, `create_file`, `multi_replace_string_in_file` có `.env`), token cả lượt; request thứ hai `apply_patch` bị hủy (`modelState` 2). Cạnh đó là `.json` cùng tên (phải bị bỏ) và `workspace.json` |
+| `copilot_vscode/Code - Insiders/User/workspaceStorage/0a1b.../chatSessions/2b3c4d5e-....json` | Bản `.json` cũ (version 2), chế độ hỏi: markdown trần `{value}`, `inlineReference`, lệnh terminal trong phần UI, một request thiếu `timestamp` |
+| `copilot_vscode/Code/User/globalStorage/emptyWindowChatSessions/3c4d5e6f-....json` | Cửa sổ trống: không có thư mục làm việc |
+
+Test tích hợp `tl preview` với fixture hai agent ở `cli/crates/teamlens/tests/copilot_preview.rs`.
+
 Khác với script của Claude Code, script Codex **luôn** thay mọi nội dung tự do (log nguồn
 đều là dự án cá nhân): prompt, câu trả lời, giá trị trong `arguments`, output tool (chỉ giữ
 dòng `Exit code`/`Wall time`/`Output:` và các tiền tố lỗi do Codex sinh như `Script
@@ -142,14 +183,3 @@ secret, tên máy hay người dùng thật. Thư mục giữ nguyên dạng th�
 | --- | --- |
 | `antigravity/antigravity-ide/brain/3f1c9a2e-.../transcript_full.jsonl` | Bản IDE, không có `conversation_summaries.db` (thư mục làm việc lấy từ `Cwd` của `run_command` đầu tiên); prompt có `<USER_REQUEST>`, `<ADDITIONAL_METADATA>` (có "Active Document" ngoài repo, không được dùng làm cwd), đổi model sang `Gemini 4 Neon (High)`; `view_file`, `run_command` lỗi (`exit_code: 1`), `write_to_file`, `replace_file_content` hỏng bằng `ERROR_MESSAGE` rồi làm lại, `list_dir` không có kết quả, `CHECKPOINT`, các bước `SYSTEM` bị bỏ, `step_index` nhảy số, kết quả `write_to_file` ghi trước bước gọi nó (như log thật) |
 | `antigravity/antigravity-cli/brain/8d2e4f60-.../transcript_full.jsonl` | Bản CLI: token trên bước planner (`input_tokens` gồm `cache_read_tokens`), `grep_search`, `call_mcp_tool`, một dòng bị cắt giữa chừng; thư mục làm việc chỉ có trong `conversation_summaries.db`, test tạo DB đó trong thư mục tạm |
-
-## Kilo Code
-
-Máy dev chưa có Kilo Code, nên fixture là dữ liệu **tổng hợp** dựng theo tên trường trong mã
-nguồn [Kilo-Org/kilocode@7c44bcc](https://github.com/Kilo-Org/kilocode/tree/7c44bcc13dec1b7e04470da33e66284eaa30c6f9) (không chép gì từ log thật; đường dẫn giả `C:\Users\dev\work\shop`). Test
-dựng `kilo.db` thật trong thư mục tạm từ hai file:
-
-| File | Nội dung |
-| --- | --- |
-| `kilo_code/schema.sql` | Bảng `session`, `message`, `part` và index, chép theo `packages/core/src/session/sql.ts` và migration `20260127222353_familiar_lady_ursula` |
-| `kilo_code/7.8.36/kilo.json` | Các dòng của hai session. Session cha (extension): prompt có part `synthetic` và ảnh, `read`, `edit` có `metadata.filediff`, `bash` lỗi, `apply_patch` hai file (`metadata.files`), token kèm `reasoning` và cache, người dùng dừng lúc `bash` đang chạy (`MessageAbortedError`). Session con (CLI, có `parent_id`, `directory` trống): part `compaction` + message assistant `summary`, part loại lạ, part và message có `data` không phải JSON |

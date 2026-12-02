@@ -14,7 +14,7 @@
 //! - Định dạng từng bước và cách chuẩn hóa ở [`normalize`].
 
 mod normalize;
-mod workspace;
+pub(crate) mod workspace;
 
 use std::path::{Path, PathBuf};
 

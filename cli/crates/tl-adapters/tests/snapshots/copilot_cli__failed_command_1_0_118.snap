@@ -1,0 +1,164 @@
+---
+source: crates/tl-adapters/tests/copilot_cli.rs
+expression: s
+---
+{
+  "cwd": "C:\\Users\\dev\\work\\shop",
+  "session": {
+    "source_id": "copilot_cli:0d4adea4-4b59-46e1-a536-c9ee556000a8",
+    "agent": "copilot_cli",
+    "agent_version": "1.0.118",
+    "repo_remote": "",
+    "branch": null,
+    "cwd_relative": null,
+    "started_at": "2026-12-02T11:31:51.712Z",
+    "ended_at": "2026-12-02T11:32:03.363Z",
+    "parent_source_id": null
+  },
+  "turns": [
+    {
+      "seq": 0,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-12-02T11:31:51.712Z",
+      "text": "Create notes.txt containing 'one', then edit notes.txt to replace 'one' with 'two' as a separate step, then run the command 'python missing_script.py' (it will fail, that's expected). Be brief."
+    },
+    {
+      "seq": 1,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T11:31:55.667Z",
+      "model": "gpt-6-luna",
+      "tool": {
+        "name": "apply_patch",
+        "input": {
+          "patch": "*** Begin Patch\n*** Add File: notes.txt\n+one\n*** End Patch\n",
+          "path": "C:\\Users\\dev\\work\\shop\\notes.txt"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "C:\\Users\\dev\\work\\shop\\notes.txt",
+        "patch": "@@ -0,0 +1,1 @@\n+one\n",
+        "added": 1,
+        "removed": 0
+      },
+      "usage": {
+        "input": 3,
+        "output": 73,
+        "cache_read": 10007,
+        "cache_write": 5050
+      },
+      "reasoning_effort": "medium"
+    },
+    {
+      "seq": 2,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T11:31:55.877Z",
+      "tool": {
+        "name": "apply_patch",
+        "status": "ok"
+      },
+      "output": {
+        "text": "Added 1 file(s): C:\\Users\\dev\\work\\shop\\notes.txt",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 3,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T11:31:57.367Z",
+      "model": "gpt-6-luna",
+      "tool": {
+        "name": "apply_patch",
+        "input": {
+          "patch": "*** Begin Patch\n*** Update File: notes.txt\n@@\n-one\n+two\n*** End Patch\n",
+          "path": "C:\\Users\\dev\\work\\shop\\notes.txt"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "C:\\Users\\dev\\work\\shop\\notes.txt",
+        "patch": "@@\n-one\n+two\n",
+        "added": 1,
+        "removed": 1
+      },
+      "usage": {
+        "input": 3,
+        "output": 51,
+        "cache_read": 15057,
+        "cache_write": 111
+      },
+      "reasoning_effort": "medium"
+    },
+    {
+      "seq": 4,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T11:31:57.391Z",
+      "tool": {
+        "name": "apply_patch",
+        "status": "ok"
+      },
+      "output": {
+        "text": "Modified 1 file(s): C:\\Users\\dev\\work\\shop\\notes.txt",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 5,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T11:32:00.360Z",
+      "model": "gpt-6-luna",
+      "tool": {
+        "name": "powershell",
+        "input": {
+          "command": "python missing_script.py",
+          "description": "Run expected missing-script command",
+          "initial_wait": 30
+        },
+        "status": "error"
+      },
+      "usage": {
+        "input": 3,
+        "output": 48,
+        "cache_read": 15168,
+        "cache_write": 89
+      },
+      "reasoning_effort": "medium"
+    },
+    {
+      "seq": 6,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T11:32:02.451Z",
+      "tool": {
+        "name": "powershell",
+        "status": "error"
+      },
+      "output": {
+        "text": "C:\\Users\\dev\\AppData\\Local\\Programs\\Python\\Python311\\python.exe: can't open file 'C:\\\\Users\\\\dev\\\\work\\\\shop\\\\missing_script.py': [Errno 2] No such file or directory\n<shellId: 0 completed with exit code 2>",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 7,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-02T11:32:03.363Z",
+      "model": "gpt-6-luna",
+      "text": "Created `notes.txt` with `one`, then changed it to `two`. Ran `python missing_script.py`; it failed as expected because the file is missing.",
+      "usage": {
+        "input": 3,
+        "output": 37,
+        "cache_read": 15257,
+        "cache_write": 137
+      },
+      "reasoning_effort": "medium"
+    }
+  ],
+  "parse_warnings": 0
+}
