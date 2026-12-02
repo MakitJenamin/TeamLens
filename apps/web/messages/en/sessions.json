@@ -136,7 +136,22 @@
     },
     "turnTokens": "{tokens} token",
     "technical": "Technical details",
-    "findingCount": "Findings"
+    "findingCount": "Findings",
+    "prompts": "Prompts",
+    "filter": {
+      "label": "Filter turns",
+      "search": "Search turns",
+      "clear": "Clear filter",
+      "matching": "{shown} / {total} turns",
+      "kinds": {
+        "prompt": "Prompts",
+        "reply": "Replies",
+        "tool": "Tools",
+        "error": "Errors",
+        "flagged": "Flagged",
+        "noted": "Noted"
+      }
+    }
   },
   "findings": {
     "title": "Issues",
@@ -211,7 +226,8 @@
       "not_found": "Data not found.",
       "network_error": "Could not connect to the server.",
       "unknown": "Something went wrong while running AI. Try again later."
-    }
+    },
+    "outcomeTitle": "Outcome"
   },
   "workTypes": {
     "bugfix": "Bug fix",

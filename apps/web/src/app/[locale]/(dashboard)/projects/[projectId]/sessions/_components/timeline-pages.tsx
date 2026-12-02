@@ -102,7 +102,13 @@ export function useTimelinePage(seqs: number[], initialPage: string | undefined)
     setScrollTo({ id: scrollId });
   };
 
-  return { page, count, goTo };
+  /** Về trang 1 (khi đổi bộ lọc), không cuộn. */
+  const reset = () => {
+    setPage(1);
+    writeUrl(1, "", "replace");
+  };
+
+  return { page: Math.min(page, count), count, goTo, reset };
 }
 
 /** Thanh phân trang: Trước, số trang, Sau và "Lượt 51–100 / 242". Ẩn khi chỉ có một trang. */

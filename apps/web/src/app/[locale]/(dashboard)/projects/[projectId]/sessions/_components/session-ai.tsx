@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
+import { OutcomeGauge } from "./outcome-gauge";
 import { api, ApiError } from "@/lib/api/client";
 
 type AiLocale = "vi" | "en";
@@ -208,65 +209,37 @@ function SummaryView({ result }: { result: AiResult }) {
   );
 }
 
-const STATUS_CLASS: Record<SessionOutcomeResult["status"], string> = {
-  completed: "border-emerald-500 text-emerald-700 dark:text-emerald-400",
-  abandoned: "border-amber-500 text-amber-700 dark:text-amber-400",
-  stuck_loop: "border-destructive text-destructive",
-  unclear: "",
-};
-
-function OutcomeView({ result }: { result: AiResult }) {
+function OutcomeView({ result }: { result: AiResult | null }) {
   const t = useTranslations("sessions.ai");
-  const r = result.result as unknown as SessionOutcomeResult;
+  const r = result ? (result.result as unknown as SessionOutcomeResult) : null;
   return (
-    <div className="flex flex-col gap-3" data-testid="ai-outcome">
-      <div>
-        <Badge variant="outline" className={STATUS_CLASS[r.status] ?? ""}>
-          {t.has(`status.${r.status}`) ? t(`status.${r.status}`) : r.status}
-        </Badge>
-      </div>
-      <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{r.explanation}</p>
-      {r.evidence.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <span className="text-muted-foreground text-xs">{t("evidence")}</span>
-          <TurnLinks refs={r.evidence} />
-        </div>
+    <div className="flex flex-col gap-4" data-testid="ai-outcome">
+      <OutcomeGauge status={r?.status ?? null} />
+      {result && r && (
+        <>
+          <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{r.explanation}</p>
+          {r.evidence.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <span className="text-muted-foreground text-xs">{t("evidence")}</span>
+              <TurnLinks refs={r.evidence} />
+            </div>
+          )}
+          <ResultFooter result={result} />
+        </>
       )}
-      <ResultFooter result={result} />
     </div>
   );
 }
 
-function AiSection({
-  sessionId,
-  kind,
-  label,
-  result,
-}: {
-  sessionId: string;
-  kind: "summary" | "outcome";
-  label: string;
-  result: AiResult | null;
-}) {
-  const run = useRunAi(sessionId, { kind });
-  return (
-    <section className="flex flex-col gap-3">
-      <div>
-        <RunButton pending={run.isPending} hasResult={result !== null} label={label} onClick={() => run.mutate()} />
-      </div>
-      {run.isError && <AiError error={run.error} />}
-      {result && (kind === "summary" ? <SummaryView result={result} /> : <OutcomeView result={result} />)}
-    </section>
-  );
-}
-
-/** Thẻ "AI" trên trang session: A1 tóm tắt, A5 đánh giá kết quả, bằng key của chính người xem. */
-export function SessionAiCard({ sessionId }: { sessionId: string }) {
+/** Thẻ tóm tắt session (A1), bằng key của chính người xem. Chưa có key thì ẩn (thẻ kết quả đã có nút thêm key). */
+export function SessionSummaryCard({ sessionId }: { sessionId: string }) {
   const t = useTranslations("sessions.ai");
   const keyStatus = useLlmKeyStatus();
   const hasKey = keyStatus.data?.hasKey === true;
   const results = useSessionAi(sessionId, hasKey);
-  if (!keyStatus.data) return null;
+  const run = useRunAi(sessionId, { kind: "summary" });
+  if (!hasKey) return null;
+  const result = results.data?.summary ?? null;
 
   return (
     <Card>
@@ -276,29 +249,44 @@ export function SessionAiCard({ sessionId }: { sessionId: string }) {
           {t("title")}
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        {!hasKey ? (
-          <p className="text-muted-foreground text-sm">
-            <Link href="/settings/ai" className="text-primary underline underline-offset-4">
+      <CardContent className="flex flex-col gap-3">
+        <div>
+          <RunButton pending={run.isPending} hasResult={result !== null} label={t("summarize")} onClick={() => run.mutate()} />
+        </div>
+        {run.isError && <AiError error={run.error} />}
+        {result && <SummaryView result={result} />}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Thẻ kết quả (A5): đồng hồ 4 nấc, giải thích và bằng chứng. Chưa có key thì hiện nút thêm key. */
+export function SessionOutcomeCard({ sessionId }: { sessionId: string }) {
+  const t = useTranslations("sessions.ai");
+  const keyStatus = useLlmKeyStatus();
+  const hasKey = keyStatus.data?.hasKey === true;
+  const results = useSessionAi(sessionId, hasKey);
+  const run = useRunAi(sessionId, { kind: "outcome" });
+  if (!keyStatus.data) return null;
+  const result = results.data?.outcome ?? null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("outcomeTitle")}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <OutcomeView result={result} />
+        {run.isError && <AiError error={run.error} />}
+        <div className="flex justify-center">
+          {hasKey ? (
+            <RunButton pending={run.isPending} hasResult={result !== null} label={t("evaluate")} onClick={() => run.mutate()} />
+          ) : (
+            <Link href="/settings/ai" className="text-primary text-sm underline underline-offset-4">
               {t("addKey")}
             </Link>
-          </p>
-        ) : (
-          <>
-            <AiSection
-              sessionId={sessionId}
-              kind="summary"
-              label={t("summarize")}
-              result={results.data?.summary ?? null}
-            />
-            <AiSection
-              sessionId={sessionId}
-              kind="outcome"
-              label={t("evaluate")}
-              result={results.data?.outcome ?? null}
-            />
-          </>
-        )}
+          )}
+        </div>
       </CardContent>
     </Card>
   );

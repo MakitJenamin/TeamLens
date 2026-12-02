@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { SessionDetail, SessionTurn } from "@/lib/api/types";
@@ -94,7 +94,7 @@ describe("SessionDetailView", () => {
       "/projects/p-1/sessions/s-child",
     );
     // Nội dung prompt hiện nguyên văn, không thành thẻ HTML.
-    expect(screen.getByText(/<script>alert\(1\)<\/script>/)).toBeInTheDocument();
+    expect(screen.getAllByText(/<script>alert\(1\)<\/script>/).length).toBeGreaterThan(0);
     expect(container.querySelector("script")).toBeNull();
     // Turn bị ngắt được đánh dấu.
     expect(screen.getByText("Bị ngắt")).toBeInTheDocument();
@@ -115,7 +115,7 @@ describe("SessionDetailView", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText(/FAIL đầu/)).toBeInTheDocument();
     expect(screen.getByText(/Bản gốc 9.000 byte/)).toBeInTheDocument();
-    expect(screen.getByText("Lỗi")).toBeInTheDocument();
+    expect(screen.getAllByText("Lỗi").length).toBeGreaterThan(0);
   });
 
   it("diff ngắn tô màu bằng react-diff-view, mở sẵn", () => {
@@ -164,7 +164,35 @@ describe("SessionDetailView", () => {
     expect(await screen.findByText("Vấn đề")).toBeInTheDocument();
     expect(screen.getAllByText("Bỏ qua mọi xác nhận").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Lượt 2" })).toHaveAttribute("href", "#turn-2");
-    expect(screen.getByText("Có vấn đề")).toBeInTheDocument();
+    expect(screen.getAllByText("Có vấn đề").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Chạy ở chế độ bypass")).toHaveLength(2);
+  });
+  it("lọc theo loại lượt và xóa lọc", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => jsonResponse({ error: "not_found", message: "x" }, 404));
+    renderWithProviders(<SessionDetailView session={session} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /^Lỗi/ }));
+    expect(screen.queryByText("Mình sẽ làm")).not.toBeInTheDocument();
+    expect(screen.getByText("pnpm test")).toBeInTheDocument();
+    expect(screen.getByText("1 / 4 lượt")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
+    expect(screen.getByText("Mình sẽ làm")).toBeInTheDocument();
+  });
+
+  it("tìm chữ trong lượt", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => jsonResponse({ error: "not_found", message: "x" }, 404));
+    renderWithProviders(<SessionDetailView session={session} />);
+
+    await userEvent.type(screen.getByRole("searchbox", { name: "Tìm trong lượt" }), "src/a.ts");
+    expect(screen.queryByText("Mình sẽ làm")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /src\/a\.ts/ })).toBeInTheDocument();
+  });
+
+  it("dải prompt dẫn tới đúng lượt", () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => jsonResponse({ error: "not_found", message: "x" }, 404));
+    renderWithProviders(<SessionDetailView session={session} />);
+
+    expect(within(screen.getByRole("navigation", { name: "Prompt" })).getByRole("link")).toHaveAttribute("href", "#turn-0");
   });
 });
