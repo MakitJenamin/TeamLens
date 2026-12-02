@@ -8,23 +8,8 @@ import { useState } from "react";
 import { api } from "@/lib/api/client";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
+import { MemberDailyActivity } from "./member-daily-activity";
 import { MemberAvatar } from "./member-avatar";
-
-export function activityBuckets(
-  days: ProjectPromptCharts["days"],
-  weekly: boolean,
-) {
-  const result: { date: string; end: string; sessions: number }[] = [];
-  for (let i = 0; i < days.length; i += weekly ? 7 : 1) {
-    const chunk = days.slice(i, i + (weekly ? 7 : 1));
-    result.push({
-      date: chunk[0].date,
-      end: chunk.at(-1)!.date,
-      sessions: chunk.reduce((sum, row) => sum + row.sessions, 0),
-    });
-  }
-  return result;
-}
 
 /** Khối riêng cuối trang; không đọc hay thay đổi bộ lọc của danh sách prompt. */
 export function OverviewCharts({
@@ -57,17 +42,9 @@ export function OverviewCharts({
   const data = query.data;
   const members = data?.members ?? [];
   const workTypes = data?.workTypes ?? [];
-  const buckets = activityBuckets(data?.days ?? [], range === 90);
   const promptMax = Math.max(1, ...members.map((row) => row.prompts));
   const workMax = Math.max(1, ...workTypes.map((row) => row.sessions));
-  const activityMax = Math.max(1, ...buckets.map((row) => row.sessions));
-  const totalSessions = buckets.reduce((sum, row) => sum + row.sessions, 0);
-  const dateLabel = (date: string) =>
-    format.dateTime(new Date(`${date}T00:00:00Z`), {
-      day: "2-digit",
-      month: "2-digit",
-      timeZone: "UTC",
-    });
+  const totalSessions = workTypes.reduce((sum, row) => sum + row.sessions, 0);
   return (
     <section aria-label={t("title")} className="mt-6 border-t pt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -240,72 +217,11 @@ export function OverviewCharts({
                 </p>
               </section>
             </div>
-            <section
-              aria-label={t("activity")}
-              className="mt-6 rounded-xl border p-4"
-            >
-              <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-sm font-medium">{t("activity")}</h3>
-                <span className="text-muted-foreground text-xs">
-                  {t(range === 90 ? "weekly" : "daily")}
-                </span>
-              </div>
-              {totalSessions === 0 ? (
-                <p className="text-muted-foreground py-8 text-sm">
-                  {t("empty")}
-                </p>
-              ) : (
-                <>
-                  <div className="text-muted-foreground mb-2 text-[10px] tabular-nums">
-                    {t("sessionCount", { count: activityMax })}
-                  </div>
-                  <div
-                    className="flex h-32 items-end gap-1 border-b"
-                    role="list"
-                    aria-label={t("activity")}
-                  >
-                    {buckets.map((row) => {
-                      const label = `${dateLabel(row.date)}${row.end !== row.date ? ` – ${dateLabel(row.end)}` : ""} · ${t("sessionCount", { count: row.sessions })}`;
-                      return (
-                        <div
-                          key={row.date}
-                          role="listitem"
-                          tabIndex={0}
-                          aria-label={label}
-                          title={label}
-                          className="group relative flex h-full min-w-0 flex-1 items-end rounded-t focus-visible:outline-2 focus-visible:outline-ring"
-                        >
-                          <span
-                            className="bg-primary/65 group-hover:bg-primary group-focus:bg-primary w-full rounded-t-sm"
-                            style={{
-                              height: row.sessions
-                                ? `${(row.sessions / activityMax) * 100}%`
-                                : "2px",
-                              opacity: row.sessions ? 1 : 0.15,
-                            }}
-                          />
-                          <span
-                            aria-hidden="true"
-                            className="bg-popover text-popover-foreground pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded border px-2 py-1 text-[10px] shadow-sm group-hover:block group-focus:block"
-                          >
-                            {label}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div
-                    aria-hidden="true"
-                    className="text-muted-foreground mt-2 flex justify-between text-[10px] tabular-nums"
-                  >
-                    <span>{buckets[0] && dateLabel(buckets[0].date)}</span>
-                    <span>
-                      {buckets.at(-1) && dateLabel(buckets.at(-1)!.end)}
-                    </span>
-                  </div>
-                </>
-              )}
-            </section>
+            <MemberDailyActivity
+              projectId={projectId}
+              viewerId={viewerId}
+              now={now}
+            />
           </>
         )}
       </div>

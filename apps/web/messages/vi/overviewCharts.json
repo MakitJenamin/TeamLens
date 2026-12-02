@@ -16,7 +16,14 @@
   "work": "Loại công việc",
   "unclassified": "Chưa phân loại",
   "classificationNote": "Phân loại tự động theo session, không phải số việc hoàn thành.",
-  "activity": "Session theo thời gian",
+  "activity": "Hoạt động từng thành viên theo ngày",
+  "activityRange": "Thời gian hoạt động thành viên",
+  "member": "Thành viên",
+  "cell": "{name}, {date}, {count} prompt",
+  "dayPrompts": "Prompt trong ngày",
+  "close": "Đóng danh sách",
+  "openSession": "Mở session",
+  "morePrompts": "Xem thêm prompt",
   "daily": "Theo ngày · UTC",
   "weekly": "Mỗi cột 7 ngày · UTC"
 }

@@ -2,6 +2,8 @@
 
 ## Tổng quan ưu tiên prompt (2026-12-02)
 
+- Thay biểu đồ session theo thời gian bằng lưới hoạt động từng thành viên (2026-12-03): `memberDays` trong API biểu đồ đếm cùng tập prompt với tổng theo người, nhóm theo ngày UTC. Lưới có kỳ riêng 7/14/30 ngày, mặc định 14; ngày thiếu dữ liệu đếm 0, màu theo các ngưỡng cố định 0/1–3/4–9/10–19/20+. Bấm ô tải prompt qua endpoint feed có sẵn, đúng user và ngày, có phân trang và liên kết session; không đổi bộ lọc hay trạng thái đọc phía trên. Hai biểu đồ prompt theo người và loại việc giữ nguyên.
+
 - Biểu đồ cuối trang (2026-12-03): `OverviewCharts` được gắn sau `OverviewDashboard`, không sửa luồng đọc prompt. Bộ chọn 7/30/90 ngày riêng cho toàn project; có thu gọn cả khối và mở đủ danh sách thành viên. `GET /api/v1/projects/{projectId}/prompt-charts` chỉ leader, tổng hợp trực tiếp DB, không phụ thuộc trang prompt đã tải. Prompt tính theo thời gian turn, cùng điều kiện loại slash/tool/session con của feed; loại việc và nhịp session tính theo thời gian bắt đầu session chính. Ngày theo UTC, điền 0 cho ngày trống; kỳ 90 ngày gộp từng 7 ngày từ đầu khoảng. Số liệu thành viên kiểm qua `AccessService` và ghi audit `member.stats`. Tên thành viên mở hồ sơ; số prompt không dùng làm điểm năng suất, nhãn loại việc không khẳng định đã hoàn thành.
 
 - Cập nhật 2026-12-03: gom danh sách theo session, xem trước prompt mới nhất (hoặc prompt chưa đọc đầu tiên khi lọc). **Xem mạch trao đổi** tải chi tiết session qua API có sẵn, chỉ hiện prompt người dùng theo thứ tự; không tự đánh dấu đã đọc khi mở rộng. Avatar chữ cái/màu ổn định, tên liên kết tới hồ sơ, dải chọn nhanh tối đa 6 thành viên và người đang chọn; dropdown vẫn chứa toàn bộ thành viên.

@@ -220,6 +220,13 @@ describe('Prompt trên Tổng quan (e2e)', () => {
       { userId: secondMember, userName: 'Bình', prompts: 1 },
     ]);
     expect(result.workTypes).toEqual([{ workType: null, sessions: 2 }]);
+    expect(result.memberDays).toEqual(
+      expect.arrayContaining([
+        { userId: memberId, date: from.slice(0, 10), prompts: 2 },
+        { userId: secondMember, date: from.slice(0, 10), prompts: 1 },
+      ]),
+    );
+    expect(result.memberDays).toHaveLength(2);
     expect(result.days).toEqual([
       { date: earlier.slice(0, 10), sessions: 0 },
       { date: from.slice(0, 10), sessions: 2 },
@@ -233,6 +240,7 @@ describe('Prompt trên Tổng quan (e2e)', () => {
       await leader.get(charts).query({ from: earlier, to: from }).expect(200)
     ).body;
     expect(empty.members).toEqual([]);
+    expect(empty.memberDays).toEqual([]);
     expect(empty.workTypes).toEqual([]);
     expect(empty.days).toEqual([{ date: earlier.slice(0, 10), sessions: 0 }]);
   });

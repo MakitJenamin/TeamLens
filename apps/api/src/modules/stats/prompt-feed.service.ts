@@ -132,9 +132,15 @@ export class PromptFeedService {
     );
     const count = sql<number>`count(*)::int`;
     const day = sql<string>`to_char(${sessions.startedAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`;
-    const [members, workTypes, activity] = await Promise.all([
+    const promptDay = sql<string>`to_char(${turns.ts} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`;
+    const [dailyMembers, workTypes, activity] = await Promise.all([
       this.db
-        .select({ userId: users.id, userName: users.name, prompts: count })
+        .select({
+          userId: users.id,
+          userName: users.name,
+          prompts: count,
+          date: promptDay,
+        })
         .from(turns)
         .innerJoin(sessions, eq(sessions.id, turns.sessionId))
         .innerJoin(users, eq(users.id, sessions.userId))
@@ -149,7 +155,7 @@ export class PromptFeedService {
             lt(turns.ts, new Date(query.to)),
           ),
         )
-        .groupBy(users.id, users.name)
+        .groupBy(users.id, users.name, promptDay)
         .orderBy(desc(count), asc(users.name), asc(users.id)),
       this.db
         .select({ workType: sessions.workType, sessions: count })
@@ -164,6 +170,21 @@ export class PromptFeedService {
         .groupBy(day)
         .orderBy(asc(day)),
     ]);
+    const totals = new Map<string, ProjectPromptCharts['members'][number]>();
+    for (const row of dailyMembers) {
+      const previous = totals.get(row.userId);
+      totals.set(row.userId, {
+        userId: row.userId,
+        userName: row.userName,
+        prompts: (previous?.prompts ?? 0) + row.prompts,
+      });
+    }
+    const members = [...totals.values()].sort(
+      (a, b) =>
+        b.prompts - a.prompts ||
+        a.userName.localeCompare(b.userName) ||
+        a.userId.localeCompare(b.userId),
+    );
     for (const member of members) {
       if (!this.access.canViewUserData(viewer, member.userId))
         throw forbidden();
@@ -187,7 +208,16 @@ export class PromptFeedService {
       days.push({ date: key, sessions: counts.get(key) ?? 0 });
       date.setUTCDate(date.getUTCDate() + 1);
     }
-    return { members, workTypes, days };
+    return {
+      members,
+      workTypes,
+      days,
+      memberDays: dailyMembers.map(({ userId, date, prompts }) => ({
+        userId,
+        date,
+        prompts,
+      })),
+    };
   }
 
   async recordViews(

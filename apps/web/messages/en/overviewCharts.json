@@ -16,7 +16,14 @@
   "work": "Work types",
   "unclassified": "Unclassified",
   "classificationNote": "Automatic session labels, not completed task counts.",
-  "activity": "Sessions over time",
+  "activity": "Daily activity by member",
+  "activityRange": "Member activity period",
+  "member": "Member",
+  "cell": "{name}, {date}, {count} prompts",
+  "dayPrompts": "Prompts for this day",
+  "close": "Close list",
+  "openSession": "Open session",
+  "morePrompts": "Load more prompts",
   "daily": "Daily · UTC",
   "weekly": "7 days per bar · UTC"
 }

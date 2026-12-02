@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse, renderWithProviders } from "@/test/utils";
-import { activityBuckets, OverviewCharts } from "./overview-charts";
+import { OverviewCharts } from "./overview-charts";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
@@ -15,6 +15,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 afterEach(() => vi.restoreAllMocks());
 const data = {
+  memberDays: [],
   members: Array.from({ length: 6 }, (_, i) => ({
     userId: `m${i}`,
     userName: `Member ${i}`,
@@ -41,16 +42,24 @@ describe("Biểu đồ cuối Tổng quan", () => {
         name: "Xem hồ sơ Member 0, 120 prompt",
       }),
     ).toHaveAttribute("href", "/projects/p1/members/m0");
-    expect(screen.queryByText("Member 5")).not.toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("region", { name: "Prompt theo thành viên" }),
+      ).queryByText("Member 5"),
+    ).not.toBeInTheDocument();
     await userEvent.click(screen.getByText("Xem đủ 6 thành viên"));
-    expect(screen.getByText("Member 5")).toBeVisible();
+    expect(
+      within(
+        screen.getByRole("region", { name: "Prompt theo thành viên" }),
+      ).getByText("Member 5"),
+    ).toBeVisible();
     expect(screen.getByText("Chưa phân loại")).toBeVisible();
     await userEvent.selectOptions(
       screen.getByLabelText("Thời gian biểu đồ"),
       "90",
     );
-    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
-    const url = new URL(String(fetcher.mock.calls[1][0]), "http://localhost");
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3));
+    const url = new URL(String(fetcher.mock.calls[2][0]), "http://localhost");
     expect(
       Date.parse(url.searchParams.get("to")!) -
         Date.parse(url.searchParams.get("from")!),
@@ -67,29 +76,19 @@ describe("Biểu đồ cuối Tổng quan", () => {
       .mockResolvedValueOnce(
         jsonResponse({ error: "unknown", message: "error" }, 500),
       )
-      .mockResolvedValue(
-        jsonResponse({ members: [], workTypes: [], days: [] }),
+      .mockImplementation(async () =>
+        jsonResponse({ members: [], workTypes: [], days: [], memberDays: [] }),
       );
     renderWithProviders(<OverviewCharts projectId="p1" viewerId="leader" />);
     await userEvent.click(
       await screen.findByRole("button", { name: "Tải lại biểu đồ" }),
     );
     const region = await screen.findByRole("region", {
-      name: "Session theo thời gian",
+      name: "Hoạt động từng thành viên theo ngày",
     });
     expect(
       within(region).getByText("Chưa có dữ liệu trong khoảng này."),
     ).toBeVisible();
     expect(within(region).queryByRole("list")).not.toBeInTheDocument();
-  });
-  it("gộp 7 ngày giữ tổng và cả kỳ cuối chưa đủ tuần", () => {
-    const days = Array.from({ length: 9 }, (_, i) => ({
-      date: `2026-12-${String(i + 1).padStart(2, "0")}`,
-      sessions: i,
-    }));
-    expect(activityBuckets(days, true)).toEqual([
-      { date: "2026-12-01", end: "2026-12-07", sessions: 21 },
-      { date: "2026-12-08", end: "2026-12-09", sessions: 15 },
-    ]);
   });
 });
