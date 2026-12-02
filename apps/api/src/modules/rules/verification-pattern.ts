@@ -8,17 +8,25 @@ export const verificationPattern = [
   String.raw`)(?=$|[\s:;&|])`,
 ].join('');
 
+/**
+ * Tên tool chạy lệnh shell mà adapter của CLI giữ nguyên theo từng agent:
+ * Claude Code `Bash`/`PowerShell`, Codex `shell`/`shell_command`/`exec_command`, Copilot CLI `powershell`/`bash`,
+ * Kilo Code `bash`, Copilot VS Code `run_in_terminal`, Antigravity `run_command`, Hermes `terminal`,
+ * Kiro `execute_pwsh`/`shell`. Thêm adapter mới thì thêm tên vào đây, nếu không rule coi như không chạy kiểm chứng.
+ */
+const SHELL_TOOL =
+  /^(bash|shell|shell_command|exec_command|powershell|run_in_terminal|run_command|terminal|execute_pwsh)$/i;
+
 export function verificationCommand(turn: RuleTurn): string | undefined {
   if (
     turn.kind !== 'tool_call' ||
     !turn.tool ||
-    !/^(bash|shell|shell_command|exec_command|powershell)$/i.test(
-      turn.tool.name,
-    )
+    !SHELL_TOOL.test(turn.tool.name)
   )
     return;
   const input = turn.tool.input;
-  const command = input?.command ?? input?.cmd;
+  // Antigravity đặt tham số là `CommandLine`.
+  const command = input?.command ?? input?.cmd ?? input?.CommandLine;
   if (typeof command === 'string') return command;
   if (
     Array.isArray(command) &&
