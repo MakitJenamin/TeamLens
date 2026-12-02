@@ -3,10 +3,10 @@
 //!
 //! - Không tham số: session gần nhất **trong phạm vi**.
 //! - Tham số là đường dẫn file log, hoặc `source_id` (`claude_code:<uuid>`, `codex:<uuid>`,
-//!   `antigravity:<uuid>`, `copilot_vscode:<id>`, `copilot_cli:<uuid>`, `kilo_code:<id>`, `kiro:<id>` hay chỉ `<uuid>`). File
+//!   `antigravity:<uuid>`, `copilot_vscode:<id>`, `copilot_cli:<uuid>`, `kilo_code:<id>`, `kiro:<id>[:<subagent>]` hay chỉ `<uuid>`). File
 //!   Codex tên `rollout-<thời điểm>-<uuid>.jsonl` nên khớp theo đuôi tên file; transcript
 //!   Antigravity khớp theo thư mục `brain\<uuid>\`, log Copilot CLI theo thư mục
-//!   `session-state\<uuid>\`; chat VS Code là `<id>.json` hoặc `<id>.jsonl`. Hermes: đường
+//!   `session-state\<uuid>\`, Kiro theo thư mục `sessions\<nhóm>\<id>\`; chat VS Code là `<id>.json` hoặc `<id>.jsonl`. Hermes: đường
 //!   dẫn `state.db` (mọi session trong phạm vi của DB đó) hoặc `hermes:<id session>`.
 //! - Session ngoài phạm vi: chỉ báo "ngoài phạm vi, sẽ không gửi", không in nội dung.
 //!
@@ -25,6 +25,7 @@ use tl_adapters::codex::CodexAdapter;
 use tl_adapters::copilot_cli::CopilotCliAdapter;
 use tl_adapters::copilot_vscode::CopilotVscodeAdapter;
 use tl_adapters::hermes::HermesAdapter;
+use tl_adapters::kiro::KiroAdapter;
 use tl_adapters::{Adapter, AgentKind, SourceFile};
 
 use crate::context::AppContext;
@@ -206,7 +207,7 @@ fn hermes_session(
 
 /// Tham số là đường dẫn file (có thật) hoặc `source_id`/uuid: khớp tên file `<uuid>.jsonl`
 /// (Claude Code), `<id>.json[l]` (Copilot VS Code), `rollout-...-<uuid>.jsonl` (Codex) hoặc thư
-/// mục `brain\<uuid>\` (Antigravity), `session-state\<uuid>\` (Copilot CLI), hoặc id session trong
+/// mục `brain\<uuid>\` (Antigravity), `session-state\<uuid>\` (Copilot CLI), `sessions\<nhóm>\<id>\` (Kiro), hoặc id session trong
 /// đường dẫn ảo `kilo.db\<id>` (Kilo Code).
 fn find_file<'a>(adapters: &[&'a dyn Adapter], arg: &str) -> Option<(&'a dyn Adapter, SourceFile)> {
     let path = Path::new(arg);
@@ -221,6 +222,8 @@ fn find_file<'a>(adapters: &[&'a dyn Adapter], arg: &str) -> Option<(&'a dyn Ada
             AgentKind::CopilotCli
         } else if CopilotVscodeAdapter::is_session_file(path) {
             AgentKind::CopilotVscode
+        } else if KiroAdapter::session_id(path).is_some() {
+            AgentKind::Kiro
         } else if HermesAdapter::is_state_db(path) {
             AgentKind::Hermes
         } else {
@@ -246,6 +249,13 @@ fn find_file<'a>(adapters: &[&'a dyn Adapter], arg: &str) -> Option<(&'a dyn Ada
             AgentKind::CopilotCli => {
                 CopilotCliAdapter::session_id(&f.path).is_some_and(|s| s.eq_ignore_ascii_case(id))
             }
+            AgentKind::Kiro => KiroAdapter::log_ref(&f.path).is_some_and(|r| {
+                let raw = match r.sub {
+                    Some(sub) => format!("{}:{sub}", r.session),
+                    None => r.session.to_owned(),
+                };
+                raw.eq_ignore_ascii_case(id)
+            }),
             kind => f
                 .path
                 .file_stem()
