@@ -1044,7 +1044,7 @@ export interface paths {
         };
         /**
          * Bảng xếp hạng của project theo tuần hoặc tháng UTC
-         * @description Chỉ xếp hạng người có ít nhất 5 session gốc và có điểm ở nhóm được chọn.
+         * @description Xếp hạng mọi thành viên có điểm ở nhóm được chọn, không có ngưỡng số session.
          *     Tuần dùng user_weekly_stats, tháng tính từ session gốc bắt đầu trong tháng.
          *     Finding user_week của tháng thuộc về tháng chứa session đại diện của finding.
          *     Member chỉ xem khi hai công tắc cùng bật; danh tính người khác bị ẩn ngay ở API.
@@ -2647,6 +2647,10 @@ export interface components {
             leaderboardEnabled: boolean;
             leaderboardPublic: boolean;
             mySessions: number;
+            /**
+             * @deprecated
+             * @description Luôn là 0 từ khi bỏ ngưỡng 5 session; giữ để client cũ không vỡ.
+             */
             sessionsNeeded: number;
             entries: components["schemas"]["LeaderboardEntry"][];
         };
