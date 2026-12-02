@@ -8,6 +8,16 @@ use super::*;
 
 const SID: &str = "11111111-2222-3333-4444-555555555555";
 
+/// File giả: adapter này không đọc gì từ đường dẫn khi chuẩn hóa.
+fn unused_file() -> SourceFile {
+    SourceFile {
+        agent: AgentKind::ClaudeCode,
+        path: "unused".into(),
+        size: 0,
+        modified: None,
+    }
+}
+
 fn ev(values: Vec<Value>) -> Vec<RawEvent> {
     values
         .into_iter()
@@ -38,7 +48,7 @@ fn assistant(ts: &str, id: &str, blocks: Value) -> Value {
 }
 
 fn one(values: Vec<Value>) -> NormalizedSession {
-    let mut sessions = ClaudeCodeAdapter::new("unused").normalize(ev(values));
+    let mut sessions = ClaudeCodeAdapter::new("unused").normalize(&unused_file(), ev(values));
     assert_eq!(sessions.len(), 1, "phải ra đúng một session");
     sessions.remove(0)
 }
@@ -120,7 +130,7 @@ fn broken_and_unknown_lines_are_counted_not_fatal() {
         ),
     ]);
     events.insert(1, RawEvent::unparsed(Offset(99)));
-    let sessions = ClaudeCodeAdapter::new("unused").normalize(events);
+    let sessions = ClaudeCodeAdapter::new("unused").normalize(&unused_file(), events);
     assert_eq!(sessions.len(), 1);
     let s = &sessions[0];
     // unparsed + type lạ + thiếu timestamp + số 42 + block lạ = 5; summary/snapshot bỏ có chủ đích.
@@ -133,7 +143,7 @@ fn broken_and_unknown_lines_are_counted_not_fatal() {
 fn warnings_before_first_session_line_are_kept() {
     let mut events = vec![RawEvent::unparsed(Offset(0))];
     events.extend(ev(vec![user("2026-11-26T08:00:00Z", json!("hi"))]));
-    let s = &ClaudeCodeAdapter::new("unused").normalize(events)[0];
+    let s = &ClaudeCodeAdapter::new("unused").normalize(&unused_file(), events)[0];
     assert_eq!(s.parse_warnings, 1);
 }
 
@@ -281,7 +291,7 @@ fn subagent_lines_become_child_session() {
             json!([{ "type": "text", "text": "Ở auth.ts" }]),
         )),
     ]);
-    let sessions = ClaudeCodeAdapter::new("unused").normalize(events);
+    let sessions = ClaudeCodeAdapter::new("unused").normalize(&unused_file(), events);
     assert_eq!(sessions.len(), 1);
     let s = &sessions[0];
     assert_eq!(
@@ -300,7 +310,7 @@ fn subagent_lines_become_child_session() {
         user("2026-11-26T08:00:00Z", json!("gốc")),
         sub(user("2026-11-26T08:00:01Z", json!("con"))),
     ]);
-    let sessions = ClaudeCodeAdapter::new("unused").normalize(events);
+    let sessions = ClaudeCodeAdapter::new("unused").normalize(&unused_file(), events);
     let ids: Vec<_> = sessions
         .iter()
         .map(|s| {
@@ -491,7 +501,7 @@ fn groups_by_session_id_and_drops_empty_sessions() {
         other,
         json!({ "type": "mode", "sessionId": "empty" }),
     ]);
-    let sessions = ClaudeCodeAdapter::new("unused").normalize(events);
+    let sessions = ClaudeCodeAdapter::new("unused").normalize(&unused_file(), events);
     let ids: Vec<_> = sessions
         .iter()
         .map(|s| s.session.source_id.as_str())

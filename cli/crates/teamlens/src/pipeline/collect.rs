@@ -107,7 +107,7 @@ impl Pipeline<'_> {
             .is_none_or(|age| age < STABLE_AFTER);
 
         let mut out = Vec::new();
-        for ns in adapter.normalize(events) {
+        for ns in adapter.normalize(file, events) {
             stats.parse_warnings += u64::from(ns.parse_warnings);
             // Chốt chặn quyền riêng tư: lọc ngay sau normalize.
             let Some(scope) = self.filter.scope_of(ns.cwd.as_deref()) else {

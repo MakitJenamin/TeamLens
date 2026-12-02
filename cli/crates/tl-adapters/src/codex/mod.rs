@@ -95,7 +95,7 @@ impl Adapter for CodexAdapter {
     ///
     /// Kết quả là dữ liệu thô trong RAM, chưa lọc phạm vi/che/cắt/đổi đường dẫn
     /// (xem hợp đồng ở [`NormalizedSession`]).
-    fn normalize(&self, events: Vec<RawEvent>) -> Vec<NormalizedSession> {
+    fn normalize(&self, _file: &SourceFile, events: Vec<RawEvent>) -> Vec<NormalizedSession> {
         normalize::normalize(events)
     }
 }

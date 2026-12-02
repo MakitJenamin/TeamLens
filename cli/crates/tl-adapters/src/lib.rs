@@ -103,8 +103,9 @@ pub trait Adapter {
         f: &SourceFile,
         from: Offset,
     ) -> Result<(Vec<RawEvent>, Offset), ParseError>;
-    /// Chuyển bản ghi thô thành session chuẩn hóa.
-    fn normalize(&self, events: Vec<RawEvent>) -> Vec<NormalizedSession>;
+    /// Chuyển bản ghi thô của `file` thành session chuẩn hóa. `file` cho adapter cần thông
+    /// tin nằm ở đường dẫn (Antigravity: id session là tên thư mục).
+    fn normalize(&self, file: &SourceFile, events: Vec<RawEvent>) -> Vec<NormalizedSession>;
 }
 
 #[cfg(test)]
