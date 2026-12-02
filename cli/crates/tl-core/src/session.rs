@@ -122,11 +122,13 @@ pub enum AgentKind {
     Hermes,
     /// Kilo Code.
     KiloCode,
+    /// Kiro (Amazon): IDE và CLI dùng chung engine và kho session, không phân biệt được.
+    Kiro,
 }
 
 impl AgentKind {
     /// Mọi agent, theo thứ tự enum `AgentKind` trong schema v1.
-    pub const ALL: [AgentKind; 7] = [
+    pub const ALL: [AgentKind; 8] = [
         AgentKind::ClaudeCode,
         AgentKind::Codex,
         AgentKind::CopilotVscode,
@@ -134,6 +136,7 @@ impl AgentKind {
         AgentKind::Antigravity,
         AgentKind::Hermes,
         AgentKind::KiloCode,
+        AgentKind::Kiro,
     ];
 
     /// Chuỗi định danh dùng trong schema và `source_id` (ví dụ `claude_code`).
@@ -146,6 +149,7 @@ impl AgentKind {
             AgentKind::Antigravity => "antigravity",
             AgentKind::Hermes => "hermes",
             AgentKind::KiloCode => "kilo_code",
+            AgentKind::Kiro => "kiro",
         }
     }
 
@@ -706,6 +710,7 @@ mod tests {
         );
         assert_eq!(AgentKind::ClaudeCode.source_id("abc"), "claude_code:abc");
         assert_eq!(AgentKind::KiloCode.source_id("t1"), "kilo_code:t1");
+        assert_eq!(AgentKind::Kiro.source_id("k1"), "kiro:k1");
         assert_eq!(
             serde_json::to_string(&PermissionMode::AcceptEdits).unwrap(),
             "\"accept_edits\""

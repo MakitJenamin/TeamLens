@@ -43,7 +43,7 @@
 
     "AgentKind": {
       "type": "string",
-      "enum": ["claude_code", "codex", "copilot_vscode", "copilot_cli", "antigravity", "hermes", "kilo_code"],
+      "enum": ["claude_code", "codex", "copilot_vscode", "copilot_cli", "antigravity", "hermes", "kilo_code", "kiro"],
       "description": "Agent sinh ra session."
     },
 
