@@ -353,7 +353,7 @@ Rule chạy tự động trên server sau mỗi lần ingest và cho ra điểm 
 
 ### 9.1 Nhóm kỹ năng và rule khởi đầu
 
-Danh mục đầy đủ (24 rule MVP, ngưỡng, nguồn, rule bị loại và lý do) nằm ở [RULES.md](RULES.md); bảng dưới chỉ là ví dụ.
+Danh mục đầy đủ (24 rule MVP và 13 rule thêm sau, ngưỡng, nguồn, rule bị loại và lý do) nằm ở [RULES.md](RULES.md); bảng dưới chỉ là ví dụ.
 
 | Nhóm | Ví dụ rule |
 | --- | --- |
