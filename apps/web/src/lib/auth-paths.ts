@@ -15,9 +15,10 @@ export function splitLocale(pathname: string): { locale: string; path: string } 
 
 /**
  * Các trang công khai (không cần cookie). Còn lại thuộc (dashboard).
- * `/i/<mã>`: link mời gửi cho thành viên; `/auth/cli`: đổi ticket của `tl open` lấy phiên.
+ * `/i/<mã>`: link mời gửi cho thành viên; `/auth/cli`: đổi ticket của `tl open` lấy phiên;
+ * `/about`: trang giới thiệu.
  */
-const PUBLIC_PATHS = ["/login", "/setup", "/i", "/auth/cli"];
+const PUBLIC_PATHS = ["/login", "/setup", "/i", "/auth/cli", "/about"];
 
 export function isProtectedPath(pathWithoutLocale: string): boolean {
   return !PUBLIC_PATHS.some(

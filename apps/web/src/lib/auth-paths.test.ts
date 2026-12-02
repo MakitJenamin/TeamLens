@@ -25,6 +25,10 @@ describe("isProtectedPath", () => {
     expect(isProtectedPath("/auth/cli")).toBe(false);
     expect(isProtectedPath("/items")).toBe(true);
   });
+  it("trang giới thiệu là công khai", () => {
+    expect(isProtectedPath("/about")).toBe(false);
+    expect(isProtectedPath("/aboutx")).toBe(true);
+  });
   it("dashboard cần đăng nhập", () => {
     expect(isProtectedPath("/")).toBe(true);
     expect(isProtectedPath("/me")).toBe(true);

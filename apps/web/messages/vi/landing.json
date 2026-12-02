@@ -1,0 +1,141 @@
+{
+  "metaTitle": "Giới thiệu",
+  "skip": "Bỏ qua tới nội dung",
+  "nav": {
+    "label": "Điều hướng chính",
+    "footerLabel": "Liên kết chân trang",
+    "home": "TeamLens, về đầu trang",
+    "open": "Mở menu",
+    "close": "Đóng menu",
+    "login": "Đăng nhập",
+    "dashboard": "Mở dashboard",
+    "items": {
+      "about": "Giới thiệu",
+      "features": "Tính năng",
+      "how": "Cách hoạt động",
+      "privacy": "Quyền riêng tư",
+      "start": "Bắt đầu"
+    }
+  },
+  "hero": {
+    "label": "TeamLens • Self-hosted • AI Coding Coach",
+    "titleLine1": "Xem team",
+    "titleLine2": "làm việc với",
+    "titleAccent": "AI coding agent",
+    "description": "Thấy thành viên dùng Claude Code, Codex thế nào để kèm cặp đúng chỗ.",
+    "primaryCta": "Xem cách cài đặt",
+    "secondaryCta": "Khám phá tính năng",
+    "stats": [
+      { "value": "5", "label": "Nhóm kỹ năng được chấm" },
+      { "value": "24", "label": "Quy tắc chấm có sẵn" },
+      { "value": "2", "label": "Agent Claude Code, Codex" }
+    ]
+  },
+  "mock": {
+    "aria": "Minh họa giao diện TeamLens với dữ liệu mẫu",
+    "window": "Tổng quan project · 4 tuần gần nhất",
+    "caption": "Dữ liệu minh họa",
+    "vague": "Prompt mơ hồ",
+    "scores": ["Chất lượng prompt", "Cung cấp context", "Vòng sửa lỗi", "Quản lý session", "Kiểm chứng kết quả"],
+    "sessions": [
+      { "prompt": "Thêm phân trang cho trang đơn hàng", "type": "Tính năng" },
+      { "prompt": "vẫn lỗi, sửa lại đi", "type": "Sửa lỗi" },
+      { "prompt": "Viết test cho hàm tính phí giao hàng", "type": "Kiểm thử" }
+    ]
+  },
+  "about": {
+    "label": "01 / Giới thiệu",
+    "titleTop": "Thấy nguyên nhân,",
+    "titleBottom": "không chỉ kết quả.",
+    "intro": "Task trễ thường do prompt mơ hồ, thiếu context hoặc nhận code không kiểm tra. TeamLens cho bạn thấy điều đó.",
+    "pillars": [
+      { "tag": "Leader", "title": "Kèm cặp đúng chỗ", "body": "Xem session, điểm và ghi chú ngay tại lượt có vấn đề." },
+      { "tag": "Thành viên", "title": "Tự biết cần sửa gì", "body": "Xem điểm và lời khuyên của mình bằng tl open." },
+      { "tag": "Dữ liệu của nhóm", "title": "Nằm trên server của bạn", "body": "Leader quyết định che gì, giữ bao lâu." }
+    ]
+  },
+  "features": {
+    "label": "02 / Tính năng",
+    "titleTop": "Mọi thứ leader cần",
+    "titleBottom": "để kèm cặp bằng dữ liệu.",
+    "items": [
+      { "tag": "Session", "title": "Xem lại từng session", "body": "Prompt, câu trả lời, lệnh và code đã sửa." },
+      { "tag": "Score", "title": "Chấm điểm tự động", "body": "24 quy tắc, quy ra 5 nhóm kỹ năng." },
+      { "tag": "Team", "title": "Tổng quan nhóm", "body": "Điểm theo tuần, token, chi phí ước tính." },
+      { "tag": "Rank", "title": "Bảng xếp hạng", "body": "Thành viên chỉ xem khi leader bật, tên người khác được ẩn." },
+      { "tag": "Skill", "title": "Skill Finder", "body": "Biến prompt lặp lại thành file SKILL.md." },
+      { "tag": "Library", "title": "Thư viện prompt", "body": "Prompt hay nhất của nhóm, leader duyệt." },
+      { "tag": "AI", "title": "Nút AI", "body": "Tóm tắt session, báo cáo tuần, bằng API key của người bấm." },
+      { "tag": "MCP", "title": "Hỏi thẳng trợ lý AI", "body": "Hỏi về session của mình ngay trong Claude Code, Codex." }
+    ]
+  },
+  "skills": {
+    "label": "03 / Kỹ năng",
+    "titleTop": "5 nhóm kỹ năng.",
+    "titleBottom": "Một bức tranh rõ ràng.",
+    "note": "Điểm là tín hiệu để mở session ra xem, không phải lời phán xét.",
+    "items": [
+      { "title": "Chất lượng prompt", "body": "Yêu cầu rõ, có tiêu chí hoàn thành." },
+      { "title": "Cung cấp context", "body": "Chỉ cho AI đúng file, đúng tài liệu." },
+      { "title": "Vòng sửa lỗi", "body": "Không bắt AI sửa đi sửa lại mãi." },
+      { "title": "Quản lý session", "body": "Mỗi session một việc, không quá dài." },
+      { "title": "Kiểm chứng kết quả", "body": "Chạy test, xem lại trước khi nhận." }
+    ]
+  },
+  "how": {
+    "label": "04 / Cách hoạt động",
+    "titleTop": "4 bước.",
+    "titleBottom": "Không đổi cách làm việc.",
+    "steps": [
+      { "title": "Dựng", "body": "Leader cài server bằng ./setup.sh." },
+      { "title": "Mời", "body": "Thành viên chạy tl join kèm link mời." },
+      { "title": "Code", "body": "Dùng Claude Code, Codex như thường." },
+      { "title": "Kèm cặp", "body": "Xem điểm, mở session, ghi chú." }
+    ]
+  },
+  "privacy": {
+    "label": "05 / Quyền riêng tư",
+    "title1": "Private.",
+    "title2": "Masked.",
+    "title3": "Audited.",
+    "promises": [
+      "Chỉ lấy session trong repo đã khai báo. Không chụp màn hình, không ghi phím.",
+      "Mật khẩu, key được che ngay trên máy trước khi gửi.",
+      "Mỗi lần leader mở session đều được ghi lại.",
+      "Chỉ gửi cho AI khi bạn bấm nút AI."
+    ]
+  },
+  "start": {
+    "label": "06 / Bắt đầu",
+    "titleTop": "Bắt đầu",
+    "titleBottom": "trong 30 phút.",
+    "leaderRole": "Leader",
+    "leaderTitle": "Dựng server",
+    "leaderNote": "VPS Ubuntu 22.04/24.04, đã trỏ tên miền.",
+    "memberRole": "Thành viên",
+    "memberTitle": "Tham gia nhóm",
+    "memberNote": "Windows 10/11, mở PowerShell.",
+    "invitePlaceholder": "link mời",
+    "copy": "Sao chép lệnh",
+    "copied": "Đã sao chép",
+    "existing": "Đã có tài khoản?",
+    "faqTitle": "Câu hỏi thường gặp",
+    "faq": [
+      { "q": "Lỡ dán mật khẩu vào cuộc trò chuyện thì sao?", "a": "35 loại mật khẩu, key phổ biến được thay bằng [REDACTED] ngay trên máy. Kiểm tra bằng tl preview." },
+      { "q": "Dùng tính năng AI có mất tiền không?", "a": "Có, tính vào tài khoản AI của người bấm. Ollama chạy miễn phí trên máy." },
+      { "q": "Có chạy trên Mac, Linux không?", "a": "tl hiện chỉ chạy trên Windows. Dashboard mở được trên mọi trình duyệt." }
+    ],
+    "issues": "Hỏi đáp trên GitHub Issues"
+  },
+  "cta": {
+    "label": "07 / Sẵn sàng",
+    "titleTop": "Sẵn sàng",
+    "titleBottom": "kèm cặp đúng chỗ?",
+    "guide": "Đọc hướng dẫn (PDF)",
+    "github": "GitHub"
+  },
+  "footer": {
+    "tagline": "Tự host, che secret trên máy.",
+    "note": "Mã nguồn mở trên GitHub."
+  }
+}

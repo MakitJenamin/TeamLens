@@ -1,0 +1,141 @@
+{
+  "metaTitle": "About",
+  "skip": "Skip to content",
+  "nav": {
+    "label": "Main navigation",
+    "footerLabel": "Footer links",
+    "home": "TeamLens, back to top",
+    "open": "Open menu",
+    "close": "Close menu",
+    "login": "Sign in",
+    "dashboard": "Open dashboard",
+    "items": {
+      "about": "About",
+      "features": "Features",
+      "how": "How it works",
+      "privacy": "Privacy",
+      "start": "Get started"
+    }
+  },
+  "hero": {
+    "label": "TeamLens • Self-hosted • AI Coding Coach",
+    "titleLine1": "See your team",
+    "titleLine2": "work with",
+    "titleAccent": "AI coding agents",
+    "description": "See how members use Claude Code and Codex, and coach where it matters.",
+    "primaryCta": "See how to install",
+    "secondaryCta": "Explore features",
+    "stats": [
+      { "value": "5", "label": "Skill groups scored" },
+      { "value": "24", "label": "Built-in scoring rules" },
+      { "value": "2", "label": "Agents Claude Code, Codex" }
+    ]
+  },
+  "mock": {
+    "aria": "TeamLens interface illustrated with sample data",
+    "window": "Project overview · last 4 weeks",
+    "caption": "Sample data",
+    "vague": "Vague prompt",
+    "scores": ["Prompt quality", "Context", "Fix loops", "Session hygiene", "Verification"],
+    "sessions": [
+      { "prompt": "Add pagination to the orders page", "type": "Feature" },
+      { "prompt": "still broken, fix it again", "type": "Bug fix" },
+      { "prompt": "Write tests for the shipping fee function", "type": "Testing" }
+    ]
+  },
+  "about": {
+    "label": "01 / About",
+    "titleTop": "See the cause,",
+    "titleBottom": "not just the result.",
+    "intro": "Late tasks often come from vague prompts, missing context or unchecked code. TeamLens shows you where.",
+    "pillars": [
+      { "tag": "Leader", "title": "Coach where it matters", "body": "Review sessions and scores, note the exact turn." },
+      { "tag": "Member", "title": "Know what to fix", "body": "See your own scores and advice with tl open." },
+      { "tag": "Team data", "title": "Stays on your server", "body": "Leaders decide what is masked and how long it is kept." }
+    ]
+  },
+  "features": {
+    "label": "02 / Features",
+    "titleTop": "Everything a leader needs",
+    "titleBottom": "to coach with data.",
+    "items": [
+      { "tag": "Session", "title": "Replay every session", "body": "Prompts, replies, commands and code changes." },
+      { "tag": "Score", "title": "Automatic scoring", "body": "24 rules rolled up into 5 skill groups." },
+      { "tag": "Team", "title": "Team overview", "body": "Weekly scores, tokens, estimated cost." },
+      { "tag": "Rank", "title": "Leaderboard", "body": "Members see it only when a leader enables it, other names hidden." },
+      { "tag": "Skill", "title": "Skill Finder", "body": "Turn repeated prompts into a SKILL.md file." },
+      { "tag": "Library", "title": "Prompt library", "body": "The team's best prompts, approved by a leader." },
+      { "tag": "AI", "title": "AI buttons", "body": "Session summaries, weekly reports, with the clicker's own API key." },
+      { "tag": "MCP", "title": "Ask your AI assistant", "body": "Ask about your sessions right inside Claude Code or Codex." }
+    ]
+  },
+  "skills": {
+    "label": "03 / Skills",
+    "titleTop": "5 skill groups.",
+    "titleBottom": "One clear picture.",
+    "note": "A score is a reason to open the session, not a verdict.",
+    "items": [
+      { "title": "Prompt quality", "body": "Clear request, clear definition of done." },
+      { "title": "Context", "body": "Point the AI to the right files and docs." },
+      { "title": "Fix loops", "body": "Don't ask for the same fix over and over." },
+      { "title": "Session hygiene", "body": "One task per session, not too long." },
+      { "title": "Verification", "body": "Run tests, review before accepting." }
+    ]
+  },
+  "how": {
+    "label": "04 / How it works",
+    "titleTop": "4 steps.",
+    "titleBottom": "No change to how you work.",
+    "steps": [
+      { "title": "Deploy", "body": "A leader installs the server with ./setup.sh." },
+      { "title": "Invite", "body": "Members run tl join with the invite link." },
+      { "title": "Code", "body": "Use Claude Code or Codex as usual." },
+      { "title": "Coach", "body": "Check scores, open sessions, leave notes." }
+    ]
+  },
+  "privacy": {
+    "label": "05 / Privacy",
+    "title1": "Private.",
+    "title2": "Masked.",
+    "title3": "Audited.",
+    "promises": [
+      "Only sessions in declared repos. No screenshots, no keylogging.",
+      "Passwords and keys are masked on the device before sending.",
+      "Every time a leader opens a session, it is logged.",
+      "Sent to AI only when you press an AI button."
+    ]
+  },
+  "start": {
+    "label": "06 / Get started",
+    "titleTop": "Get started",
+    "titleBottom": "in 30 minutes.",
+    "leaderRole": "Leader",
+    "leaderTitle": "Deploy the server",
+    "leaderNote": "Ubuntu 22.04/24.04 VPS with a domain.",
+    "memberRole": "Member",
+    "memberTitle": "Join the team",
+    "memberNote": "Windows 10/11, open PowerShell.",
+    "invitePlaceholder": "invite link",
+    "copy": "Copy command",
+    "copied": "Copied",
+    "existing": "Already have an account?",
+    "faqTitle": "FAQ",
+    "faq": [
+      { "q": "What if I paste a password into a conversation?", "a": "35 kinds of common passwords and keys become [REDACTED] on the device. Check with tl preview." },
+      { "q": "Do AI features cost money?", "a": "Yes, billed to whoever clicks. Ollama runs free on your machine." },
+      { "q": "Does it run on Mac or Linux?", "a": "tl runs on Windows only for now. The dashboard works in any browser." }
+    ],
+    "issues": "Questions on GitHub Issues"
+  },
+  "cta": {
+    "label": "07 / Ready",
+    "titleTop": "Ready to coach",
+    "titleBottom": "where it matters?",
+    "guide": "Read the guide (PDF, Vietnamese)",
+    "github": "GitHub"
+  },
+  "footer": {
+    "tagline": "Self-hosted, secrets masked on device.",
+    "note": "Open source on GitHub."
+  }
+}
