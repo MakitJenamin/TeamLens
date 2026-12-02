@@ -15,6 +15,7 @@ use tl_adapters::codex::CodexAdapter;
 use tl_adapters::copilot_cli::CopilotCliAdapter;
 use tl_adapters::copilot_vscode::CopilotVscodeAdapter;
 use tl_adapters::hermes::HermesAdapter;
+use tl_adapters::kilo_code::KiloCodeAdapter;
 use tl_adapters::Adapter;
 
 use crate::api_client::{ApiClient, ApiError, ApiErrorCode, IngestError};
