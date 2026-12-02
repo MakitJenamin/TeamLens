@@ -4,6 +4,77 @@ Tài liệu này chốt bộ rule chấm điểm của TeamLens (mục 9 của [
 
 **Nguồn:** phần lớn ý tưởng, ngưỡng và lời khuyên được chuyển thể từ 45 rule của [microsoft/ai-engineering-coach](https://github.com/microsoft/ai-engineering-coach) (`src/core/rules/*.md`, license MIT, Copyright (c) Microsoft Corporation), cộng với các rule đã có trong spec. Mỗi rule ghi rõ nguồn ở cột "Nguồn".
 
+## 0. Bảng tra nhanh: rule hiện hành (cập nhật 2026-12-03)
+
+**37 rule**: 27 bật sẵn, 10 tắt sẵn. 29 rule có gốc từ microsoft/ai-engineering-coach, 8 rule TeamLens tự đặt. Bảng sinh từ mã trong `apps/api/src/modules/rules/`.
+
+- Rule tự chạy khi session được gửi lên. **Session**: mỗi session vi phạm một finding. **Tuần**: tính trên các session của một người trong tuần.
+- Điểm trừ vào đúng nhóm: cao −20, trung bình −10, thấp −5.
+- Leader bật/tắt, đổi mức, ngưỡng, lời khuyên ở trang **Quy tắc** (riêng từng project), rồi bấm **Chấm lại**.
+- Cột "Nguồn": MS = chuyển thể từ Microsoft; MS mới = 13 rule thêm ngày 03/12; TL = TeamLens tự đặt.
+
+### Chất lượng prompt (`prompt_quality`): 10 rule
+
+| Rule | Tên trên web | Mức | Phạm vi | Mặc định | Nguồn | Giới hạn theo agent |
+| --- | --- | --- | --- | --- | --- | --- |
+| `lazy-prompting` | Prompt quá ngắn | trung bình (−10) | tuần | bật | MS |  |
+| `no-acceptance-criteria` | Thiếu tiêu chí hoàn thành | trung bình (−10) | tuần | bật | MS |  |
+| `vague-first-prompt` | Prompt đầu mơ hồ | trung bình (−10) | session | bật | TL |  |
+| `low-constraint-usage` | Prompt thiếu ràng buộc | thấp (−5) | tuần | bật | MS |  |
+| `low-markdown-ratio` | Gần như không viết tài liệu | thấp (−5) | tuần | bật | MS mới |  |
+| `no-spec-first` | Không nhắc spec hay kế hoạch | thấp (−5) | tuần | bật | MS |  |
+| `vague-followup` | Prompt tiếp theo mơ hồ | thấp (−5) | session | bật | TL |  |
+| `agent-mode-for-asks` | Dùng agent chỉ để hỏi | thấp (−5) | tuần | tắt | MS mới |  |
+| `no-plan-mode` | Không lập kế hoạch | thấp (−5) | tuần | tắt | MS mới | Chỉ Claude Code, Codex, Kiro |
+| `verbose-output` | Câu hỏi ngắn, trả lời rất dài | thấp (−5) | tuần | tắt | MS mới | Cần agent ghi số token |
+
+### Cung cấp context (`context`): 8 rule
+
+| Rule | Tên trên web | Mức | Phạm vi | Mặc định | Nguồn | Giới hạn theo agent |
+| --- | --- | --- | --- | --- | --- | --- |
+| `no-instruction-file` | Thiếu file hướng dẫn | trung bình (−10) | session | bật | MS |  |
+| `instruction-bloat` | File hướng dẫn quá dài | thấp (−5) | session | bật | MS |  |
+| `mcp-tool-bloat` | Quá nhiều loại tool | thấp (−5) | session | bật | MS mới |  |
+| `no-file-context` | Không chỉ file liên quan | thấp (−5) | tuần | bật | MS |  |
+| `pasted-long-log` | Dán log quá dài | thấp (−5) | session | bật | TL |  |
+| `excessive-file-context` | Nhắc quá nhiều file | thấp (−5) | tuần | tắt | MS mới |  |
+| `no-skills` | Không dùng skill | thấp (−5) | tuần | tắt | MS mới | Chỉ Claude Code |
+| `no-slash-commands` | Ít dùng lệnh slash | thấp (−5) | tuần | tắt | MS mới | Chỉ Claude Code |
+
+### Vòng sửa lỗi (`correction_loop`): 5 rule
+
+| Rule | Tên trên web | Mức | Phạm vi | Mặc định | Nguồn | Giới hạn theo agent |
+| --- | --- | --- | --- | --- | --- | --- |
+| `repeated-correction` | Phải sửa lại nhiều lần | cao (−20) | session | bật | TL |  |
+| `runaway-agent-loop` | Agent chạy vòng lặp dài | cao (−20) | session | bật | MS |  |
+| `edit-churn` | Sửa đi sửa lại cùng chỗ | trung bình (−10) | session | bật | TL |  |
+| `repeated-prompts` | Lặp lại cùng một prompt | trung bình (−10) | session | bật | MS |  |
+| `same-test-failing` | Một test lỗi mãi | trung bình (−10) | session | bật | TL |  |
+
+### Quản lý session (`session_management`): 9 rule
+
+| Rule | Tên trên web | Mức | Phạm vi | Mặc định | Nguồn | Giới hạn theo agent |
+| --- | --- | --- | --- | --- | --- | --- |
+| `mega-session` | Session quá dài | trung bình (−10) | session | bật | MS |  |
+| `repeated-compaction` | Nén ngữ cảnh nhiều lần | trung bình (−10) | session | bật | TL |  |
+| `high-interruption` | Hay ngắt agent giữa chừng | thấp (−5) | tuần | bật | MS |  |
+| `premium-for-trivial` | Dùng model đắt cho câu hỏi dễ | thấp (−5) | tuần | bật | MS |  |
+| `session-drift` | Một session làm quá nhiều loại việc | thấp (−5) | session | bật | MS mới |  |
+| `abandon-sessions` | Nhiều session chỉ một prompt | thấp (−5) | tuần | tắt | MS mới |  |
+| `cache-hit-starvation` | Gần như không dùng cache | thấp (−5) | tuần | tắt | MS mới | Cần agent ghi cache |
+| `model-overreliance` | Chỉ dùng một model | thấp (−5) | tuần | tắt | MS mới |  |
+| `reasoning-effort-overuse` | Lạm dụng mức suy luận cao | thấp (−5) | tuần | tắt | MS mới | Chỉ agent ghi mức suy luận |
+
+### Kiểm chứng kết quả (`verification`): 5 rule
+
+| Rule | Tên trên web | Mức | Phạm vi | Mặc định | Nguồn | Giới hạn theo agent |
+| --- | --- | --- | --- | --- | --- | --- |
+| `large-diff-unreviewed` | Thay đổi lớn chưa xem lại | cao (−20) | session | bật | MS |  |
+| `no-test-after-edit` | Không test sau khi sửa | cao (−20) | session | bật | TL |  |
+| `vibe-coding` | Code theo cảm tính | cao (−20) | session | bật | MS |  |
+| `yolo-mode` | Bỏ qua mọi xác nhận | cao (−20) | session | bật | MS | Chỉ Claude Code, Codex |
+| `speed-accept` | Chấp nhận thay đổi quá nhanh | trung bình (−10) | tuần | bật | MS |  |
+
 ## 1. Khác biệt cần biết khi chuyển thể
 
 | ai-engineering-coach | TeamLens |
