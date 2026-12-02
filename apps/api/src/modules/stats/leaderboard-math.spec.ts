@@ -48,15 +48,16 @@ describe('leaderboard M4.3', () => {
     expect(monthScores([], [])).toEqual({});
   });
 
-  it('ngưỡng 5, hòa điểm theo session rồi tên; member không nhận danh tính người khác', () => {
+  it('xếp mọi người có điểm, hòa điểm theo session rồi tên; member không nhận danh tính người khác', () => {
     const candidates = [
       { userId: 'b', name: 'Bình', sessions: 5, scores: { context: 80 } },
       { userId: 'a', name: 'An', sessions: 6, scores: { context: 80 } },
       { userId: 'c', name: 'Chi', sessions: 4, scores: { context: 100 } },
     ];
     expect(rankLeaderboard(candidates, 'overall', 'b', false)).toEqual([
-      { rank: 1, userId: null, name: null, isSelf: false, sessions: 6, overall: 80, scores: { context: 80 } },
-      { rank: 2, userId: 'b', name: 'Bình', isSelf: true, sessions: 5, overall: 80, scores: { context: 80 } },
+      { rank: 1, userId: null, name: null, isSelf: false, sessions: 4, overall: 100, scores: { context: 100 } },
+      { rank: 2, userId: null, name: null, isSelf: false, sessions: 6, overall: 80, scores: { context: 80 } },
+      { rank: 3, userId: 'b', name: 'Bình', isSelf: true, sessions: 5, overall: 80, scores: { context: 80 } },
     ]);
     expect(rankLeaderboard(candidates, 'verification', 'b', false)).toEqual([]);
   });
