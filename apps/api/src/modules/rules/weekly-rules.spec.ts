@@ -32,10 +32,12 @@ it('không tính session con; gắn một finding vào session có nhiều bằn
   expect(evaluateWeek([atThreshold], [rule])).toEqual([]);
 });
 
-it('đủ 16 rule high/medium và 8 rule low, mọi key riêng biệt', () => {
-  expect(
-    new Set([...sessionRules, ...weeklyRules].map((r) => r.key)).size,
-  ).toBe(24);
+it('đủ 37 rule, mọi key riêng biệt; rule tắt sẵn đều mức thấp', () => {
+  const all = [...sessionRules, ...weeklyRules];
+  expect(new Set(all.map((r) => r.key)).size).toBe(37);
+  const off = all.filter((r) => r.enabled === false);
+  expect(off).toHaveLength(10);
+  expect(off.every((r) => r.severity === 'low')).toBe(true);
 });
 
 describe('high-interruption đọc cờ ngắt như adapter CLI gắn', () => {

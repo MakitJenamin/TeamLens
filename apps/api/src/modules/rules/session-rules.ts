@@ -1,5 +1,6 @@
 import { verificationPattern } from './verification-pattern.js';
 import { additionalSessionRules } from './additional-rules.js';
+import { coachSessionRules } from './coach-session-rules.js';
 import type { RuleTurn, SessionRule } from './session-engine.js';
 
 const prompt = (seq: number, text: string): RuleTurn => ({
@@ -136,4 +137,5 @@ export const sessionRules: SessionRule[] = [
     ],
   },
   ...additionalSessionRules,
+  ...coachSessionRules,
 ];

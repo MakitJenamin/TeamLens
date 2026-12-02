@@ -1,6 +1,12 @@
 import type { RuleSession, RuleTurn } from './session-engine.js';
 import { hasCriteria, humanPrompts, loc } from './session-signals.js';
 import { isPremiumModel } from '../stats/pricing.js';
+import {
+  coachWeeklyRules,
+  evaluateCoach,
+  isCoachMetric,
+  type CoachMetric,
+} from './coach-weekly-rules.js';
 
 export interface WeekSession extends RuleSession {
   id: string;
@@ -19,9 +25,11 @@ export interface WeeklyRule {
   category: string;
   severity: 'low' | 'medium' | 'high';
   scope: 'user_week';
+  /** `false`: cài mặc định ở trạng thái tắt, leader tự bật. */
+  enabled?: boolean;
   aggregate: 'ratio' | 'count';
   min_sample: number;
-  metric: 'shortPrompt' | 'missingCriteria' | 'fastFollowup' | 'noSpecFirst' | 'missingConstraint' | 'noFileContext' | 'interrupted' | 'premiumTrivial';
+  metric: 'shortPrompt' | 'missingCriteria' | 'fastFollowup' | 'noSpecFirst' | 'missingConstraint' | 'noFileContext' | 'interrupted' | 'premiumTrivial' | CoachMetric;
   thresholds: Record<string, number>;
   message: string;
   advice: string;
@@ -123,6 +131,24 @@ export function evaluateWeek(
   rules: readonly WeeklyRule[],
 ) {
   return rules.flatMap((rule) => {
+    if (isCoachMetric(rule.metric)) {
+      const roots = sessions.filter((s) => s.parentSourceId === null);
+      const hit = evaluateCoach(rule.metric, roots, rule.thresholds);
+      if (!hit) return [];
+      return [
+        {
+          ...hit.witness,
+          ruleKey: rule.key,
+          severity: rule.severity,
+          count: hit.count,
+          total: hit.total,
+          ratio: hit.count / hit.total,
+          message: rule.message
+            .replace('{{count}}', String(hit.count))
+            .replace('{{total}}', String(hit.total)),
+        },
+      ];
+    }
     let total = 0,
       count = 0,
       best = 0;
@@ -219,7 +245,7 @@ const interruptedReplies = (n: number) => [
     ]).flat(),
   ),
 ];
-export const weeklyRules: WeeklyRule[] = [
+const builtInWeeklyRules: WeeklyRule[] = [
   {
     key: 'no-spec-first', category: 'prompt_quality', severity: 'low', scope: 'user_week',
     aggregate: 'ratio', metric: 'noSpecFirst', min_sample: 5,
@@ -327,4 +353,9 @@ export const weeklyRules: WeeklyRule[] = [
       { name: '16 giây', input: fast(16), expect: 'clean' },
     ],
   },
+];
+
+export const weeklyRules: WeeklyRule[] = [
+  ...builtInWeeklyRules,
+  ...coachWeeklyRules,
 ];

@@ -41,8 +41,27 @@
   "thresholdNumbers": "Thresholds",
   "invalidNumber": "Thresholds must be numbers.",
   "threshold": {
+    "abandon-sessions": {
+      "maxAbandonRate": "Maximum single-prompt share (0–1)",
+      "minSample": "Check from (sessions)"
+    },
+    "agent-mode-for-asks": {
+      "maxMessageLength": "Short prompt below (chars)",
+      "minSample": "Check from (prompts)",
+      "maxRatio": "Maximum share (0–1)"
+    },
+    "cache-hit-starvation": {
+      "minPromptTokens": "Large context from (tokens)",
+      "minSample": "Check from (requests)",
+      "minCacheRate": "Minimum cache share (0–1)"
+    },
     "edit-churn": {
       "min": "Edits to the same file"
+    },
+    "excessive-file-context": {
+      "minFiles": "Many files from",
+      "minOutliers": "Minimum offending prompts",
+      "maxRatio": "Minimum share (0–1)"
     },
     "high-interruption": {
       "maxRate": "Max interrupted prompt ratio (0–1)"
@@ -62,8 +81,20 @@
       "minChars": "Check prompts from (chars)",
       "constraintRate": "Min constrained ratio (0–1)"
     },
+    "low-markdown-ratio": {
+      "minTotalLoc": "Check from (added lines)",
+      "markdownRatio": "Minimum documentation share (0–1)"
+    },
+    "mcp-tool-bloat": {
+      "min": "Distinct tools"
+    },
     "mega-session": {
       "min": "Prompts per session"
+    },
+    "model-overreliance": {
+      "maxTopModelRate": "Maximum share of one model (0–1)",
+      "minModels": "Models considered enough",
+      "minSample": "Check from (prompts)"
     },
     "no-acceptance-criteria": {
       "minPrompts": "Check from (sessions)",
@@ -74,6 +105,16 @@
     },
     "no-instruction-file": {
       "min": "Min instruction files"
+    },
+    "no-plan-mode": {
+      "minPrompts": "Check from (prompts)"
+    },
+    "no-skills": {
+      "minReqs": "Check from (prompts)"
+    },
+    "no-slash-commands": {
+      "minReqs": "Check from (prompts)",
+      "minRate": "Minimum slash share (0–1)"
     },
     "no-spec-first": {
       "specRate": "Min ratio mentioning a spec (0–1)",
@@ -89,6 +130,10 @@
     "premium-for-trivial": {
       "maxChars": "Short when under (chars)",
       "maxRatio": "Max ratio (0–1)"
+    },
+    "reasoning-effort-overuse": {
+      "minSample": "Check from (prompts)",
+      "maxRatio": "Maximum share (0–1)"
     },
     "repeated-compaction": {
       "min": "Compactions"
@@ -106,6 +151,10 @@
     "same-test-failing": {
       "min": "Failures of the same command"
     },
+    "session-drift": {
+      "min": "Distinct kinds of work",
+      "minPrompts": "Check from (prompts)"
+    },
     "speed-accept": {
       "minLoc": "Large diff from (lines)",
       "maxGapSec": "Quick when under (seconds)",
@@ -117,6 +166,12 @@
     },
     "vague-followup": {
       "min": "Vague prompts"
+    },
+    "verbose-output": {
+      "minCompletionTokens": "Long answer from (tokens)",
+      "maxMessageLength": "Short prompt below (chars)",
+      "minSample": "Check from (prompts)",
+      "maxRatio": "Maximum share (0–1)"
     },
     "vibe-coding": {
       "min": "Diff lines",
