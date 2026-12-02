@@ -192,6 +192,32 @@ fn cwd_comes_from_summaries_db() {
 }
 
 #[test]
+fn cwd_comes_from_shared_index_of_another_app() {
+    // Transcript IDE cũ nằm ở `antigravity-ide\` (không có DB); IDE 1.107 ghi chỉ mục chung
+    // ở `antigravity\`. Hội thoại không chạy lệnh nào vẫn có thư mục làm việc.
+    let dir = tempfile::tempdir().unwrap();
+    write_db(
+        &dir.path().join("antigravity"),
+        &[(ID, r#"["file:///c%3A/Users/dev/work/shop"]"#)],
+    );
+    write_db(
+        &dir.path().join("antigravity-cli"),
+        &[("other", r#"["file:///C:/elsewhere"]"#)],
+    );
+    write_transcript(
+        dir.path(),
+        "antigravity-ide",
+        ID,
+        &[prompt("2026-10-13T09:00:00Z", "hi")],
+    );
+    let adapter = AntigravityAdapter::new(dir.path());
+    let file = adapter.discover().remove(0);
+    let (events, _) = adapter.read_incremental(&file, Offset(0)).unwrap();
+    let s = adapter.normalize(&file, events).remove(0);
+    assert_eq!(s.cwd, Some(PathBuf::from(r"C:\Users\dev\work\shop")));
+}
+
+#[test]
 fn cwd_falls_back_to_first_command_then_none() {
     let call = |cwd: &str| json!([{ "name": "run_command", "args": { "CommandLine": "git status", "Cwd": cwd } }]);
     let s = one(&[
