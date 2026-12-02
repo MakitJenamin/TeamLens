@@ -3,11 +3,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { api, ApiError } from "@/lib/api/client";
 import type { Leaderboard, Project } from "@/lib/api/types";
+import { LeaderboardChart } from "./leaderboard-chart";
 import { leaderboardRange } from "./leaderboard-range";
 
 const categories = ["overall", "prompt_quality", "context", "correction_loop", "session_management", "verification"] as const;
+const selectClass = "border-input bg-background h-9 rounded-md border px-3";
+const actionClass = "hover:bg-muted rounded-md border px-3 py-2 text-sm";
 
 /** Ngày liền trước mốc bắt đầu kỳ (UTC), dạng yyyy-mm-dd: mở kỳ trước đó. */
 function dayBefore(from: string): string {
@@ -56,55 +60,52 @@ export function LeaderboardPanel({ projectId, isLeader }: { projectId: string; i
 
   if (hidden) return <p className="text-muted-foreground rounded-lg border p-6 text-center">{t("private")}</p>;
 
+  const nameOf = (entry: Leaderboard["entries"][number]) =>
+    `${entry.name ?? t("anonymous")}${entry.isSelf ? ` (${t("you")})` : ""}`;
+  const scoreOf = (entry: Leaderboard["entries"][number]) =>
+    category === "overall" ? entry.overall : entry.scores[category];
+  const bars = (data?.entries ?? []).flatMap((entry) => {
+    const score = scoreOf(entry);
+    return score == null ? [] : [{ key: String(entry.rank), label: `${entry.rank}. ${nameOf(entry)}`, score, sessions: entry.sessions, isSelf: entry.isSelf }];
+  });
+
   return <div className="space-y-5">
     <div className="flex flex-wrap items-end gap-3">
       <label className="space-y-1 text-sm"><span className="block">{t("period")}</span>
-        <select className="border-input bg-background h-9 rounded-md border px-3" value={period} onChange={(event) => setPeriod(event.target.value as "week" | "month")}>
+        <select className={selectClass} value={period} onChange={(event) => setPeriod(event.target.value as "week" | "month")}>
           <option value="week">{t("week")}</option><option value="month">{t("month")}</option>
         </select>
       </label>
       <label className="space-y-1 text-sm"><span className="block">{t("at")}</span>
-        <input className="border-input bg-background h-9 rounded-md border px-3" type="date" value={at} onChange={(event) => setAt(event.target.value)} />
+        <input className={selectClass} type="date" value={at} onChange={(event) => setAt(event.target.value)} />
       </label>
       <label className="space-y-1 text-sm"><span className="block">{t("categoryLabel")}</span>
-        <select className="border-input bg-background h-9 rounded-md border px-3" value={category} onChange={(event) => setCategory(event.target.value as typeof category)}>
+        <select className={selectClass} value={category} onChange={(event) => setCategory(event.target.value as typeof category)}>
           {categories.map((item) => <option key={item} value={item}>{t(`categories.${item}`)}</option>)}
         </select>
       </label>
+      {isLeader && data && <div className="flex h-9 flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={data.leaderboardEnabled} disabled={saving} onChange={(event) => void setSetting("leaderboardEnabled", event.target.checked)} />{t("enabled")}</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={data.leaderboardPublic} disabled={saving} onChange={(event) => void setSetting("leaderboardPublic", event.target.checked)} />{t("public")}</label>
+      </div>}
     </div>
-
-    {isLeader && data && <details className="border-border w-fit rounded-lg border p-3 text-sm">
-      <summary className="cursor-pointer font-medium">{t("visibility")}</summary>
-      <div className="mt-3 flex flex-wrap gap-6">
-      <label className="flex items-center gap-2"><input type="checkbox" checked={data.leaderboardEnabled} disabled={saving} onChange={(event) => void setSetting("leaderboardEnabled", event.target.checked)} />{t("enabled")}</label>
-      <label className="flex items-center gap-2"><input type="checkbox" checked={data.leaderboardPublic} disabled={saving} onChange={(event) => void setSetting("leaderboardPublic", event.target.checked)} />{t("public")}</label>
-      <span className="text-muted-foreground">{data.leaderboardEnabled && data.leaderboardPublic ? t("memberVisible") : t("memberHidden")}</span>
-      </div>
-    </details>}
     {saveError && <p className="text-destructive" role="alert">{saveError}</p>}
-    {query.isPending && <p className="text-muted-foreground">{t("loading")}</p>}
-    {query.error && <p className="text-destructive" role="alert">{query.error.message}</p>}
-    {data && <>
+    {query.isPending && <Skeleton className="h-64 w-full rounded-lg" />}
+    {query.error && !hidden && <p className="text-destructive" role="alert">{query.error.message}</p>}
+    {data && data.leaderboardEnabled && <>
       <p className="text-muted-foreground text-sm">{t("range", rangeText(data.from, data.to))}</p>
-      {!data.leaderboardEnabled ? <p>{t("disabled")}</p> : <>
-        {data.entries.length > 0 && data.sessionsNeeded > 0 && <p className="rounded-lg border p-4">{t("progress", { count: data.mySessions, needed: data.sessionsNeeded })}</p>}
-        {data.entries.length === 0 ? <div className="rounded-lg border p-6 text-center">
-          <p>{t("empty")}</p>
-          {data.sessionsNeeded > 0 && <div className="mx-auto mt-3 flex max-w-sm flex-col gap-1.5">
-            <div role="progressbar" aria-label={t("sessions")} aria-valuemin={0} aria-valuemax={data.mySessions + data.sessionsNeeded} aria-valuenow={data.mySessions} className="bg-muted h-2 overflow-hidden rounded-full">
-              <div className="bg-primary h-full" style={{ width: `${(data.mySessions / (data.mySessions + data.sessionsNeeded)) * 100}%` }} />
-            </div>
-            <p className="text-muted-foreground text-sm">{t("progress", { count: data.mySessions, needed: data.sessionsNeeded })}</p>
-          </div>}
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <button type="button" className="hover:bg-muted rounded-md border px-3 py-2 text-sm" onClick={() => setAt(dayBefore(data.from))}>{t("previous")}</button>
-            {period === "week" && <button type="button" className="hover:bg-muted rounded-md border px-3 py-2 text-sm" onClick={() => setPeriod("month")}>{t("byMonth")}</button>}
-          </div>
-        </div> :
-          <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-3xl text-sm">
-            <thead className="bg-muted/50"><tr><th className="px-4 py-3 text-left">{t("rank")}</th><th className="px-4 py-3 text-left">{t("member")}</th><th className="px-4 py-3 text-right">{t("sessions")}</th>{categories.map((item) => <th key={item} aria-current={item === category ? "true" : undefined} className="aria-[current]:bg-muted px-4 py-3 text-right">{t(`categories.${item}`)}</th>)}</tr></thead>
-            <tbody>{data.entries.map((entry) => <tr key={entry.rank} className="border-t"><td className="px-4 py-3">{entry.rank}</td><td className="px-4 py-3">{entry.name ?? t("anonymous")}{entry.isSelf ? ` (${t("you")})` : ""}</td><td className="px-4 py-3 text-right">{entry.sessions}</td>{categories.map((item) => <td key={item} className={`px-4 py-3 text-right tabular-nums ${item === category ? "bg-muted/50 font-semibold" : ""}`}>{formatScore(item === "overall" ? entry.overall : entry.scores[item])}</td>)}</tr>)}</tbody>
-          </table></div>}
+      {data.entries.length === 0 ? <div className="flex flex-wrap gap-2">
+        <button type="button" className={actionClass} onClick={() => setAt(dayBefore(data.from))}>{t("previous")}</button>
+        {period === "week" && <button type="button" className={actionClass} onClick={() => setPeriod("month")}>{t("byMonth")}</button>}
+      </div> : <>
+        <section className="rounded-lg border p-4">
+          <h2 className="mb-3 text-sm font-medium">{t(`categories.${category}`)}</h2>
+          <LeaderboardChart data={bars} scoreName={t(`categories.${category}`)} sessionsName={t("sessions")} formatScore={(value) => formatScore(value)} />
+        </section>
+        <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-3xl text-sm">
+          <thead className="bg-muted/50"><tr><th className="px-4 py-3 text-left">{t("rank")}</th><th className="px-4 py-3 text-left">{t("member")}</th><th className="px-4 py-3 text-right">{t("sessions")}</th>{categories.map((item) => <th key={item} aria-current={item === category ? "true" : undefined} className="aria-[current]:bg-muted px-4 py-3 text-right">{t(`categories.${item}`)}</th>)}</tr></thead>
+          <tbody>{data.entries.map((entry) => <tr key={entry.rank} className={`border-t ${entry.isSelf ? "font-medium" : ""}`}><td className="px-4 py-3 tabular-nums">{entry.rank}</td><td className="px-4 py-3">{nameOf(entry)}</td><td className="px-4 py-3 text-right tabular-nums">{entry.sessions}</td>{categories.map((item) => <td key={item} className={`px-4 py-3 text-right tabular-nums ${item === category ? "bg-muted/50 font-semibold" : ""}`}>{formatScore(item === "overall" ? entry.overall : entry.scores[item])}</td>)}</tr>)}</tbody>
+        </table></div>
       </>}
     </>}
   </div>;
