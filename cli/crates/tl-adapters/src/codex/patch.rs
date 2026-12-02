@@ -191,7 +191,7 @@ fn split_lines(s: &str) -> Vec<&str> {
 
 /// Đường dẫn tương đối (vd. `src/a.ts` trong input) → ghép với `cwd`; tuyệt đối thì giữ.
 /// Không dùng `Path::is_absolute` vì log Windows phải đọc được giống nhau trên mọi OS.
-fn resolve(cwd: Option<&Path>, path: &str) -> String {
+pub(crate) fn resolve(cwd: Option<&Path>, path: &str) -> String {
     let bytes = path.as_bytes();
     let absolute = path.starts_with(['/', '\\'])
         || (bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':');

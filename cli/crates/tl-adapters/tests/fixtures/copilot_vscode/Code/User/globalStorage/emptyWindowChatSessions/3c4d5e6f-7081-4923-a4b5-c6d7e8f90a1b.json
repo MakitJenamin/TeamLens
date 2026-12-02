@@ -1,0 +1,1 @@
+{"version": 3, "sessionId": "3c4d5e6f-7081-4923-a4b5-c6d7e8f90a1b", "creationDate": 1795600000000, "requests": [{"requestId": "request_x", "timestamp": 1795600000500, "message": {"text": "Regex email là gì?"}, "response": [{"kind": "markdownContent", "content": {"value": "Dùng `^[^@]+@[^@]+$`."}}]}]}

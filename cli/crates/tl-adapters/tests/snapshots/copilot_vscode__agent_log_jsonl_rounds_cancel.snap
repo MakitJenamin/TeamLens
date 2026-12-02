@@ -1,0 +1,273 @@
+---
+source: crates/tl-adapters/tests/copilot_vscode.rs
+expression: s
+---
+{
+  "cwd": "C:\\Users\\dev\\work\\shop",
+  "session": {
+    "source_id": "copilot_vscode:7c1e2d3f-4a5b-4c6d-8e9f-a0b1c2d3e4f5",
+    "agent": "copilot_vscode",
+    "agent_version": "0.76.0",
+    "repo_remote": "",
+    "branch": null,
+    "cwd_relative": null,
+    "started_at": "2026-12-02T09:00:00Z",
+    "ended_at": "2026-12-02T09:01:03Z",
+    "parent_source_id": null
+  },
+  "turns": [
+    {
+      "seq": 0,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-12-02T09:00:00Z",
+      "text": "Giỏ hàng tính sai tổng khi có mã giảm giá, sửa giúp mình"
+    },
+    {
+      "seq": 1,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-02T09:00:02Z",
+      "model": "claude-sonnet-5",
+      "text": "Mình xem file giỏ hàng trước."
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T09:00:02Z",
+      "model": "claude-sonnet-5",
+      "tool": {
+        "name": "read_file",
+        "input": {
+          "endLine": 80,
+          "filePath": "c:\\Users\\dev\\work\\shop\\src\\cart.ts",
+          "startLine": 1
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "seq": 3,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T09:00:02Z",
+      "tool": {
+        "name": "read_file",
+        "status": "ok"
+      },
+      "output": {
+        "text": "export function total(items, discount) {\n  let total = sum(items);\n  total -= discount;\n  total -= discount;\n  return total;\n}",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T09:00:06Z",
+      "model": "claude-sonnet-5",
+      "tool": {
+        "name": "run_in_terminal",
+        "input": {
+          "command": "npm test -- cart",
+          "explanation": "Chạy test giỏ hàng",
+          "isBackground": false
+        },
+        "status": "error"
+      }
+    },
+    {
+      "seq": 5,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T09:00:06Z",
+      "tool": {
+        "name": "run_in_terminal",
+        "status": "error"
+      },
+      "output": {
+        "text": "FAIL src/cart.test.ts\nExpected: 90\nReceived: 80",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 6,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-02T09:00:15Z",
+      "model": "claude-sonnet-5",
+      "text": "Lỗi do giảm giá trừ hai lần."
+    },
+    {
+      "seq": 7,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T09:00:15Z",
+      "model": "claude-sonnet-5",
+      "tool": {
+        "name": "replace_string_in_file",
+        "input": {
+          "explanation": "Chỉ trừ giảm giá một lần",
+          "filePath": "c:\\Users\\dev\\work\\shop\\src\\cart.ts",
+          "newString": "  total -= discount;\n",
+          "oldString": "  total -= discount;\n  total -= discount;\n"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "c:\\Users\\dev\\work\\shop\\src\\cart.ts",
+        "patch": "@@ -1,2 +1,1 @@\n-  total -= discount;\n-  total -= discount;\n+  total -= discount;\n",
+        "added": 1,
+        "removed": 2
+      }
+    },
+    {
+      "seq": 8,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T09:00:15Z",
+      "tool": {
+        "name": "replace_string_in_file",
+        "status": "ok"
+      },
+      "output": {
+        "text": "The following files were successfully edited:\nc:\\Users\\dev\\work\\shop\\src\\cart.ts",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 9,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T09:00:15Z",
+      "model": "claude-sonnet-5",
+      "tool": {
+        "name": "create_file",
+        "input": {
+          "content": "import { total } from './cart';\n\ntest('giảm giá', () => {\n  expect(total([100], 10)).toBe(90);\n});\n",
+          "filePath": "c:\\Users\\dev\\work\\shop\\src\\cart.test.ts"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "c:\\Users\\dev\\work\\shop\\src\\cart.test.ts",
+        "patch": "@@ -0,0 +1,5 @@\n+import { total } from './cart';\n+\n+test('giảm giá', () => {\n+  expect(total([100], 10)).toBe(90);\n+});\n",
+        "added": 5,
+        "removed": 0
+      }
+    },
+    {
+      "seq": 10,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T09:00:15Z",
+      "tool": {
+        "name": "create_file",
+        "status": "ok"
+      },
+      "output": {
+        "text": "File created",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 11,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T09:00:15Z",
+      "model": "claude-sonnet-5",
+      "tool": {
+        "name": "multi_replace_string_in_file",
+        "input": {
+          "explanation": "Đổi khóa cấu hình",
+          "path": "c:\\Users\\dev\\work\\shop\\.env",
+          "replacements": [
+            {
+              "filePath": "c:\\Users\\dev\\work\\shop\\src\\config.ts",
+              "newString": "DISCOUNT_V2",
+              "oldString": "DISCOUNT_V1"
+            },
+            {
+              "filePath": "c:\\Users\\dev\\work\\shop\\.env",
+              "newString": "DISCOUNT_KEY=new",
+              "oldString": "DISCOUNT_KEY=old"
+            }
+          ]
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "c:\\Users\\dev\\work\\shop\\.env",
+        "patch": "@@ -1,1 +1,1 @@\n-DISCOUNT_KEY=old\n+DISCOUNT_KEY=new\n",
+        "added": 1,
+        "removed": 1
+      }
+    },
+    {
+      "seq": 12,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T09:00:15Z",
+      "tool": {
+        "name": "multi_replace_string_in_file",
+        "status": "ok"
+      },
+      "output": {
+        "text": "2 edits applied",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 13,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-02T09:00:40Z",
+      "model": "claude-sonnet-5",
+      "text": "Đã sửa, test qua hết.",
+      "usage": {
+        "input": 48210,
+        "output": 1320,
+        "estimated": true
+      }
+    },
+    {
+      "seq": 14,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-12-02T09:01:00Z",
+      "text": "Thêm test cho mã giảm giá hết hạn"
+    },
+    {
+      "seq": 15,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-02T09:01:03Z",
+      "model": "gpt-6-luna",
+      "text": "Mình thêm test vào cart.test.ts"
+    },
+    {
+      "seq": 16,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T09:01:03Z",
+      "model": "gpt-6-luna",
+      "tool": {
+        "name": "apply_patch",
+        "input": {
+          "explanation": "Thêm test",
+          "input": "*** Begin Patch\n*** Update File: src/cart.test.ts\n@@\n });\n+\n+test('mã hết hạn', () => {\n+  expect(total([100], 0)).toBe(100);\n+});\n*** End Patch\n",
+          "path": "C:\\Users\\dev\\work\\shop\\src\\cart.test.ts"
+        }
+      },
+      "diff": {
+        "path": "C:\\Users\\dev\\work\\shop\\src\\cart.test.ts",
+        "patch": "@@\n });\n+\n+test('mã hết hạn', () => {\n+  expect(total([100], 0)).toBe(100);\n+});\n",
+        "added": 4,
+        "removed": 0
+      },
+      "interrupted": true
+    }
+  ],
+  "parse_warnings": 1
+}

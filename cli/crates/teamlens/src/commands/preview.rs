@@ -2,10 +2,11 @@
 //! đường dẫn, cắt), dạng `IngestBatch` pretty. Task M1.7.
 //!
 //! - Không tham số: session gần nhất **trong phạm vi**.
-//! - Tham số là đường dẫn file log `.jsonl`, hoặc `source_id` (`claude_code:<uuid>`,
-//!   `codex:<uuid>`, `antigravity:<uuid>` hay chỉ `<uuid>`). File Codex tên
-//!   `rollout-<thời điểm>-<uuid>.jsonl` nên khớp theo đuôi tên file; transcript Antigravity
-//!   khớp theo thư mục `brain\<uuid>\`.
+//! - Tham số là đường dẫn file log, hoặc `source_id` (`claude_code:<uuid>`, `codex:<uuid>`,
+//!   `antigravity:<uuid>`, `copilot_vscode:<id>`, `copilot_cli:<uuid>` hay chỉ `<uuid>`). File
+//!   Codex tên `rollout-<thời điểm>-<uuid>.jsonl` nên khớp theo đuôi tên file; transcript
+//!   Antigravity khớp theo thư mục `brain\<uuid>\`, log Copilot CLI theo thư mục
+//!   `session-state\<uuid>\`; chat VS Code là `<id>.json` hoặc `<id>.jsonl`.
 //! - Session ngoài phạm vi: chỉ báo "ngoài phạm vi, sẽ không gửi", không in nội dung.
 //!
 //! Chỉ gọi mạng `GET /agent/v1/config` (repo pattern, ngưỡng cắt; mất mạng thì dùng cache),
@@ -20,6 +21,8 @@ use std::time::SystemTime;
 use clap::Args;
 use tl_adapters::antigravity::AntigravityAdapter;
 use tl_adapters::codex::CodexAdapter;
+use tl_adapters::copilot_cli::CopilotCliAdapter;
+use tl_adapters::copilot_vscode::CopilotVscodeAdapter;
 use tl_adapters::{Adapter, AgentKind, SourceFile};
 
 use crate::context::AppContext;
@@ -34,7 +37,7 @@ use crate::sync::{connect, Sources};
 
 #[derive(Debug, Args)]
 pub struct PreviewArgs {
-    /// source_id hoặc đường dẫn file .jsonl. Bỏ trống để xem session gần nhất
+    /// source_id hoặc đường dẫn file log. Bỏ trống để xem session gần nhất
     pub session: Option<String>,
 }
 
@@ -81,7 +84,7 @@ pub async fn run_with(
             let Some((adapter, file)) = find_file(&adapters, arg) else {
                 return Err(AppError::user(
                     format!("Không tìm thấy session hoặc file log \"{arg}\"."),
-                    "Truyền đường dẫn file .jsonl hoặc source_id, ví dụ `claude_code:<uuid>`.",
+                    "Truyền đường dẫn file log hoặc source_id, ví dụ `claude_code:<uuid>`.",
                 ));
             };
             pipeline.process_file(adapter, &file)
@@ -169,17 +172,21 @@ fn latest_in_scope(
 }
 
 /// Tham số là đường dẫn file (có thật) hoặc `source_id`/uuid: khớp tên file `<uuid>.jsonl`
-/// (Claude Code), `rollout-...-<uuid>.jsonl` (Codex), thư mục `brain\<uuid>\` chứa
-/// transcript (Antigravity) hoặc id session trong đường dẫn ảo `kilo.db\<id>` (Kilo Code).
+/// (Claude Code), `<id>.json[l]` (Copilot VS Code), `rollout-...-<uuid>.jsonl` (Codex) hoặc thư
+/// mục `brain\<uuid>\` (Antigravity), `session-state\<uuid>\` (Copilot CLI).
 fn find_file<'a>(adapters: &[&'a dyn Adapter], arg: &str) -> Option<(&'a dyn Adapter, SourceFile)> {
     let path = Path::new(arg);
     if path.is_file() {
-        // Rollout dùng adapter Codex, transcript Antigravity dùng adapter Antigravity, còn
-        // lại adapter đầu tiên (Claude Code).
+        // Nhận ra adapter theo tên/thư mục của file; không khớp thì dùng adapter đầu tiên
+        // (Claude Code).
         let wanted = if CodexAdapter::is_rollout_file(path) {
             AgentKind::Codex
         } else if AntigravityAdapter::conversation_id(path).is_some() {
             AgentKind::Antigravity
+        } else if CopilotCliAdapter::session_id(path).is_some() {
+            AgentKind::CopilotCli
+        } else if CopilotVscodeAdapter::is_session_file(path) {
+            AgentKind::CopilotVscode
         } else {
             AgentKind::ClaudeCode
         };
@@ -200,6 +207,9 @@ fn find_file<'a>(adapters: &[&'a dyn Adapter], arg: &str) -> Option<(&'a dyn Ada
         if let Some(file) = adapter.discover().into_iter().find(|f| match adapter.id() {
             AgentKind::Antigravity => AntigravityAdapter::conversation_id(&f.path)
                 .is_some_and(|s| s.eq_ignore_ascii_case(id)),
+            AgentKind::CopilotCli => {
+                CopilotCliAdapter::session_id(&f.path).is_some_and(|s| s.eq_ignore_ascii_case(id))
+            }
             kind => f
                 .path
                 .file_stem()

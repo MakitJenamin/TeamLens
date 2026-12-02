@@ -1,0 +1,58 @@
+---
+source: crates/tl-adapters/tests/copilot_vscode.rs
+expression: s
+---
+{
+  "cwd": "C:\\Users\\dev\\work\\shop",
+  "session": {
+    "source_id": "copilot_vscode:2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+    "agent": "copilot_vscode",
+    "agent_version": "0.31.2",
+    "repo_remote": "",
+    "branch": null,
+    "cwd_relative": null,
+    "started_at": "2026-11-25T09:46:41Z",
+    "ended_at": "2026-11-25T09:46:41Z",
+    "parent_source_id": null
+  },
+  "turns": [
+    {
+      "seq": 0,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-11-25T09:46:41Z",
+      "text": "Hàm total trong cart.ts làm gì?"
+    },
+    {
+      "seq": 1,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-11-25T09:46:41Z",
+      "model": "gpt-4.1",
+      "text": "Hàm `total` cộng giá các món rồi trừ giảm giá."
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-11-25T09:46:41Z",
+      "model": "gpt-4.1",
+      "tool": {
+        "name": "run_in_terminal",
+        "input": {
+          "command": "npm test"
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "seq": 3,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-11-25T09:46:41Z",
+      "model": "gpt-4.1",
+      "text": "Test vẫn qua."
+    }
+  ],
+  "parse_warnings": 1
+}

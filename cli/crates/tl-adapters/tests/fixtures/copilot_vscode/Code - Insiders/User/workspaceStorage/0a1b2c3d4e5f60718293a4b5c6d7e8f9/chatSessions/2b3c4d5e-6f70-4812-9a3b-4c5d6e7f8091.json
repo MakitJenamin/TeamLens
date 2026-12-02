@@ -1,0 +1,76 @@
+{
+  "version": 2,
+  "sessionId": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091",
+  "creationDate": 1795600000000,
+  "computedTitle": "Giải thích hàm total",
+  "initialLocation": "panel",
+  "responderUsername": "GitHub Copilot",
+  "requests": [
+    {
+      "requestId": "request_a",
+      "timestamp": 1795600001000,
+      "modelId": "copilot/gpt-4.1",
+      "agent": {
+        "id": "github.copilot.default",
+        "extensionVersion": "0.31.2"
+      },
+      "message": {
+        "text": "Hàm total trong cart.ts làm gì?",
+        "parts": []
+      },
+      "variableData": {
+        "variables": []
+      },
+      "response": [
+        {
+          "value": "Hàm `total` cộng giá các món",
+          "isTrusted": false
+        },
+        {
+          "kind": "inlineReference",
+          "inlineReference": {
+            "$mid": 1,
+            "path": "/c:/Users/dev/work/shop/src/cart.ts",
+            "scheme": "file"
+          }
+        },
+        {
+          "value": " rồi trừ giảm giá.",
+          "isTrusted": false
+        },
+        {
+          "kind": "toolInvocationSerialized",
+          "toolId": "run_in_terminal",
+          "toolCallId": "t-1",
+          "isComplete": true,
+          "toolSpecificData": {
+            "kind": "terminal",
+            "commandLine": {
+              "original": "npm test"
+            },
+            "terminalCommandState": {
+              "exitCode": 0
+            }
+          }
+        },
+        {
+          "kind": "markdownContent",
+          "content": {
+            "value": "Test vẫn qua."
+          }
+        }
+      ],
+      "result": {
+        "timings": {
+          "totalElapsed": 3000
+        },
+        "metadata": {}
+      }
+    },
+    {
+      "requestId": "request_b",
+      "message": "thiếu timestamp",
+      "response": []
+    }
+  ]
+}

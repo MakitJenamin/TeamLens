@@ -12,7 +12,8 @@ pub mod scan;
 use tl_adapters::antigravity::AntigravityAdapter;
 use tl_adapters::claude_code::ClaudeCodeAdapter;
 use tl_adapters::codex::CodexAdapter;
-use tl_adapters::kilo_code::KiloCodeAdapter;
+use tl_adapters::copilot_cli::CopilotCliAdapter;
+use tl_adapters::copilot_vscode::CopilotVscodeAdapter;
 use tl_adapters::Adapter;
 
 use crate::api_client::{ApiClient, ApiError, ApiErrorCode, IngestError};
@@ -27,7 +28,7 @@ pub struct Sources {
 }
 
 impl Sources {
-    /// Adapter thật của máy: Claude Code, Codex, Antigravity và Kilo Code.
+    /// Adapter thật của máy: Claude Code, Codex, Antigravity, Copilot (VS Code, CLI).
     pub fn from_env() -> Self {
         let mut adapters: Vec<Box<dyn Adapter>> = Vec::new();
         if let Some(cc) = ClaudeCodeAdapter::from_env() {
@@ -39,8 +40,11 @@ impl Sources {
         if let Some(antigravity) = AntigravityAdapter::from_env() {
             adapters.push(Box::new(antigravity));
         }
-        if let Some(kilo) = KiloCodeAdapter::from_env() {
-            adapters.push(Box::new(kilo));
+        if let Some(vscode) = CopilotVscodeAdapter::from_env() {
+            adapters.push(Box::new(vscode));
+        }
+        if let Some(copilot) = CopilotCliAdapter::from_env() {
+            adapters.push(Box::new(copilot));
         }
         Self {
             adapters,
