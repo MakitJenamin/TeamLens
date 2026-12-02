@@ -328,7 +328,7 @@ fn print_text(out: &mut dyn Write, r: &StatusReport) {
         w("", &format!("lần gửi gần nhất lỗi: {err}"));
     }
     if r.agents.is_empty() {
-        w("Agent:", "chưa thấy log Claude Code, Codex hay Antigravity");
+        w("Agent:", "chưa thấy log của agent nào");
     } else {
         let list: Vec<String> = r
             .agents
