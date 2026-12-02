@@ -9,6 +9,7 @@
 //! | [`antigravity`] | Antigravity (app 2.0, IDE, CLI `agy`) | P2 |
 //! | [`copilot_vscode`] | GitHub Copilot Chat trong VS Code (Stable, Insiders) | W1 |
 //! | [`copilot_cli`] | GitHub Copilot CLI (`copilot`) | W1 |
+//! | [`hermes`] | Hermes Agent (Nous Research), đọc `state.db` | W2 |
 //!
 //! Quy tắc chung: bản ghi không nhận ra thì bỏ qua và đếm vào `parse_warnings`,
 //! không crash; dòng quá [`MAX_LINE_BYTES`] bị cắt; ghi lại `agent_version` đọc được.
@@ -18,6 +19,7 @@ pub mod claude_code;
 pub mod codex;
 pub mod copilot_cli;
 pub mod copilot_vscode;
+pub mod hermes;
 mod jsonl;
 
 pub use jsonl::read_jsonl;

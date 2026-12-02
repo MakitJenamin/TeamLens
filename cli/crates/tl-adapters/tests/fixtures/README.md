@@ -183,3 +183,16 @@ secret, tên máy hay người dùng thật. Thư mục giữ nguyên dạng th�
 | --- | --- |
 | `antigravity/antigravity-ide/brain/3f1c9a2e-.../transcript_full.jsonl` | Bản IDE, không có `conversation_summaries.db` (thư mục làm việc lấy từ `Cwd` của `run_command` đầu tiên); prompt có `<USER_REQUEST>`, `<ADDITIONAL_METADATA>` (có "Active Document" ngoài repo, không được dùng làm cwd), đổi model sang `Gemini 4 Neon (High)`; `view_file`, `run_command` lỗi (`exit_code: 1`), `write_to_file`, `replace_file_content` hỏng bằng `ERROR_MESSAGE` rồi làm lại, `list_dir` không có kết quả, `CHECKPOINT`, các bước `SYSTEM` bị bỏ, `step_index` nhảy số, kết quả `write_to_file` ghi trước bước gọi nó (như log thật) |
 | `antigravity/antigravity-cli/brain/8d2e4f60-.../transcript_full.jsonl` | Bản CLI: token trên bước planner (`input_tokens` gồm `cache_read_tokens`), `grep_search`, `call_mcp_tool`, một dòng bị cắt giữa chừng; thư mục làm việc chỉ có trong `conversation_summaries.db`, test tạo DB đó trong thư mục tạm |
+
+## Hermes Agent
+
+Hermes lưu session trong SQLite `state.db`, nên fixture là script SQL (đọc được, review được);
+test dựng lại DB trong thư mục tạm bằng `execute_batch`.
+
+| File | Nguồn | Tình huống |
+| --- | --- | --- |
+| `hermes/0.19.0/state.sql` | Dump bảng `sessions`, `messages` (DDL nguyên bản) từ `state.db` **thật** của hermes-agent 0.19.0 (PyPI) chạy native trên Windows, `HERMES_HOME` tạm, model là server OpenAI-compatible giả trên `127.0.0.1` (không có API key thật). Đường dẫn thư mục làm việc và venv đã thay bằng `C:\Users\dev\...`; `system_prompt`, `model_config`, `origin_json` đặt `NULL` | Ba session: `write_file` + `patch` (thay chuỗi) + `terminal` thành công; `terminal` thoát mã 1 và `patch` dạng V4A bị bản 0.19.0 từ chối (`path required`); session chỉ có prompt (server LLM không trả lời) |
+| `hermes/main-v34/state.sql` | DDL `system_prompts`, `sessions`, `messages` chép từ `NousResearch/hermes-agent@90f5ed2c` (`persistence/sqlite/_schema_ddl.py`, schema v34); dữ liệu **dựng tay** | Prompt có ảnh (`\0json:` + mảng phần), `read_file`, hai tool call trong một message (id dạng `call|item`), `patch` V4A thành công, `write_file` lỗi (bỏ diff), kết quả tool không ghép được, `tool_calls` hỏng, role lạ, message `active = 0`, session con sau khi nén (`parent_session_id`, `_compressed_summary` → `compaction`), session Telegram không có `cwd` (không đọc) |
+
+Đã grep lại `hermes/` với tên người dùng Windows thật, `Temp`, `scratchpad` và key giả của
+server LLM: không còn kết quả nào.

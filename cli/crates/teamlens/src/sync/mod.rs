@@ -14,6 +14,7 @@ use tl_adapters::claude_code::ClaudeCodeAdapter;
 use tl_adapters::codex::CodexAdapter;
 use tl_adapters::copilot_cli::CopilotCliAdapter;
 use tl_adapters::copilot_vscode::CopilotVscodeAdapter;
+use tl_adapters::hermes::HermesAdapter;
 use tl_adapters::Adapter;
 
 use crate::api_client::{ApiClient, ApiError, ApiErrorCode, IngestError};
@@ -28,7 +29,7 @@ pub struct Sources {
 }
 
 impl Sources {
-    /// Adapter thật của máy: Claude Code, Codex, Antigravity, Copilot (VS Code, CLI).
+    /// Adapter thật của máy: Claude Code, Codex, Antigravity, Copilot (VS Code, CLI), Hermes.
     pub fn from_env() -> Self {
         let mut adapters: Vec<Box<dyn Adapter>> = Vec::new();
         if let Some(cc) = ClaudeCodeAdapter::from_env() {
@@ -45,6 +46,9 @@ impl Sources {
         }
         if let Some(copilot) = CopilotCliAdapter::from_env() {
             adapters.push(Box::new(copilot));
+        }
+        if let Some(hermes) = HermesAdapter::from_env() {
+            adapters.push(Box::new(hermes));
         }
         Self {
             adapters,

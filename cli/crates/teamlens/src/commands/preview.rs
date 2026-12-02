@@ -6,7 +6,8 @@
 //!   `antigravity:<uuid>`, `copilot_vscode:<id>`, `copilot_cli:<uuid>` hay chỉ `<uuid>`). File
 //!   Codex tên `rollout-<thời điểm>-<uuid>.jsonl` nên khớp theo đuôi tên file; transcript
 //!   Antigravity khớp theo thư mục `brain\<uuid>\`, log Copilot CLI theo thư mục
-//!   `session-state\<uuid>\`; chat VS Code là `<id>.json` hoặc `<id>.jsonl`.
+//!   `session-state\<uuid>\`; chat VS Code là `<id>.json` hoặc `<id>.jsonl`. Hermes: đường
+//!   dẫn `state.db` (mọi session trong phạm vi của DB đó) hoặc `hermes:<id session>`.
 //! - Session ngoài phạm vi: chỉ báo "ngoài phạm vi, sẽ không gửi", không in nội dung.
 //!
 //! Chỉ gọi mạng `GET /agent/v1/config` (repo pattern, ngưỡng cắt; mất mạng thì dùng cache),
@@ -23,6 +24,7 @@ use tl_adapters::antigravity::AntigravityAdapter;
 use tl_adapters::codex::CodexAdapter;
 use tl_adapters::copilot_cli::CopilotCliAdapter;
 use tl_adapters::copilot_vscode::CopilotVscodeAdapter;
+use tl_adapters::hermes::HermesAdapter;
 use tl_adapters::{Adapter, AgentKind, SourceFile};
 
 use crate::context::AppContext;
@@ -80,6 +82,9 @@ pub async fn run_with(
 
     let (sessions, stats) = match args.session.as_deref().map(str::trim) {
         None | Some("") => latest_in_scope(&mut pipeline, &adapters),
+        Some(arg) if arg.starts_with(HERMES_PREFIX) => {
+            hermes_session(&mut pipeline, &adapters, arg)
+        }
         Some(arg) => {
             let Some((adapter, file)) = find_file(&adapters, arg) else {
                 return Err(AppError::user(
@@ -171,6 +176,34 @@ fn latest_in_scope(
     (Vec::new(), stats)
 }
 
+/// Tiền tố `source_id` của Hermes: mọi session nằm chung một `state.db`, nên tìm theo id
+/// session chứ không theo tên file.
+const HERMES_PREFIX: &str = "hermes:";
+
+/// Session `hermes:<id>` trong các `state.db` của Hermes. Không thấy trong phạm vi thì trả
+/// rỗng cùng thống kê của DB (có thể báo "ngoài phạm vi" cho cả id không có thật).
+fn hermes_session(
+    pipeline: &mut Pipeline<'_>,
+    adapters: &[&dyn Adapter],
+    source_id: &str,
+) -> (Vec<PreparedSession>, CollectStats) {
+    let mut stats = CollectStats::default();
+    for adapter in adapters.iter().filter(|a| a.id() == AgentKind::Hermes) {
+        for file in adapter.discover() {
+            let (sessions, s) = pipeline.process_file(*adapter, &file);
+            stats.merge(&s);
+            let found: Vec<_> = sessions
+                .into_iter()
+                .filter(|p| p.envelope.session.source_id == source_id)
+                .collect();
+            if !found.is_empty() {
+                return (found, stats);
+            }
+        }
+    }
+    (Vec::new(), stats)
+}
+
 /// Tham số là đường dẫn file (có thật) hoặc `source_id`/uuid: khớp tên file `<uuid>.jsonl`
 /// (Claude Code), `<id>.json[l]` (Copilot VS Code), `rollout-...-<uuid>.jsonl` (Codex) hoặc thư
 /// mục `brain\<uuid>\` (Antigravity), `session-state\<uuid>\` (Copilot CLI).
@@ -187,6 +220,8 @@ fn find_file<'a>(adapters: &[&'a dyn Adapter], arg: &str) -> Option<(&'a dyn Ada
             AgentKind::CopilotCli
         } else if CopilotVscodeAdapter::is_session_file(path) {
             AgentKind::CopilotVscode
+        } else if HermesAdapter::is_state_db(path) {
+            AgentKind::Hermes
         } else {
             AgentKind::ClaudeCode
         };
