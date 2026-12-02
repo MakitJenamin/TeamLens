@@ -1984,6 +1984,14 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         ProjectPromptCharts: {
+            /** @description Số prompt theo thành viên và ngày UTC; ngày không có prompt được bỏ qua. */
+            memberDays?: {
+                /** Format: uuid */
+                userId: string;
+                /** Format: date */
+                date: string;
+                prompts: number;
+            }[];
             members: {
                 /** Format: uuid */
                 userId: string;

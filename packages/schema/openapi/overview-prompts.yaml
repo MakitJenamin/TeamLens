@@ -169,6 +169,16 @@ components:
       type: object
       required: [members, workTypes, days]
       properties:
+        memberDays:
+          description: Số prompt theo thành viên và ngày UTC; ngày không có prompt được bỏ qua.
+          type: array
+          items:
+            type: object
+            required: [userId, date, prompts]
+            properties:
+              userId: { type: string, format: uuid }
+              date: { type: string, format: date }
+              prompts: { type: integer, minimum: 1 }
         members:
           type: array
           items:
