@@ -1,0 +1,165 @@
+---
+source: crates/tl-adapters/tests/hermes.rs
+expression: s
+---
+{
+  "cwd": "C:\\Users\\dev\\work\\shop",
+  "session": {
+    "source_id": "hermes:20261202_183756_c3aabd",
+    "agent": "hermes",
+    "agent_version": null,
+    "repo_remote": "",
+    "branch": null,
+    "cwd_relative": null,
+    "started_at": "2026-12-02T11:38:32.312175512Z",
+    "ended_at": "2026-12-02T11:39:25.539699554Z",
+    "parent_source_id": null
+  },
+  "turns": [
+    {
+      "seq": 0,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-12-02T11:38:32.312175512Z",
+      "text": "Viết hàm total cho giỏ hàng, làm tròn 2 chữ số"
+    },
+    {
+      "seq": 1,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-02T11:38:33.790469408Z",
+      "model": "mock-model",
+      "text": "Tạo file trước."
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T11:38:33.790469408Z",
+      "model": "mock-model",
+      "tool": {
+        "name": "write_file",
+        "input": {
+          "content": "def total(items):\n    return sum(items)\n",
+          "path": "cart.py"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "C:\\Users\\dev\\work\\shop\\cart.py",
+        "patch": "@@ -0,0 +1,2 @@\n+def total(items):\n+    return sum(items)\n",
+        "added": 2,
+        "removed": 0
+      }
+    },
+    {
+      "seq": 3,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T11:38:50.944018602Z",
+      "tool": {
+        "name": "write_file",
+        "status": "ok"
+      },
+      "output": {
+        "text": "{\"bytes_written\": 40, \"dirs_created\": true, \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved_path\": \"C:\\\\Users\\\\dev\\\\work\\\\shop\\\\cart.py\", \"files_modified\": [\"C:\\\\Users\\\\dev\\\\work\\\\shop\\\\cart.py\"]}",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T11:38:56.459770203Z",
+      "model": "mock-model",
+      "tool": {
+        "name": "patch",
+        "input": {
+          "new_string": "return round(sum(items), 2)",
+          "old_string": "return sum(items)",
+          "path": "cart.py"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "C:\\Users\\dev\\work\\shop\\cart.py",
+        "patch": "@@ -1,1 +1,1 @@\n-return sum(items)\n+return round(sum(items), 2)\n",
+        "added": 1,
+        "removed": 1
+      }
+    },
+    {
+      "seq": 5,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T11:39:05.655908823Z",
+      "tool": {
+        "name": "patch",
+        "status": "ok"
+      },
+      "output": {
+        "text": "{\"success\": true, \"diff\": \"--- a/C:\\\\Users\\\\dev\\\\work\\\\shop\\\\cart.py\\n+++ b/C:\\\\Users\\\\dev\\\\work\\\\shop\\\\cart.py\\n@@ -1,2 +1,2 @@\\n def total(items):\\n-    return sum(items)\\n+    return round(sum(items), 2)\\n\", \"files_modified\": [\"C:\\\\Users\\\\dev\\\\work\\\\shop\\\\cart.py\"], \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved_path\": \"C:\\\\Users\\\\dev\\\\work\\\\shop\\\\cart.py\"}",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 6,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T11:39:09.531354427Z",
+      "model": "mock-model",
+      "tool": {
+        "name": "terminal",
+        "input": {
+          "command": "python -c \"import cart; print(cart.total([1.005, 2]))\""
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "seq": 7,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T11:39:11.504567385Z",
+      "tool": {
+        "name": "terminal",
+        "status": "ok"
+      },
+      "output": {
+        "text": "3.0",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 8,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-02T11:39:13.377917767Z",
+      "model": "mock-model",
+      "text": "Xong: total() làm tròn 2 chữ số."
+    },
+    {
+      "seq": 9,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-02T11:39:21.205130339Z",
+      "model": "mock-model",
+      "text": "Xong: total() làm tròn 2 chữ số."
+    },
+    {
+      "seq": 10,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-02T11:39:25.539699554Z",
+      "model": "mock-model",
+      "text": "Xong: total() làm tròn 2 chữ số.",
+      "usage": {
+        "input": 7200,
+        "output": 480,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    }
+  ],
+  "parse_warnings": 0
+}

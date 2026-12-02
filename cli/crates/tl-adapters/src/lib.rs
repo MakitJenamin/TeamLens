@@ -9,7 +9,6 @@
 //! | [`antigravity`] | Antigravity (app 2.0, IDE, CLI `agy`) | P2 |
 //! | [`copilot_vscode`] | GitHub Copilot Chat trong VS Code (Stable, Insiders) | W1 |
 //! | [`copilot_cli`] | GitHub Copilot CLI (`copilot`) | W1 |
-//! | [`kilo_code`] | Kilo Code (extension VS Code/JetBrains, CLI `kilo`; bản 7 trở lên) | W3 |
 //! | [`hermes`] | Hermes Agent (Nous Research), đọc `state.db` | W2 |
 //!
 //! Quy tắc chung: bản ghi không nhận ra thì bỏ qua và đếm vào `parse_warnings`,

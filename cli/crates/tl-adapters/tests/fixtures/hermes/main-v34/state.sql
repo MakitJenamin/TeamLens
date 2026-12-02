@@ -123,7 +123,7 @@ INSERT INTO messages (id, session_id, role, content, tool_call_id, tool_calls, t
  (2, '20261201_090000_a1b2c3', 'user', char(0) || 'json:[{"type": "text", "text": "Ảnh chụp lỗi giỏ hàng, sửa giúp"}, {"type": "image_url", "image_url": {"url": "data:image/png;base64,AAAA"}}]', NULL, NULL, NULL, 1796115601.25),
  (3, '20261201_090000_a1b2c3', 'assistant', 'Xem file trước.', NULL, '[{"id": "call_a", "type": "function", "function": {"name": "read_file", "arguments": "{\"path\": \"src/cart.py\"}"}}]', NULL, 1796115605.5),
  (4, '20261201_090000_a1b2c3', 'tool', '{"content": "1|def total(items):\n2|    return sum(items)", "total_lines": 2}', 'call_a', NULL, 'read_file', 1796115606.0),
- (5, '20261201_090000_a1b2c3', 'assistant', '', NULL, '[{"id": "call_b|fc_1", "call_id": "call_b", "type": "function", "function": {"name": "patch", "arguments": "{\"patch\": \"*** Begin Patch\n*** Update File: src/cart.py\n@@ def total(items):\n-    return sum(items)\n+    return round(sum(items), 2)\n*** End Patch\"}"}}, {"id": "call_c", "type": "function", "function": {"name": "write_file", "arguments": "{\"path\": \"C:\\Users\\dev\\work\\shop\\README.md\", \"content\": \"# Shop\n\"}"}}]', NULL, 1796115610.0),
+ (5, '20261201_090000_a1b2c3', 'assistant', '', NULL, '[{"id": "call_b|fc_1", "call_id": "call_b", "type": "function", "function": {"name": "patch", "arguments": "{\"patch\": \"*** Begin Patch\\n*** Update File: src/cart.py\\n@@ def total(items):\\n-    return sum(items)\\n+    return round(sum(items), 2)\\n*** End Patch\"}"}}, {"id": "call_c", "type": "function", "function": {"name": "write_file", "arguments": "{\"path\": \"C:\\\\Users\\\\dev\\\\work\\\\shop\\\\README.md\", \"content\": \"# Shop\\n\"}"}}]', NULL, 1796115610.0),
  (6, '20261201_090000_a1b2c3', 'tool', '{"success": true, "diff": "--- a/src/cart.py\n+++ b/src/cart.py"}', 'call_b', NULL, 'patch', 1796115611.0),
  (7, '20261201_090000_a1b2c3', 'tool', '{"error": "Permission denied"}', 'call_c', NULL, 'write_file', 1796115611.5),
  (8, '20261201_090000_a1b2c3', 'tool', '{"output": "lạc"}', 'call_zzz', NULL, 'terminal', 1796115612.0),
@@ -132,7 +132,7 @@ INSERT INTO messages (id, session_id, role, content, tool_call_id, tool_calls, t
  (11, '20261201_090000_a1b2c3', 'assistant', 'Đã sửa total() và thử ghi README nhưng bị từ chối.', NULL, NULL, NULL, 1796115620.0),
  (12, '20261201_091500_d4e5f6', 'user', '[CONTEXT COMPACTION] Đã sửa total() làm tròn 2 chữ số; README chưa ghi được.', NULL, NULL, NULL, 1796116500.0),
  (13, '20261201_091500_d4e5f6', 'user', 'Thêm test cho giỏ rỗng', NULL, NULL, NULL, 1796116510.0),
- (14, '20261201_091500_d4e5f6', 'assistant', NULL, NULL, '[{"id": "call_d", "type": "function", "function": {"name": "terminal", "arguments": "{\"command\": \"pytest -q\", \"workdir\": \"C:\\Users\\dev\\work\\shop\"}"}}]', NULL, 1796116520.0),
+ (14, '20261201_091500_d4e5f6', 'assistant', NULL, NULL, '[{"id": "call_d", "type": "function", "function": {"name": "terminal", "arguments": "{\"command\": \"pytest -q\", \"workdir\": \"C:\\\\Users\\\\dev\\\\work\\\\shop\"}"}}]', NULL, 1796116520.0),
  (15, '20261201_091500_d4e5f6', 'tool', '{"output": "1 failed, 1 passed", "exit_code": 1, "error": null}', 'call_d', NULL, 'terminal', 1796116530.0),
  (16, '20261201_091500_d4e5f6', 'assistant', 'Một test hỏng, cần sửa tiếp.', NULL, NULL, NULL, 1796116540.0),
  (17, '20261201_100000_0a0b0c', 'user', 'chào', NULL, NULL, NULL, 1796119200.0);

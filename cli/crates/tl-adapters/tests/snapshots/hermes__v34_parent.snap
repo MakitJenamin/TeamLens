@@ -1,0 +1,161 @@
+---
+source: crates/tl-adapters/tests/hermes.rs
+expression: s
+---
+{
+  "cwd": "C:\\Users\\dev\\work\\shop",
+  "session": {
+    "source_id": "hermes:20261201_090000_a1b2c3",
+    "agent": "hermes",
+    "agent_version": null,
+    "repo_remote": "",
+    "branch": "feat/cart",
+    "cwd_relative": null,
+    "started_at": "2026-12-01T09:00:01.250Z",
+    "ended_at": "2026-12-01T09:00:20Z",
+    "parent_source_id": null
+  },
+  "turns": [
+    {
+      "seq": 0,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-12-01T09:00:01.250Z",
+      "text": "Ảnh chụp lỗi giỏ hàng, sửa giúp",
+      "attachments": [
+        {
+          "type": "image",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "seq": 1,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-01T09:00:05.500Z",
+      "model": "anthropic/claude-sonnet-5",
+      "text": "Xem file trước."
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-01T09:00:05.500Z",
+      "model": "anthropic/claude-sonnet-5",
+      "tool": {
+        "name": "read_file",
+        "input": {
+          "path": "src/cart.py"
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "seq": 3,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-01T09:00:06Z",
+      "tool": {
+        "name": "read_file",
+        "status": "ok"
+      },
+      "output": {
+        "text": "{\"content\": \"1|def total(items):\\n2|    return sum(items)\", \"total_lines\": 2}",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-01T09:00:10Z",
+      "model": "anthropic/claude-sonnet-5",
+      "tool": {
+        "name": "patch",
+        "input": {
+          "patch": "*** Begin Patch\n*** Update File: src/cart.py\n@@ def total(items):\n-    return sum(items)\n+    return round(sum(items), 2)\n*** End Patch"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "C:\\Users\\dev\\work\\shop\\src\\cart.py",
+        "patch": "@@ def total(items):\n-    return sum(items)\n+    return round(sum(items), 2)\n",
+        "added": 1,
+        "removed": 1
+      }
+    },
+    {
+      "seq": 5,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-01T09:00:10Z",
+      "model": "anthropic/claude-sonnet-5",
+      "tool": {
+        "name": "write_file",
+        "input": {
+          "content": "# Shop\n",
+          "path": "C:\\Users\\dev\\work\\shop\\README.md"
+        },
+        "status": "error"
+      }
+    },
+    {
+      "seq": 6,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-01T09:00:11Z",
+      "tool": {
+        "name": "patch",
+        "status": "ok"
+      },
+      "output": {
+        "text": "{\"success\": true, \"diff\": \"--- a/src/cart.py\\n+++ b/src/cart.py\"}",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 7,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-01T09:00:11.500Z",
+      "tool": {
+        "name": "write_file",
+        "status": "error"
+      },
+      "output": {
+        "text": "Permission denied",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 8,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-01T09:00:12Z",
+      "tool": {
+        "name": "terminal",
+        "status": "ok"
+      },
+      "output": {
+        "text": "lạc",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 9,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-01T09:00:20Z",
+      "model": "anthropic/claude-sonnet-5",
+      "text": "Đã sửa total() và thử ghi README nhưng bị từ chối.",
+      "usage": {
+        "input": 15000,
+        "output": 900,
+        "cache_read": 12000,
+        "cache_write": 3000
+      }
+    }
+  ],
+  "parse_warnings": 3
+}

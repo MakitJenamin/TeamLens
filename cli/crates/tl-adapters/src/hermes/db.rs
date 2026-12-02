@@ -113,7 +113,7 @@ pub(crate) fn read_sessions(path: &Path) -> Result<Vec<RawEvent>, ParseError> {
 
     let mut sessions_stmt = conn
         .prepare(&format!(
-            "SELECT {} FROM sessions WHERE cwd IS NOT NULL AND trim(cwd) != '' ORDER BY started_at, id",
+            "SELECT {} FROM sessions WHERE cwd IS NOT NULL AND trim(cwd) != '' ORDER BY rowid",
             session_cols.join(", ")
         ))
         .map_err(io)?;

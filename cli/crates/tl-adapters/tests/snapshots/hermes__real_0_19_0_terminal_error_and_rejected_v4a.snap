@@ -1,0 +1,107 @@
+---
+source: crates/tl-adapters/tests/hermes.rs
+expression: s
+---
+{
+  "cwd": "C:\\Users\\dev\\work\\shop",
+  "session": {
+    "source_id": "hermes:20261202_184231_2cfe9a",
+    "agent": "hermes",
+    "agent_version": null,
+    "repo_remote": "",
+    "branch": null,
+    "cwd_relative": null,
+    "started_at": "2026-12-02T11:42:48.165232897Z",
+    "ended_at": "2026-12-02T11:42:54.340135336Z",
+    "parent_source_id": null
+  },
+  "turns": [
+    {
+      "seq": 0,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-12-02T11:42:48.165232897Z",
+      "text": "Giỏ rỗng thì total trả 0"
+    },
+    {
+      "seq": 1,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T11:42:50.316007376Z",
+      "model": "mock-model",
+      "tool": {
+        "name": "terminal",
+        "input": {
+          "command": "python -m pytest -q",
+          "workdir": "."
+        },
+        "status": "error"
+      }
+    },
+    {
+      "seq": 2,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T11:42:52.203827143Z",
+      "tool": {
+        "name": "terminal",
+        "status": "error"
+      },
+      "output": {
+        "text": "C:\\Users\\dev\\.venvs\\hermes\\Scripts\\python.exe: No module named pytest",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 3,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-02T11:42:53.298705339Z",
+      "model": "mock-model",
+      "text": "Sửa nhánh rỗng."
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-02T11:42:53.298705339Z",
+      "model": "mock-model",
+      "tool": {
+        "name": "patch",
+        "input": {
+          "patch": "*** Begin Patch\n*** Update File: cart.py\n@@ def total(items):\n-    return round(sum(items), 2)\n+    return round(sum(items), 2) if items else 0\n*** End Patch"
+        },
+        "status": "error"
+      }
+    },
+    {
+      "seq": 5,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-02T11:42:53.302272320Z",
+      "tool": {
+        "name": "patch",
+        "status": "error"
+      },
+      "output": {
+        "text": "path required",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 6,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-02T11:42:54.340135336Z",
+      "model": "mock-model",
+      "text": "Đã xử lý giỏ rỗng.",
+      "usage": {
+        "input": 3600,
+        "output": 240,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    }
+  ],
+  "parse_warnings": 0
+}

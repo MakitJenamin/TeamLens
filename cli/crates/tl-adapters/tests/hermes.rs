@@ -18,9 +18,7 @@ use serde_json::Value;
 use tl_adapters::hermes::HermesAdapter;
 use tl_adapters::{Adapter, NormalizedSession, Offset};
 use tl_core::paths::PathContext;
-use tl_core::session::{
-    AttachmentKind, IngestBatch, Role, SessionEnvelope, ToolStatus, TurnKind,
-};
+use tl_core::session::{AttachmentKind, IngestBatch, Role, SessionEnvelope, ToolStatus, TurnKind};
 
 fn fixture(name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -228,7 +226,10 @@ fn v34_image_v4a_compaction_child() {
     // Tool không ghép được, tool_calls hỏng, role lạ.
     assert_eq!(s.parse_warnings, 3);
     let prompt = &s.turns[0];
-    assert_eq!(prompt.text.as_deref(), Some("Ảnh chụp lỗi giỏ hàng, sửa giúp"));
+    assert_eq!(
+        prompt.text.as_deref(),
+        Some("Ảnh chụp lỗi giỏ hàng, sửa giúp")
+    );
     assert_eq!(prompt.attachments.len(), 1);
     assert_eq!(prompt.attachments[0].kind, AttachmentKind::Image);
     assert_eq!(

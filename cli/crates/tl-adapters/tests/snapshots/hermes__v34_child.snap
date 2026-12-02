@@ -1,0 +1,78 @@
+---
+source: crates/tl-adapters/tests/hermes.rs
+expression: child
+---
+{
+  "cwd": "C:\\Users\\dev\\work\\shop",
+  "session": {
+    "source_id": "hermes:20261201_091500_d4e5f6",
+    "agent": "hermes",
+    "agent_version": null,
+    "repo_remote": "",
+    "branch": "feat/cart",
+    "cwd_relative": null,
+    "started_at": "2026-12-01T09:15:00Z",
+    "ended_at": "2026-12-01T09:15:40Z",
+    "parent_source_id": "hermes:20261201_090000_a1b2c3"
+  },
+  "turns": [
+    {
+      "seq": 0,
+      "role": "system",
+      "kind": "compaction",
+      "ts": "2026-12-01T09:15:00Z",
+      "text": "[CONTEXT COMPACTION] Đã sửa total() làm tròn 2 chữ số; README chưa ghi được."
+    },
+    {
+      "seq": 1,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-12-01T09:15:10Z",
+      "text": "Thêm test cho giỏ rỗng"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-12-01T09:15:20Z",
+      "model": "anthropic/claude-sonnet-5",
+      "tool": {
+        "name": "terminal",
+        "input": {
+          "command": "pytest -q",
+          "workdir": "C:\\Users\\dev\\work\\shop"
+        },
+        "status": "error"
+      }
+    },
+    {
+      "seq": 3,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-12-01T09:15:30Z",
+      "tool": {
+        "name": "terminal",
+        "status": "error"
+      },
+      "output": {
+        "text": "1 failed, 1 passed",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-12-01T09:15:40Z",
+      "model": "anthropic/claude-sonnet-5",
+      "text": "Một test hỏng, cần sửa tiếp.",
+      "usage": {
+        "input": 2000,
+        "output": 100,
+        "cache_read": 0,
+        "cache_write": 0
+      }
+    }
+  ],
+  "parse_warnings": 0
+}
