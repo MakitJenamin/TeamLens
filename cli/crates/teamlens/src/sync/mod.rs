@@ -9,6 +9,7 @@ pub mod consent_gate;
 pub mod incremental;
 pub mod scan;
 
+use tl_adapters::antigravity::AntigravityAdapter;
 use tl_adapters::claude_code::ClaudeCodeAdapter;
 use tl_adapters::codex::CodexAdapter;
 use tl_adapters::Adapter;
@@ -25,7 +26,7 @@ pub struct Sources {
 }
 
 impl Sources {
-    /// Adapter thật của máy: Claude Code và Codex.
+    /// Adapter thật của máy: Claude Code, Codex và Antigravity.
     pub fn from_env() -> Self {
         let mut adapters: Vec<Box<dyn Adapter>> = Vec::new();
         if let Some(cc) = ClaudeCodeAdapter::from_env() {
@@ -33,6 +34,9 @@ impl Sources {
         }
         if let Some(codex) = CodexAdapter::from_env() {
             adapters.push(Box::new(codex));
+        }
+        if let Some(antigravity) = AntigravityAdapter::from_env() {
+            adapters.push(Box::new(antigravity));
         }
         Self {
             adapters,

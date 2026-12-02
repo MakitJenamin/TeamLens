@@ -387,10 +387,11 @@ impl Cleaner<'_> {
     }
 }
 
-/// Khóa trong `tool.input` chứa đúng một đường dẫn (`file_path`, `path`, `notebook_path`, `cwd`...).
+/// Khóa trong `tool.input` chứa đúng một đường dẫn (`file_path`, `path`, `notebook_path`, `cwd`,
+/// `TargetFile` của Antigravity...).
 fn is_path_key(key: &str) -> bool {
     let k = key.to_ascii_lowercase();
-    k == "cwd" || k == "dir" || k.ends_with("path")
+    k == "cwd" || k == "dir" || k == "targetfile" || k.ends_with("path")
 }
 
 /// Turn đọc/sửa file nhạy cảm (`.env*`, `*.pem`, `*.key`) — spec 6.2: bỏ toàn bộ output.
@@ -409,23 +410,25 @@ fn touches_sensitive_file(t: &Turn) -> bool {
 
 /// Turn chạy lệnh shell in nội dung file nhạy cảm (`cat .env`, `Get-Content x.pem`...).
 /// Claude Code: `Bash`/`PowerShell` với `command` là chuỗi; Codex: `command` là mảng
-/// (`["bash", "-lc", "..."]`) hoặc `cmd` là chuỗi.
+/// (`["bash", "-lc", "..."]`) hoặc `cmd` là chuỗi; Antigravity: `run_command` với `CommandLine`.
 fn reads_sensitive_file(t: &Turn) -> bool {
     let Some(input) = t.tool.as_ref().and_then(|tool| tool.input.as_ref()) else {
         return false;
     };
-    ["command", "cmd", "script"].iter().any(|key| {
-        let command = match input.get(*key) {
-            Some(Value::String(s)) => s.clone(),
-            Some(Value::Array(parts)) => parts
-                .iter()
-                .filter_map(Value::as_str)
-                .collect::<Vec<_>>()
-                .join(" "),
-            _ => return false,
-        };
-        command_reads_sensitive_file(&command)
-    })
+    ["command", "cmd", "script", "CommandLine"]
+        .iter()
+        .any(|key| {
+            let command = match input.get(*key) {
+                Some(Value::String(s)) => s.clone(),
+                Some(Value::Array(parts)) => parts
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .collect::<Vec<_>>()
+                    .join(" "),
+                _ => return false,
+            };
+            command_reads_sensitive_file(&command)
+        })
 }
 
 #[cfg(test)]
@@ -709,6 +712,40 @@ mod tests {
         // Câu lệnh vẫn giữ (đã qua bộ che thường).
         let cmd = &t[2].tool.as_ref().unwrap().input.as_ref().unwrap()["command"];
         assert_eq!(cmd, "cat apps/api/.env.local | grep DB");
+        let json = serde_json::to_string(&env).unwrap();
+        assert!(!json.contains("FEATURE_FLAG"));
+    }
+
+    #[test]
+    fn antigravity_sensitive_file_tools() {
+        let env = run(vec![
+            // Ghi `.env` bằng write_to_file: nội dung ghi bị bỏ, đường dẫn đổi sang tương đối.
+            call(
+                0,
+                "write_to_file",
+                json!({ "TargetFile": format!("{ROOT}\\.env"), "CodeContent": ENV_BODY }),
+            ),
+            result(1, "write_to_file", "Created file"),
+            // Đọc `.env` qua run_command: output bị bỏ.
+            call(
+                2,
+                "run_command",
+                json!({ "CommandLine": "Get-Content .env", "Cwd": ROOT }),
+            ),
+            result(3, "run_command", ENV_BODY),
+            call(
+                4,
+                "run_command",
+                json!({ "CommandLine": "git status", "Cwd": ROOT }),
+            ),
+            result(5, "run_command", "clean"),
+        ]);
+        let t = &env.turns;
+        let input = t[0].tool.as_ref().unwrap().input.as_ref().unwrap();
+        assert_eq!(input["TargetFile"], ".env");
+        assert_eq!(input["CodeContent"], "[REDACTED:sensitive_file]");
+        assert_eq!(output(&t[3]), "[REDACTED:sensitive_file]");
+        assert_eq!(output(&t[5]), "clean");
         let json = serde_json::to_string(&env).unwrap();
         assert!(!json.contains("FEATURE_FLAG"));
     }

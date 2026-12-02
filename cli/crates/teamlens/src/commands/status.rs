@@ -328,7 +328,7 @@ fn print_text(out: &mut dyn Write, r: &StatusReport) {
         w("", &format!("lần gửi gần nhất lỗi: {err}"));
     }
     if r.agents.is_empty() {
-        w("Agent:", "chưa thấy log Claude Code hay Codex");
+        w("Agent:", "chưa thấy log Claude Code, Codex hay Antigravity");
     } else {
         let list: Vec<String> = r
             .agents
@@ -372,6 +372,7 @@ fn agent_label(agent: &str) -> &str {
     match agent {
         "claude_code" => "Claude Code",
         "codex" => "Codex",
+        "antigravity" => "Antigravity",
         other => other,
     }
 }

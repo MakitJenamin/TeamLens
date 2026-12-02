@@ -1,0 +1,301 @@
+---
+source: crates/tl-adapters/tests/antigravity.rs
+expression: s
+---
+{
+  "cwd": "C:\\Users\\dev\\work\\shop",
+  "session": {
+    "source_id": "antigravity:3f1c9a2e-5b7d-4e8f-a1b2-c3d4e5f60718",
+    "agent": "antigravity",
+    "agent_version": null,
+    "repo_remote": "",
+    "branch": null,
+    "cwd_relative": null,
+    "started_at": "2026-10-13T09:00:00Z",
+    "ended_at": "2026-10-13T09:06:20Z",
+    "parent_source_id": null
+  },
+  "turns": [
+    {
+      "seq": 0,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-10-13T09:00:00Z",
+      "text": "Giỏ hàng tính sai tổng khi có mã giảm giá, sửa giúp mình"
+    },
+    {
+      "seq": 1,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-10-13T09:00:05Z",
+      "model": "Gemini 4 Neon",
+      "text": "Mình xem file tính tổng trước.",
+      "reasoning_effort": "high"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-10-13T09:00:05Z",
+      "model": "Gemini 4 Neon",
+      "tool": {
+        "name": "view_file",
+        "input": {
+          "AbsolutePath": "C:\\Users\\dev\\work\\shop\\src\\cart.ts",
+          "EndLine": 40,
+          "StartLine": 1
+        },
+        "status": "ok"
+      },
+      "reasoning_effort": "high"
+    },
+    {
+      "seq": 3,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-10-13T09:00:06Z",
+      "tool": {
+        "name": "view_file",
+        "status": "ok"
+      },
+      "output": {
+        "text": "File Path: `file:///C:/Users/dev/work/shop/src/cart.ts`\n1: export function total(items, discount) {\n2:   return sum(items) - discount;\n3: }\n",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-10-13T09:00:10Z",
+      "model": "Gemini 4 Neon",
+      "tool": {
+        "name": "run_command",
+        "input": {
+          "CommandLine": "npm test -- cart",
+          "Cwd": "C:\\Users\\dev\\work\\shop",
+          "WaitMsBeforeAsync": 5000
+        },
+        "status": "error"
+      },
+      "reasoning_effort": "high"
+    },
+    {
+      "seq": 5,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-10-13T09:00:20Z",
+      "tool": {
+        "name": "run_command",
+        "status": "error"
+      },
+      "output": {
+        "text": "FAIL src/cart.test.ts\n  expected 90, received -10\n",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 6,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-10-13T09:00:30Z",
+      "model": "Gemini 4 Neon",
+      "text": "Giảm giá đang trừ thẳng, cần tính theo phần trăm. Thêm test trước.",
+      "reasoning_effort": "high"
+    },
+    {
+      "seq": 7,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-10-13T09:00:30Z",
+      "model": "Gemini 4 Neon",
+      "tool": {
+        "name": "write_to_file",
+        "input": {
+          "CodeContent": "import { total } from './cart';\n\ntest('giảm 10%', () => {\n  expect(total([100], 0.1)).toBe(90);\n});\n",
+          "Description": "Thêm test giảm giá",
+          "Overwrite": false,
+          "TargetFile": "C:\\Users\\dev\\work\\shop\\src\\discount.test.ts"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "C:\\Users\\dev\\work\\shop\\src\\discount.test.ts",
+        "patch": "@@ -0,0 +1,5 @@\n+import { total } from './cart';\n+\n+test('giảm 10%', () => {\n+  expect(total([100], 0.1)).toBe(90);\n+});\n",
+        "added": 5,
+        "removed": 0
+      },
+      "reasoning_effort": "high"
+    },
+    {
+      "seq": 8,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-10-13T09:00:31Z",
+      "tool": {
+        "name": "write_to_file",
+        "status": "ok"
+      },
+      "output": {
+        "text": "Created file file:///C:/Users/dev/work/shop/src/discount.test.ts with requested content.\n",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 9,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-10-13T09:00:40Z",
+      "model": "Gemini 4 Neon",
+      "tool": {
+        "name": "replace_file_content",
+        "input": {
+          "AllowMultiple": false,
+          "Description": "Sửa công thức",
+          "EndLine": 2,
+          "Instruction": "Tính theo phần trăm",
+          "ReplacementContent": "  return sum(items) * (1 - discounts);",
+          "StartLine": 2,
+          "TargetContent": "  return sum(items) - discount;",
+          "TargetFile": "C:\\Users\\dev\\work\\shop\\src\\cart.ts"
+        },
+        "status": "error"
+      },
+      "reasoning_effort": "high"
+    },
+    {
+      "seq": 10,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-10-13T09:00:41Z",
+      "tool": {
+        "name": "replace_file_content",
+        "status": "error"
+      },
+      "output": {
+        "text": "target content not found in file",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 11,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-10-13T09:00:50Z",
+      "model": "Gemini 4 Neon",
+      "text": "Thử lại với đúng đoạn cần thay.",
+      "reasoning_effort": "high"
+    },
+    {
+      "seq": 12,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-10-13T09:00:50Z",
+      "model": "Gemini 4 Neon",
+      "tool": {
+        "name": "replace_file_content",
+        "input": {
+          "AllowMultiple": false,
+          "Description": "Sửa công thức",
+          "EndLine": 3,
+          "Instruction": "Tính theo phần trăm",
+          "ReplacementContent": "export function total(items, rate) {\n  return sum(items) * (1 - rate);\n}",
+          "StartLine": 1,
+          "TargetContent": "export function total(items, discount) {\n  return sum(items) - discount;\n}",
+          "TargetFile": "C:\\Users\\dev\\work\\shop\\src\\cart.ts"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "C:\\Users\\dev\\work\\shop\\src\\cart.ts",
+        "patch": "@@ -1,3 +1,3 @@\n-export function total(items, discount) {\n-  return sum(items) - discount;\n-}\n+export function total(items, rate) {\n+  return sum(items) * (1 - rate);\n+}\n",
+        "added": 3,
+        "removed": 3
+      },
+      "reasoning_effort": "high"
+    },
+    {
+      "seq": 13,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-10-13T09:00:51Z",
+      "tool": {
+        "name": "replace_file_content",
+        "status": "ok"
+      },
+      "output": {
+        "text": "The following changes were made by the replace_file_content tool to: C:\\Users\\dev\\work\\shop\\src\\cart.ts\n[diff_block_start]\n...\n[diff_block_end]\n",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 14,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-10-13T09:01:00Z",
+      "model": "Gemini 4 Neon",
+      "tool": {
+        "name": "list_dir",
+        "input": {
+          "DirectoryPath": "C:\\Users\\dev\\work\\shop\\src"
+        }
+      },
+      "reasoning_effort": "high"
+    },
+    {
+      "seq": 15,
+      "role": "system",
+      "kind": "compaction",
+      "ts": "2026-10-13T09:05:00Z",
+      "text": "{{ CHECKPOINT 1 }}\nNgười dùng nhờ sửa tổng giỏ hàng. Đã thêm test và sửa công thức trong cart.ts."
+    },
+    {
+      "seq": 16,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-10-13T09:06:00Z",
+      "text": "chạy lại test"
+    },
+    {
+      "seq": 17,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-10-13T09:06:05Z",
+      "model": "Gemini 4 Neon",
+      "tool": {
+        "name": "run_command",
+        "input": {
+          "CommandLine": "npm test -- cart",
+          "Cwd": "C:\\Users\\dev\\work\\shop",
+          "WaitMsBeforeAsync": 5000
+        },
+        "status": "ok"
+      },
+      "reasoning_effort": "high"
+    },
+    {
+      "seq": 18,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-10-13T09:06:15Z",
+      "tool": {
+        "name": "run_command",
+        "status": "ok"
+      },
+      "output": {
+        "text": "PASS src/cart.test.ts\nPASS src/discount.test.ts\n",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 19,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-10-13T09:06:20Z",
+      "model": "Gemini 4 Neon",
+      "text": "Test đã qua hết.",
+      "reasoning_effort": "high"
+    }
+  ],
+  "parse_warnings": 0
+}

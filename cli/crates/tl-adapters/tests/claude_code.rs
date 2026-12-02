@@ -30,7 +30,7 @@ fn load(rel: &str) -> NormalizedSession {
     };
     let (events, next) = adapter.read_incremental(&file, Offset(0)).unwrap();
     assert_eq!(next.0, file.size, "{rel}: phải đọc hết file");
-    let mut sessions = adapter.normalize(events);
+    let mut sessions = adapter.normalize(&file, events);
     assert_eq!(sessions.len(), 1, "{rel}: mỗi fixture là một session");
     let session = sessions.remove(0);
     assert_schema_valid(&session, rel);

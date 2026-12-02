@@ -6,10 +6,12 @@
 //! | --- | --- | --- |
 //! | [`claude_code`] | Claude Code | M1.3, M2.3, M2.4 |
 //! | [`codex`] | Codex CLI | M2.5 |
+//! | [`antigravity`] | Antigravity (app 2.0, IDE, CLI `agy`) | P2 |
 //!
 //! Quy tắc chung: bản ghi không nhận ra thì bỏ qua và đếm vào `parse_warnings`,
 //! không crash; dòng quá [`MAX_LINE_BYTES`] bị cắt; ghi lại `agent_version` đọc được.
 
+pub mod antigravity;
 pub mod claude_code;
 pub mod codex;
 mod jsonl;
@@ -103,8 +105,9 @@ pub trait Adapter {
         f: &SourceFile,
         from: Offset,
     ) -> Result<(Vec<RawEvent>, Offset), ParseError>;
-    /// Chuyển bản ghi thô thành session chuẩn hóa.
-    fn normalize(&self, events: Vec<RawEvent>) -> Vec<NormalizedSession>;
+    /// Chuyển bản ghi thô của `file` thành session chuẩn hóa. `file` cho adapter cần thông
+    /// tin nằm ở đường dẫn (Antigravity: id session là tên thư mục).
+    fn normalize(&self, file: &SourceFile, events: Vec<RawEvent>) -> Vec<NormalizedSession>;
 }
 
 #[cfg(test)]

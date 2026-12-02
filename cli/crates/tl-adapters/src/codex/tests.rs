@@ -15,6 +15,16 @@ const OLD_TURN: &str = "019efe20-8da8-7262-922f-9f69613db0f4";
 const NEW_TURN: &str = "019efe2c-0000-7000-8000-000000000001";
 const OTHER_TURN: &str = "019efe2d-0000-7000-8000-000000000002";
 
+/// File giả: adapter này không đọc gì từ đường dẫn khi chuẩn hóa.
+fn unused_file() -> SourceFile {
+    SourceFile {
+        agent: AgentKind::Codex,
+        path: "unused".into(),
+        size: 0,
+        modified: None,
+    }
+}
+
 fn ev(values: Vec<Value>) -> Vec<RawEvent> {
     values
         .into_iter()
@@ -88,7 +98,7 @@ fn tokens(ts: &str, total: (u64, u64, u64), last: (u64, u64, u64)) -> Value {
 }
 
 fn one(values: Vec<Value>) -> NormalizedSession {
-    let mut sessions = CodexAdapter::new("unused").normalize(ev(values));
+    let mut sessions = CodexAdapter::new("unused").normalize(&unused_file(), ev(values));
     assert_eq!(sessions.len(), 1, "phải ra đúng một session");
     sessions.remove(0)
 }
@@ -407,16 +417,19 @@ fn fork_skips_history_copied_from_parent() {
 
 #[test]
 fn fork_without_new_turns_yields_nothing() {
-    let sessions = CodexAdapter::new("unused").normalize(ev(vec![
-        line(
-            "2026-06-25T09:45:07Z",
-            "session_meta",
-            json!({ "id": SID, "forked_from_id": PARENT }),
-        ),
-        meta("2026-06-25T09:45:07Z", PARENT),
-        user_message("2026-06-25T09:45:07Z", "cũ"),
-        reply("2026-06-25T09:45:07Z", "cũ"),
-    ]));
+    let sessions = CodexAdapter::new("unused").normalize(
+        &unused_file(),
+        ev(vec![
+            line(
+                "2026-06-25T09:45:07Z",
+                "session_meta",
+                json!({ "id": SID, "forked_from_id": PARENT }),
+            ),
+            meta("2026-06-25T09:45:07Z", PARENT),
+            user_message("2026-06-25T09:45:07Z", "cũ"),
+            reply("2026-06-25T09:45:07Z", "cũ"),
+        ]),
+    );
     assert!(sessions.is_empty());
 }
 
@@ -507,8 +520,10 @@ fn unknown_and_broken_lines_are_warnings() {
 
 #[test]
 fn no_session_meta_no_session() {
-    let sessions =
-        CodexAdapter::new("unused").normalize(ev(vec![user_message("2026-06-25T09:45:09Z", "x")]));
+    let sessions = CodexAdapter::new("unused").normalize(
+        &unused_file(),
+        ev(vec![user_message("2026-06-25T09:45:09Z", "x")]),
+    );
     assert!(sessions.is_empty());
 }
 
