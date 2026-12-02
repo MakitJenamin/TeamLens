@@ -93,7 +93,8 @@
               "copilot_cli",
               "antigravity",
               "hermes",
-              "kilo_code"
+              "kilo_code",
+              "kiro"
             ],
             "description": "Agent sinh ra session."
           },
@@ -395,7 +396,8 @@
                     "copilot_cli",
                     "antigravity",
                     "hermes",
-                    "kilo_code"
+                    "kilo_code",
+                    "kiro"
                   ],
                   "description": "Agent sinh ra session."
                 },
