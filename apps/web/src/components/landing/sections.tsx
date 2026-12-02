@@ -160,7 +160,7 @@ export async function Skills() {
   const items = t.raw("items") as Item[];
 
   return (
-    <section id="skills" aria-labelledby="skills-title" className={cn(SECTION, "bg-white")}>
+    <section id="skills" aria-labelledby="skills-title" className={cn(SECTION, "bg-[#f6f6f3]")}>
       <div className="mx-auto max-w-6xl px-6 py-24 md:py-28">
         <div className="mb-14">
           <SectionHeading id="skills-title" label={t("label")} top={t("titleTop")} bottom={t("titleBottom")} />

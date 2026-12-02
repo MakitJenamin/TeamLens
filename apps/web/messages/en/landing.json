@@ -26,9 +26,18 @@
     "primaryCta": "See how to install",
     "secondaryCta": "Explore features",
     "stats": [
-      { "value": "5", "label": "Skill groups scored" },
-      { "value": "24", "label": "Built-in scoring rules" },
-      { "value": "2", "label": "Agents Claude Code, Codex" }
+      {
+        "value": "5",
+        "label": "Skill groups scored"
+      },
+      {
+        "value": "24",
+        "label": "Built-in scoring rules"
+      },
+      {
+        "value": "2",
+        "label": "Agents Claude Code, Codex"
+      }
     ]
   },
   "mock": {
@@ -36,11 +45,26 @@
     "window": "Project overview · last 4 weeks",
     "caption": "Sample data",
     "vague": "Vague prompt",
-    "scores": ["Prompt quality", "Context", "Fix loops", "Session hygiene", "Verification"],
+    "scores": [
+      "Prompt quality",
+      "Context",
+      "Fix loops",
+      "Session hygiene",
+      "Verification"
+    ],
     "sessions": [
-      { "prompt": "Add pagination to the orders page", "type": "Feature" },
-      { "prompt": "still broken, fix it again", "type": "Bug fix" },
-      { "prompt": "Write tests for the shipping fee function", "type": "Testing" }
+      {
+        "prompt": "Add pagination to the orders page",
+        "type": "Feature"
+      },
+      {
+        "prompt": "still broken, fix it again",
+        "type": "Bug fix"
+      },
+      {
+        "prompt": "Write tests for the shipping fee function",
+        "type": "Testing"
+      }
     ]
   },
   "about": {
@@ -49,9 +73,21 @@
     "titleBottom": "not just the result.",
     "intro": "Late tasks often come from vague prompts, missing context or unchecked code. TeamLens shows you where.",
     "pillars": [
-      { "tag": "Leader", "title": "Coach where it matters", "body": "Review sessions and scores, note the exact turn." },
-      { "tag": "Member", "title": "Know what to fix", "body": "See your own scores and advice with tl open." },
-      { "tag": "Team data", "title": "Stays on your server", "body": "Leaders decide what is masked and how long it is kept." }
+      {
+        "tag": "Leader",
+        "title": "Coach where it matters",
+        "body": "Review sessions and scores, note the exact turn."
+      },
+      {
+        "tag": "Member",
+        "title": "Know what to fix",
+        "body": "See your own scores and advice with tl open."
+      },
+      {
+        "tag": "Team data",
+        "title": "Stays on your server",
+        "body": "Leaders decide what is masked and how long it is kept."
+      }
     ]
   },
   "features": {
@@ -59,42 +95,158 @@
     "titleTop": "Everything a leader needs",
     "titleBottom": "to coach with data.",
     "items": [
-      { "tag": "Session", "title": "Replay every session", "body": "Prompts, replies, commands and code changes." },
-      { "tag": "Score", "title": "Automatic scoring", "body": "24 rules rolled up into 5 skill groups." },
-      { "tag": "Team", "title": "Team overview", "body": "Weekly scores, tokens, estimated cost." },
-      { "tag": "Rank", "title": "Leaderboard", "body": "Members see it only when a leader enables it, other names hidden." },
-      { "tag": "Skill", "title": "Skill Finder", "body": "Turn repeated prompts into a SKILL.md file." },
-      { "tag": "Library", "title": "Prompt library", "body": "The team's best prompts, approved by a leader." },
-      { "tag": "AI", "title": "AI buttons", "body": "Session summaries, weekly reports, with the clicker's own API key." },
-      { "tag": "MCP", "title": "Ask your AI assistant", "body": "Ask about your sessions right inside Claude Code or Codex." }
+      {
+        "tag": "Session",
+        "title": "Replay every session",
+        "body": "Prompts, replies, commands and code changes."
+      },
+      {
+        "tag": "Score",
+        "title": "Automatic scoring",
+        "body": "24 rules rolled up into 5 skill groups."
+      },
+      {
+        "tag": "Team",
+        "title": "Team overview",
+        "body": "Weekly scores, tokens, estimated cost."
+      },
+      {
+        "tag": "Rank",
+        "title": "Leaderboard",
+        "body": "Members see it only when a leader enables it, other names hidden."
+      },
+      {
+        "tag": "Skill",
+        "title": "Skill Finder",
+        "body": "Turn repeated prompts into a SKILL.md file."
+      },
+      {
+        "tag": "Library",
+        "title": "Prompt library",
+        "body": "The team's best prompts, approved by a leader."
+      },
+      {
+        "tag": "AI",
+        "title": "AI buttons",
+        "body": "Session summaries, weekly reports, with the clicker's own API key."
+      },
+      {
+        "tag": "MCP",
+        "title": "Ask your AI assistant",
+        "body": "Ask about your sessions right inside Claude Code or Codex."
+      }
     ]
   },
+  "screens": {
+    "label": "03 / Screens",
+    "titleTop": "See it for real.",
+    "titleBottom": "Straight from the app.",
+    "caption": "Screenshots with demo data",
+    "items": [
+      {
+        "id": "overview",
+        "title": "Overview",
+        "body": "Habits to fix, 5 skill scores, weekly charts.",
+        "alt": "Project overview with habits to fix, skill scores and charts"
+      },
+      {
+        "id": "sessions",
+        "title": "Sessions",
+        "body": "Filter by member, agent, work type, date.",
+        "alt": "Session list grouped by day"
+      },
+      {
+        "id": "session",
+        "title": "Session detail",
+        "body": "Every prompt, reply and command the agent ran.",
+        "alt": "A session with its turn-by-turn timeline"
+      },
+      {
+        "id": "members",
+        "title": "Members",
+        "body": "Who is active and which machines are sending.",
+        "alt": "Member list with devices"
+      },
+      {
+        "id": "profile",
+        "title": "Profile",
+        "body": "One person's scores against the team.",
+        "alt": "A member profile comparing scores with the team"
+      },
+      {
+        "id": "rules",
+        "title": "Rules",
+        "body": "Toggle and tune each scoring rule.",
+        "alt": "Scoring rule list with one rule open"
+      },
+      {
+        "id": "admin",
+        "title": "Admin",
+        "body": "Projects, repo patterns, invite links.",
+        "alt": "Administration page with projects, repo patterns and invite links"
+      },
+      {
+        "id": "ai",
+        "title": "AI settings",
+        "body": "Pick your provider, use your own API key.",
+        "alt": "AI settings page to choose a provider and enter an API key"
+      }
+    ],
+    "tabsLabel": "Choose a screen"
+  },
   "skills": {
-    "label": "03 / Skills",
+    "label": "04 / Skills",
     "titleTop": "5 skill groups.",
     "titleBottom": "One clear picture.",
     "note": "A score is a reason to open the session, not a verdict.",
     "items": [
-      { "title": "Prompt quality", "body": "Clear request, clear definition of done." },
-      { "title": "Context", "body": "Point the AI to the right files and docs." },
-      { "title": "Fix loops", "body": "Don't ask for the same fix over and over." },
-      { "title": "Session hygiene", "body": "One task per session, not too long." },
-      { "title": "Verification", "body": "Run tests, review before accepting." }
+      {
+        "title": "Prompt quality",
+        "body": "Clear request, clear definition of done."
+      },
+      {
+        "title": "Context",
+        "body": "Point the AI to the right files and docs."
+      },
+      {
+        "title": "Fix loops",
+        "body": "Don't ask for the same fix over and over."
+      },
+      {
+        "title": "Session hygiene",
+        "body": "One task per session, not too long."
+      },
+      {
+        "title": "Verification",
+        "body": "Run tests, review before accepting."
+      }
     ]
   },
   "how": {
-    "label": "04 / How it works",
+    "label": "05 / How it works",
     "titleTop": "4 steps.",
     "titleBottom": "No change to how you work.",
     "steps": [
-      { "title": "Deploy", "body": "A leader installs the server with ./setup.sh." },
-      { "title": "Invite", "body": "Members run tl join with the invite link." },
-      { "title": "Code", "body": "Use Claude Code or Codex as usual." },
-      { "title": "Coach", "body": "Check scores, open sessions, leave notes." }
+      {
+        "title": "Deploy",
+        "body": "A leader installs the server with ./setup.sh."
+      },
+      {
+        "title": "Invite",
+        "body": "Members run tl join with the invite link."
+      },
+      {
+        "title": "Code",
+        "body": "Use Claude Code or Codex as usual."
+      },
+      {
+        "title": "Coach",
+        "body": "Check scores, open sessions, leave notes."
+      }
     ]
   },
   "privacy": {
-    "label": "05 / Privacy",
+    "label": "06 / Privacy",
     "title1": "Private.",
     "title2": "Masked.",
     "title3": "Audited.",
@@ -106,7 +258,7 @@
     ]
   },
   "start": {
-    "label": "06 / Get started",
+    "label": "07 / Get started",
     "titleTop": "Get started",
     "titleBottom": "in 30 minutes.",
     "leaderRole": "Leader",
@@ -121,14 +273,23 @@
     "existing": "Already have an account?",
     "faqTitle": "FAQ",
     "faq": [
-      { "q": "What if I paste a password into a conversation?", "a": "35 kinds of common passwords and keys become [REDACTED] on the device. Check with tl preview." },
-      { "q": "Do AI features cost money?", "a": "Yes, billed to whoever clicks. Ollama runs free on your machine." },
-      { "q": "Does it run on Mac or Linux?", "a": "tl runs on Windows only for now. The dashboard works in any browser." }
+      {
+        "q": "What if I paste a password into a conversation?",
+        "a": "35 kinds of common passwords and keys become [REDACTED] on the device. Check with tl preview."
+      },
+      {
+        "q": "Do AI features cost money?",
+        "a": "Yes, billed to whoever clicks. Ollama runs free on your machine."
+      },
+      {
+        "q": "Does it run on Mac or Linux?",
+        "a": "tl runs on Windows only for now. The dashboard works in any browser."
+      }
     ],
     "issues": "Questions on GitHub Issues"
   },
   "cta": {
-    "label": "07 / Ready",
+    "label": "08 / Ready",
     "titleTop": "Ready to coach",
     "titleBottom": "where it matters?",
     "guide": "Read the guide (PDF, Vietnamese)",

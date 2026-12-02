@@ -13,6 +13,7 @@ import {
   Privacy,
   Skills,
 } from "@/components/landing/sections";
+import { Screens } from "@/components/landing/screens";
 import { NAV_IDS } from "@/components/landing/shared";
 import { SESSION_COOKIE } from "@/lib/auth-paths";
 
@@ -54,6 +55,7 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
         <Hero />
         <About />
         <Features />
+        <Screens />
         <Skills />
         <HowItWorks />
         <Privacy />
