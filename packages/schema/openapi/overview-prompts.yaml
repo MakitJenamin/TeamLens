@@ -268,4 +268,3 @@ components:
                     turnSeq: { type: integer, minimum: 0 }
                     userId: { type: string, format: uuid }
                     userName: { type: string }
-
