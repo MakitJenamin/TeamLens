@@ -169,8 +169,8 @@ fn latest_in_scope(
 }
 
 /// Tham số là đường dẫn file (có thật) hoặc `source_id`/uuid: khớp tên file `<uuid>.jsonl`
-/// (Claude Code), `rollout-...-<uuid>.jsonl` (Codex) hoặc thư mục
-/// `brain\<uuid>\` chứa transcript (Antigravity).
+/// (Claude Code), `rollout-...-<uuid>.jsonl` (Codex), thư mục `brain\<uuid>\` chứa
+/// transcript (Antigravity) hoặc id session trong đường dẫn ảo `kilo.db\<id>` (Kilo Code).
 fn find_file<'a>(adapters: &[&'a dyn Adapter], arg: &str) -> Option<(&'a dyn Adapter, SourceFile)> {
     let path = Path::new(arg);
     if path.is_file() {
