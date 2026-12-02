@@ -377,6 +377,7 @@ fn agent_label(agent: &str) -> &str {
         "antigravity" => "Antigravity",
         "hermes" => "Hermes",
         "kilo_code" => "Kilo Code",
+        "kiro" => "Kiro",
         other => other,
     }
 }

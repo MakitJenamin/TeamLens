@@ -49,6 +49,7 @@ export const AGENT_KINDS = [
   'antigravity',
   'hermes',
   'kilo_code',
+  'kiro',
 ] as const satisfies readonly AgentKind[];
 
 export const WORK_TYPES = [

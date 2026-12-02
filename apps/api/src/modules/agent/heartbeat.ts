@@ -39,6 +39,7 @@ export const heartbeatSchema = z.strictObject({
           'antigravity',
           'hermes',
           'kilo_code',
+          'kiro',
         ]),
         version: z.string().max(64).nullable(),
         files: count,

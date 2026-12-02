@@ -24,6 +24,7 @@ export const AGENT_KINDS: AgentKind[] = [
   "antigravity",
   "hermes",
   "kilo_code",
+  "kiro",
 ];
 const PAGE_SIZE = 50;
 /** Chờ người dùng ngừng gõ rồi mới tìm (Enter tìm ngay). */
