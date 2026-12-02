@@ -3,7 +3,7 @@
 //!
 //! - Không tham số: session gần nhất **trong phạm vi**.
 //! - Tham số là đường dẫn file log, hoặc `source_id` (`claude_code:<uuid>`, `codex:<uuid>`,
-//!   `antigravity:<uuid>`, `copilot_vscode:<id>`, `copilot_cli:<uuid>` hay chỉ `<uuid>`). File
+//!   `antigravity:<uuid>`, `copilot_vscode:<id>`, `copilot_cli:<uuid>`, `kilo_code:<id>` hay chỉ `<uuid>`). File
 //!   Codex tên `rollout-<thời điểm>-<uuid>.jsonl` nên khớp theo đuôi tên file; transcript
 //!   Antigravity khớp theo thư mục `brain\<uuid>\`, log Copilot CLI theo thư mục
 //!   `session-state\<uuid>\`; chat VS Code là `<id>.json` hoặc `<id>.jsonl`. Hermes: đường
@@ -206,7 +206,8 @@ fn hermes_session(
 
 /// Tham số là đường dẫn file (có thật) hoặc `source_id`/uuid: khớp tên file `<uuid>.jsonl`
 /// (Claude Code), `<id>.json[l]` (Copilot VS Code), `rollout-...-<uuid>.jsonl` (Codex) hoặc thư
-/// mục `brain\<uuid>\` (Antigravity), `session-state\<uuid>\` (Copilot CLI).
+/// mục `brain\<uuid>\` (Antigravity), `session-state\<uuid>\` (Copilot CLI), hoặc id session trong
+/// đường dẫn ảo `kilo.db\<id>` (Kilo Code).
 fn find_file<'a>(adapters: &[&'a dyn Adapter], arg: &str) -> Option<(&'a dyn Adapter, SourceFile)> {
     let path = Path::new(arg);
     if path.is_file() {
