@@ -1,0 +1,231 @@
+---
+source: crates/tl-adapters/tests/kiro.rs
+expression: s
+---
+{
+  "cwd": "C:\\Users\\dev\\work\\shop",
+  "session": {
+    "source_id": "kiro:sess_7f3a9c1e-2b4d-4e6f-8a0b-1c2d3e4f5a6b",
+    "agent": "kiro",
+    "agent_version": null,
+    "repo_remote": "",
+    "branch": null,
+    "cwd_relative": null,
+    "started_at": "2026-11-30T09:00:03Z",
+    "ended_at": "2026-11-30T09:00:30Z",
+    "parent_source_id": null,
+    "permission_mode": "accept_edits"
+  },
+  "turns": [
+    {
+      "seq": 0,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-11-30T09:00:03Z",
+      "text": "Thêm hàm tính giảm giá vào src/cart.py và chạy test.",
+      "attachments": [
+        {
+          "type": "image",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "seq": 1,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-11-30T09:00:06Z",
+      "model": "claude-sonnet-4.5",
+      "text": "Tôi sẽ đọc `src/cart.py` trước."
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-11-30T09:00:07Z",
+      "model": "claude-sonnet-4.5",
+      "tool": {
+        "name": "read_file",
+        "input": {
+          "path": "C:\\Users\\dev\\work\\shop\\src\\cart.py"
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "seq": 3,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-11-30T09:00:08Z",
+      "tool": {
+        "name": "read_file",
+        "status": "ok"
+      },
+      "output": {
+        "text": "def total(items):\n    return sum(items)\n",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-11-30T09:00:09Z",
+      "model": "claude-sonnet-4.5",
+      "tool": {
+        "name": "str_replace",
+        "input": {
+          "newStr": "def total(items, discount=0):\n    return sum(items) * (1 - discount)\n",
+          "oldStr": "def total(items):\n    return sum(items)\n",
+          "path": "C:\\Users\\dev\\work\\shop\\src\\cart.py"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "C:\\Users\\dev\\work\\shop\\src\\cart.py",
+        "patch": "@@ -1,2 +1,2 @@\n-def total(items):\n-    return sum(items)\n+def total(items, discount=0):\n+    return sum(items) * (1 - discount)\n",
+        "added": 2,
+        "removed": 2
+      }
+    },
+    {
+      "seq": 5,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-11-30T09:00:11Z",
+      "tool": {
+        "name": "str_replace",
+        "status": "ok"
+      },
+      "output": {
+        "text": "Replaced 1 occurrence.",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 6,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-11-30T09:00:12Z",
+      "model": "claude-sonnet-4.5",
+      "tool": {
+        "name": "fs_write",
+        "input": {
+          "path": "C:\\Users\\dev\\work\\shop\\.env",
+          "text": "DISCOUNT_API_KEY=fake-discount-key-123\n"
+        },
+        "status": "ok"
+      },
+      "diff": {
+        "path": "C:\\Users\\dev\\work\\shop\\.env",
+        "patch": "@@ -0,0 +1,1 @@\n+DISCOUNT_API_KEY=fake-discount-key-123\n",
+        "added": 1,
+        "removed": 0
+      }
+    },
+    {
+      "seq": 7,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-11-30T09:00:13Z",
+      "tool": {
+        "name": "fs_write",
+        "status": "ok"
+      },
+      "output": {
+        "text": "Created .env",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 8,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-11-30T09:00:15Z",
+      "model": "claude-haiku-4.5",
+      "tool": {
+        "name": "execute_pwsh",
+        "input": {
+          "command": "python -m pytest -q",
+          "cwd": "C:\\Users\\dev\\work\\shop"
+        },
+        "status": "error"
+      }
+    },
+    {
+      "seq": 9,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-11-30T09:00:16Z",
+      "tool": {
+        "name": "execute_pwsh",
+        "status": "error"
+      },
+      "output": {
+        "text": "1 failed, 3 passed\nExit Code: 1",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 10,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-11-30T09:00:17Z",
+      "model": "claude-haiku-4.5",
+      "tool": {
+        "name": "invoke_sub_agent",
+        "input": {
+          "name": "context-gatherer",
+          "prompt": "Tìm test của cart."
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "seq": 11,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-11-30T09:00:21Z",
+      "tool": {
+        "name": "invoke_sub_agent",
+        "status": "ok"
+      },
+      "output": {
+        "text": "tests/test_cart.py",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 12,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-11-30T09:00:22Z",
+      "model": "claude-haiku-4.5",
+      "text": "Đã thêm tham số `discount`. Một test đang lỗi, tôi sửa tiếp."
+    },
+    {
+      "seq": 13,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-11-30T09:00:27Z",
+      "text": "Dừng lại, để tôi tự sửa."
+    },
+    {
+      "seq": 14,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-11-30T09:00:28Z",
+      "model": "claude-haiku-4.5",
+      "text": "Được, tôi dừng ở đây",
+      "interrupted": true
+    },
+    {
+      "seq": 15,
+      "role": "system",
+      "kind": "compaction",
+      "ts": "2026-11-30T09:00:30Z",
+      "text": "Tóm tắt: đã thêm discount vào total(), test test_total_discount còn lỗi."
+    }
+  ],
+  "parse_warnings": 2
+}

@@ -207,3 +207,22 @@ dựng `kilo.db` thật trong thư mục tạm từ hai file:
 | --- | --- |
 | `kilo_code/schema.sql` | Bảng `session`, `message`, `part` và index, chép theo `packages/core/src/session/sql.ts` và migration `20260127222353_familiar_lady_ursula` |
 | `kilo_code/7.8.36/kilo.json` | Các dòng của hai session. Session cha (extension): prompt có part `synthetic` và ảnh, `read`, `edit` có `metadata.filediff`, `bash` lỗi, `apply_patch` hai file (`metadata.files`), token kèm `reasoning` và cache, người dùng dừng lúc `bash` đang chạy (`MessageAbortedError`). Session con (CLI, có `parent_id`, `directory` trống): part `compaction` + message assistant `summary`, part loại lạ, part và message có `data` không phải JSON |
+
+## Kiro
+
+Máy dev chưa có Kiro, nên fixture là dữ liệu **tổng hợp**, sinh bằng
+[`kiro/make_fixture.py`](kiro/make_fixture.py) (`python make_fixture.py`, ghi đè `kiro/1.4.154/`)
+theo tên trường trong mã extension `kiro.kiroAgent` 1.1.873 đóng gói trong Kiro IDE 1.4.154
+(bản cài chính thức `kiro-ide-1.4.154-stable-linux-x64.tar.gz` từ `prod.download.desktop.kiro.dev`,
+`extensions/kiro.kiro-agent/dist/extension.js`: lớp `SessionPersistence`, schema zod của
+`session.json` và dòng `messages.jsonl`). Không chép gì từ log thật; đường dẫn giả
+`C:\Users\dev\work\shop`, key trong `.env` là chuỗi giả. Tên nhóm `de948e6922903ee8` tính đúng
+như `computeWorkspaceHash` của Kiro.
+
+| File | Tình huống |
+| --- | --- |
+| `kiro/1.4.154/sessions/de948e69.../sess_7f3a.../messages.jsonl` | Chế độ vibe, Autopilot: prompt có ảnh, suy luận (bỏ), `read_file`, `str_replace` ghi lại hai lần khi đổi trạng thái, `fs_write` tạo `.env`, `model_route` đổi model, `execute_pwsh` lỗi, `invoke_sub_agent` và dòng có `subExecutionId` (bỏ), `usage_summary` (credit), dòng hỏng, thông báo hook do hệ thống chèn (bỏ), `turn_end` `cancelled`, `Summary` thành `compaction`, `tool_result` không có tool call |
+| `.../sess_7f3a.../sub-executions/subexec_5d6e7f80.jsonl` | Log subagent: session con `kiro:<id>:<sub>` |
+| `.../sess_0a1b.../` | Subagent chạy thành session riêng (`parentSessionId`), chế độ `plan`, model `auto` (bỏ), `delete_file` bị từ chối (`denied`) |
+| `kiro/1.4.154/sessions/_global/sess_global01/` | Không mở thư mục nào: không có `cwd` |
+| `kiro/1.4.154/sessions/cli/` | Kho V2 riêng của Kiro CLI: adapter phải bỏ qua |

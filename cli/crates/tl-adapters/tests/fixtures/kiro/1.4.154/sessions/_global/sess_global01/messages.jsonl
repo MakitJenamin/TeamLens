@@ -1,0 +1,2 @@
+{"id": "msg_001", "timestamp": "2026-11-30T09:03:21.000Z", "payload": {"type": "user", "content": "Giải thích async trong Python.", "source": "chat"}}
+{"id": "msg_002", "timestamp": "2026-11-30T09:03:22.000Z", "payload": {"type": "assistant", "content": "async/await cho phép...", "operationType": "Say"}}

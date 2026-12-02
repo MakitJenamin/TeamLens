@@ -1,0 +1,66 @@
+---
+source: crates/tl-adapters/tests/kiro.rs
+expression: s
+---
+{
+  "cwd": "C:\\Users\\dev\\work\\shop",
+  "session": {
+    "source_id": "kiro:sess_7f3a9c1e-2b4d-4e6f-8a0b-1c2d3e4f5a6b:subexec_5d6e7f80",
+    "agent": "kiro",
+    "agent_version": null,
+    "repo_remote": "",
+    "branch": null,
+    "cwd_relative": null,
+    "started_at": "2026-11-30T09:00:31Z",
+    "ended_at": "2026-11-30T09:00:34Z",
+    "parent_source_id": "kiro:sess_7f3a9c1e-2b4d-4e6f-8a0b-1c2d3e4f5a6b",
+    "permission_mode": "accept_edits"
+  },
+  "turns": [
+    {
+      "seq": 0,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-11-30T09:00:31Z",
+      "text": "Tìm test của cart."
+    },
+    {
+      "seq": 1,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-11-30T09:00:32Z",
+      "model": "claude-sonnet-4.5",
+      "tool": {
+        "name": "grep_search",
+        "input": {
+          "includePattern": "tests/**",
+          "query": "def test_"
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "seq": 2,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-11-30T09:00:33Z",
+      "tool": {
+        "name": "grep_search",
+        "status": "ok"
+      },
+      "output": {
+        "text": "tests/test_cart.py:3:def test_total",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 3,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-11-30T09:00:34Z",
+      "model": "claude-sonnet-4.5",
+      "text": "tests/test_cart.py"
+    }
+  ],
+  "parse_warnings": 0
+}
