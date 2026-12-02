@@ -83,6 +83,8 @@ pub struct AgentDirs {
     pub hermes_home: Option<PathBuf>,
     /// `XDG_CONFIG_HOME` nếu có, thay `~/.config` (Kilo đọc `<thư mục này>/kilo/`).
     pub xdg_config_home: Option<PathBuf>,
+    /// `KIRO_HOME` nếu có, thay `~/.kiro`.
+    pub kiro_home: Option<PathBuf>,
 }
 
 impl AgentDirs {
@@ -103,6 +105,7 @@ impl AgentDirs {
             copilot_home: var("COPILOT_HOME"),
             hermes_home: var("HERMES_HOME"),
             xdg_config_home: var("XDG_CONFIG_HOME"),
+            kiro_home: var("KIRO_HOME"),
         })
     }
 
@@ -116,6 +119,7 @@ impl AgentDirs {
             copilot_home: None,
             hermes_home: None,
             xdg_config_home: None,
+            kiro_home: None,
         }
     }
 
@@ -134,6 +138,10 @@ impl AgentDirs {
 
     fn hermes_dir(&self) -> PathBuf {
         self.home_or(&self.hermes_home, ".hermes")
+    }
+
+    fn kiro_dir(&self) -> PathBuf {
+        self.home_or(&self.kiro_home, ".kiro")
     }
 
     fn kilo_dir(&self) -> PathBuf {
@@ -167,7 +175,8 @@ impl Client {
 /// Các agent hỗ trợ. Claude Code CLI và app desktop dùng chung `~/.claude.json`; Codex CLI và app
 /// dùng chung `~/.codex/config.toml`; Copilot CLI và Copilot trong VS Code (harness Copilot) dùng
 /// chung `~/.copilot/mcp-config.json`; Kilo CLI và extension Kilo Code dùng chung
-/// `~/.config/kilo/kilo.json(c)`. Nguồn định dạng của từng agent: `cli/AGENTS.md`.
+/// `~/.config/kilo/kilo.json(c)`; Kiro IDE và Kiro CLI dùng chung `~/.kiro/settings/mcp.json`.
+/// Nguồn định dạng của từng agent: `cli/AGENTS.md`.
 pub const CLIENTS: &[Client] = &[
     Client {
         id: "claude-code",
@@ -266,6 +275,13 @@ pub const CLIENTS: &[Client] = &[
                     .join("kilocode.kilo-code"),
             ]
         },
+    },
+    Client {
+        id: "kiro",
+        label: "Kiro",
+        format: PLAIN,
+        config: |d| d.kiro_dir().join("settings").join("mcp.json"),
+        detect: |d| vec![d.kiro_dir(), d.appdata.join("Kiro")],
     },
     Client {
         id: "hermes",
