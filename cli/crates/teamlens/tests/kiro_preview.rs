@@ -17,7 +17,7 @@ use teamlens::pipeline::prepare::PrepareOptions;
 use teamlens::sync::Sources;
 use tempfile::TempDir;
 use tl_adapters::claude_code::ClaudeCodeAdapter;
-use tl_adapters::kiro::KiroAdapter;
+use tl_adapters::kiro::{source_key, KiroAdapter};
 use tl_adapters::Adapter;
 use tl_platform::{CredentialStore, MemoryCredentialStore};
 use wiremock::matchers::{header, method, path};
@@ -257,6 +257,48 @@ async fn preview_kiro_log_subagent() {
     let batch: Value = serde_json::from_str(&out).expect("preview phải in JSON");
     assert_valid(&batch);
     let s = &batch["sessions"][0]["session"];
-    assert_eq!(s["source_id"], format!("kiro:{MAIN}:{SUB}"));
-    assert_eq!(s["parent_source_id"], format!("kiro:{MAIN}"));
+    let main_id = format!("kiro:{}", source_key(MAIN));
+    assert_eq!(s["source_id"], format!("{main_id}:{SUB}"));
+    assert_eq!(s["parent_source_id"], main_id);
+}
+
+/// Session trong kho V2 của Kiro CLI (`sessions\cli\<uuid>.jsonl`, fixture `kiro/cli-v2`).
+const CLI_V2: &str = "5b2c8e1a-7d4f-4a3b-9c6e-0f1a2b3c4d5e";
+
+#[tokio::test]
+async fn preview_kiro_kho_v2_cua_cli_theo_source_id_va_duong_dan() {
+    let env = Env::new();
+    let shop_s = env.shop.to_string_lossy().to_string();
+    let kiro = env.dir.path().join("kiro");
+    copy_tree(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../tl-adapters/tests/fixtures/kiro/cli-v2"),
+        &kiro,
+        &|s: &str| s.replace(FIXTURE_CWD, &shop_s),
+    );
+    let server = server().await;
+    let ctx = env.ctx(&server.uri());
+
+    let out = preview(&env, &ctx, &format!("kiro:{CLI_V2}")).await;
+    let batch: Value = serde_json::from_str(&out).expect("preview phải in JSON");
+    assert_valid(&batch);
+    assert_no_absolute_paths(&env, &out);
+    let s = &batch["sessions"][0]["session"];
+    assert_eq!(s["source_id"], format!("kiro:{CLI_V2}"));
+    assert_eq!(s["agent"], "kiro");
+    assert_eq!(s["repo_remote"], "github.com/acme/shop");
+    let turns = batch["sessions"][0]["turns"].as_array().unwrap();
+    let paths: Vec<&str> = turns
+        .iter()
+        .filter_map(|t| t.get("diff"))
+        .map(|d| d["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(paths, ["hello.py", "hello.py"]);
+
+    let log = kiro
+        .join("sessions")
+        .join("cli")
+        .join(format!("{CLI_V2}.jsonl"));
+    let by_path = preview(&env, &ctx, &log.to_string_lossy()).await;
+    let other: Value = serde_json::from_str(&by_path).unwrap();
+    assert_eq!(other["sessions"], batch["sessions"]);
 }

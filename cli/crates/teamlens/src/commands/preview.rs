@@ -25,7 +25,7 @@ use tl_adapters::codex::CodexAdapter;
 use tl_adapters::copilot_cli::CopilotCliAdapter;
 use tl_adapters::copilot_vscode::CopilotVscodeAdapter;
 use tl_adapters::hermes::HermesAdapter;
-use tl_adapters::kiro::KiroAdapter;
+use tl_adapters::kiro::{source_key, KiroAdapter};
 use tl_adapters::{Adapter, AgentKind, SourceFile};
 
 use crate::context::AppContext;
@@ -249,12 +249,15 @@ fn find_file<'a>(adapters: &[&'a dyn Adapter], arg: &str) -> Option<(&'a dyn Ada
             AgentKind::CopilotCli => {
                 CopilotCliAdapter::session_id(&f.path).is_some_and(|s| s.eq_ignore_ascii_case(id))
             }
+            // Khớp cả tên thư mục (`sess_<uuid>`) lẫn id trong `source_id` (`<uuid>`).
             AgentKind::Kiro => KiroAdapter::log_ref(&f.path).is_some_and(|r| {
-                let raw = match r.sub {
-                    Some(sub) => format!("{}:{sub}", r.session),
-                    None => r.session.to_owned(),
-                };
-                raw.eq_ignore_ascii_case(id)
+                [r.session, source_key(r.session)].iter().any(|session| {
+                    let raw = match r.sub {
+                        Some(sub) => format!("{session}:{sub}"),
+                        None => (*session).to_owned(),
+                    };
+                    raw.eq_ignore_ascii_case(id)
+                })
             }),
             kind => f
                 .path

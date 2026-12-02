@@ -1,0 +1,15 @@
+{"version":"v1","kind":"Prompt","data":{"message_id":"p1","meta":{"timestamp":1796029200},"content":[{"kind":"text","data":"Thêm file hello.py in ra Hello rồi chạy thử"},{"kind":"image","data":{"format":"png","source":{"bytes":[]}}}]}}
+{"version":"v1","kind":"AssistantMessage","data":{"message_id":"a1","content":[{"kind":"thinking","data":{"text":"cần tạo file","signature":"x"}},{"kind":"text","data":"Tôi sẽ tạo file rồi chạy."},{"kind":"toolUse","data":{"toolUseId":"tooluse_1","name":"fs_write","input":{"command":"create","path":"hello.py","content":"print('Hello')\n"}}}]}}
+{"version":"v1","kind":"ToolResults","data":{"message_id":"r1","content":[{"kind":"toolResult","data":{"toolUseId":"tooluse_1","content":[{"kind":"text","data":"Đã tạo hello.py"}],"status":"success"}}],"results":{}}}
+{"version":"v1","kind":"AssistantMessage","data":{"message_id":"a2","content":[{"kind":"toolUse","data":{"toolUseId":"tooluse_2","name":"shell","input":{"command":"python hello.py","summary":"chạy thử"}}}]}}
+{"version":"v1","kind":"ToolResults","data":{"message_id":"r2","content":[{"kind":"toolResult","data":{"toolUseId":"tooluse_2","content":[{"kind":"json","data":{"exit_status":"1","stderr":"python: not found"}}],"status":"error"}}]}}
+{"version":"v1","kind":"AssistantMessage","data":{"message_id":"a3","content":[{"kind":"text","data":"Máy chưa có python trong PATH."}]}}
+{"version":"v1","kind":"AssistantMessage","data":{"content":[
+{"version":"v1","kind":"Prompt","data":{"message_id":"p2","meta":{"timestamp":1796029380},"content":[{"kind":"text","data":"Đổi thành Xin chào"}]}}
+{"version":"v1","kind":"AssistantMessage","data":{"message_id":"a4","content":[{"kind":"toolUse","data":{"toolUseId":"tooluse_3","name":"fs_write","input":{"command":"strReplace","path":"C:\\Users\\dev\\work\\shop\\hello.py","oldStr":"Hello","newStr":"Xin chào"}}}]}}
+{"version":"v1","kind":"ToolResults","data":{"message_id":"r3","content":[{"kind":"toolResult","data":{"toolUseId":"tooluse_3","content":[{"kind":"text","data":"ok"}],"status":"success"}},{"kind":"toolResult","data":{"toolUseId":"tooluse_9","content":[{"kind":"text","data":"không có lời gọi"}],"status":"success"}}]}}
+{"version":"v1","kind":"Compaction","data":{"summary":"Đã tạo hello.py và đổi lời chào.","strategy":{},"messages_snapshot":[]}}
+{"version":"v1","kind":"Prompt","data":{"message_id":"p3","meta":{"timestamp":1796029500},"content":[{"kind":"text","data":"Viết test"}]}}
+{"version":"v1","kind":"AssistantMessage","data":{"message_id":"a5","content":[{"kind":"text","data":"Đang viết test..."}]}}
+{"version":"v1","kind":"CancelledPrompt","data":{}}
+{"version":"v1","kind":"Clear","data":{}}

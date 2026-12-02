@@ -177,13 +177,19 @@ def global_session():
 
 
 def cli_v2_store():
-    """Kho V2 riêng của Kiro CLI (`sessions/cli/`): adapter phải bỏ qua."""
+    """Kho V2 riêng của Kiro CLI (`sessions/cli/`): bản V2 của session chính (cùng uuid với
+    `sess_7f3a...`), tức session V2 đã được chép sang KAS; adapter phải bỏ bản V2."""
     cli = ROOT / "sessions" / "cli"
     cli.mkdir(parents=True)
-    uid = "0d4adea4-4b59-46e1-a536-c9ee556000a8"
-    (cli / f"{uid}.json").write_text('{"session_id":"0d4adea4"}\n', encoding="utf-8", newline="\n")
-    (cli / f"{uid}.jsonl").write_text('{"version":"v1","kind":"Prompt","data":{}}\n', encoding="utf-8",
-                                      newline="\n")
+    uid = "7f3a9c1e-2b4d-4e6f-8a0b-1c2d3e4f5a6b"
+    meta = {"session_id": uid, "cwd": CWD, "created_at": "2026-11-30T08:59:00Z"}
+    (cli / f"{uid}.json").write_text(json.dumps(meta, separators=(",", ":")) + "\n", encoding="utf-8",
+                                     newline="\n")
+    line = {"version": "v1", "kind": "Prompt",
+            "data": {"message_id": "p1", "meta": {"timestamp": 1796029140},
+                     "content": [{"kind": "text", "data": "Sửa giỏ hàng"}]}}
+    (cli / f"{uid}.jsonl").write_text(json.dumps(line, ensure_ascii=False, separators=(",", ":")) + "\n",
+                                      encoding="utf-8", newline="\n")
 
 
 def main():
