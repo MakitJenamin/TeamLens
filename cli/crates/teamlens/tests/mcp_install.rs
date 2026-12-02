@@ -284,6 +284,20 @@ fn nhan_ra_agent_co_tren_may() {
         found(),
         vec!["claude-code", "codex", "claude-desktop", "cursor"]
     );
+    std::fs::create_dir_all(dirs.home.join(".copilot")).unwrap();
+    std::fs::create_dir_all(dirs.appdata.join("Code").join("User")).unwrap();
+    std::fs::create_dir_all(dirs.home.join(".hermes")).unwrap();
+    assert_eq!(found().len(), 7);
+    // Kilo: thư mục ~/.config/kilo, hoặc extension Kilo Code trong VS Code.
+    std::fs::create_dir_all(
+        dirs.appdata
+            .join("Code")
+            .join("User")
+            .join("globalStorage")
+            .join("kilocode.kilo-code"),
+    )
+    .unwrap();
+    assert_eq!(found().len(), CLIENTS.len());
 }
 
 #[test]
@@ -326,7 +340,10 @@ fn danh_sach_chon_san_agent_tim_thay_va_cai_dung_agent_duoc_chon() {
     };
     let mut out = Vec::new();
     let results = install::offer(&dirs, &launch(), Some(&mut pick), &mut out);
-    assert_eq!(pick.seen, vec![false, true, false, true]);
+    assert_eq!(
+        pick.seen,
+        vec![false, true, false, true, false, false, false, false]
+    );
     assert_eq!(results.len(), 1);
     let out = String::from_utf8(out).unwrap();
     assert_eq!(out, "Codex: đã cài\nMở lại agent để dùng TeamLens.\n");
@@ -434,4 +451,206 @@ fn codex_bo_env_khi_khong_con_tl_data_dir_giu_env_khac() {
         install::install(client("codex"), &dirs, &launch()),
         Outcome::Unchanged
     );
+}
+
+/// Cài, cài lại, đổi đường dẫn, gỡ một agent JSON; trả về nội dung sau lần cài đầu.
+fn json_lifecycle(id: &str, original: &str) -> serde_json::Value {
+    let dir = TempDir::new().unwrap();
+    let dirs = AgentDirs::under(dir.path());
+    let c = client(id);
+    let path = c.config_path(&dirs);
+    write(&path, original);
+
+    assert_eq!(install::install(c, &dirs, &launch()), Outcome::Installed);
+    let first = read(&path);
+    assert_eq!(install::install(c, &dirs, &launch()), Outcome::Unchanged);
+    assert_eq!(read(&path), first);
+    let moved = Launch {
+        command: r"D:\tl\tl.exe".into(),
+        env: Vec::new(),
+    };
+    assert_eq!(install::install(c, &dirs, &moved), Outcome::Updated);
+    assert!(read(&path).contains(r#""D:\\tl\\tl.exe""#));
+
+    assert_eq!(install::uninstall(c, &dirs), Outcome::Removed);
+    assert_eq!(read(&path), original);
+    assert_eq!(read(&backup_path(&path)), original);
+    assert_eq!(install::uninstall(c, &dirs), Outcome::Absent);
+
+    // File hỏng: bỏ qua, không ghi.
+    let broken = "{ \"x\": ";
+    write(&path, broken);
+    assert!(matches!(
+        install::install(c, &dirs, &launch()),
+        Outcome::Failed(_)
+    ));
+    assert_eq!(read(&path), broken);
+    serde_json::from_str(&first).unwrap()
+}
+
+#[test]
+fn copilot_cli_muc_local_kem_tools() {
+    let original = "{\n  \"mcpServers\": {\n    \"github\": {\n      \"type\": \"http\",\n      \"url\": \"https://api.example.com/mcp\"\n    }\n  }\n}\n";
+    let v = json_lifecycle("copilot-cli", original);
+    assert_eq!(
+        v["mcpServers"]["teamlens"],
+        serde_json::json!({ "type": "local", "command": EXE, "args": ["mcp"], "tools": ["*"] })
+    );
+    assert_eq!(v["mcpServers"]["github"]["type"], "http");
+}
+
+#[test]
+fn copilot_cli_theo_copilot_home_va_giu_tools_nguoi_dung_chon() {
+    let dir = TempDir::new().unwrap();
+    let mut dirs = AgentDirs::under(dir.path());
+    dirs.copilot_home = Some(dir.path().join("copilot-home"));
+    let path = client("copilot-cli").config_path(&dirs);
+    assert_eq!(
+        path,
+        dir.path().join("copilot-home").join("mcp-config.json")
+    );
+    write(
+        &path,
+        r#"{"mcpServers":{"teamlens":{"type":"local","command":"tl","args":["mcp"],"tools":["whoami"]}}}"#,
+    );
+    assert_eq!(
+        install::install(client("copilot-cli"), &dirs, &launch()),
+        Outcome::Updated
+    );
+    let v: serde_json::Value = serde_json::from_str(&read(&path)).unwrap();
+    assert_eq!(
+        v["mcpServers"]["teamlens"]["tools"],
+        serde_json::json!(["whoami"])
+    );
+    assert_eq!(v["mcpServers"]["teamlens"]["command"], EXE);
+}
+
+#[test]
+fn vscode_dung_khoa_servers() {
+    let original = "{\n  \"servers\": {\n    \"codegraph\": {\n      \"type\": \"stdio\",\n      \"command\": \"codegraph\"\n    }\n  },\n  \"inputs\": []\n}\n";
+    let v = json_lifecycle("vscode", original);
+    assert_eq!(
+        v["servers"]["teamlens"],
+        serde_json::json!({ "type": "stdio", "command": EXE, "args": ["mcp"] })
+    );
+    assert!(v.get("mcpServers").is_none());
+    assert_eq!(v["inputs"], serde_json::json!([]));
+}
+
+#[test]
+fn kilo_code_lenh_dang_mang_va_environment() {
+    let original = "{\n  \"$schema\": \"https://app.kilo.ai/config.json\",\n  \"mcp\": {\n    \"fs\": {\n      \"type\": \"local\",\n      \"command\": [\"npx\", \"fs-mcp\"]\n    }\n  }\n}\n";
+    let v = json_lifecycle("kilo-code", original);
+    assert_eq!(
+        v["mcp"]["teamlens"],
+        serde_json::json!({ "type": "local", "command": [EXE, "mcp"] })
+    );
+    assert_eq!(v["mcp"]["fs"]["command"][1], "fs-mcp");
+
+    // Chọn file như Kilo: chưa có gì thì kilo.jsonc, chỉ có kilo.json thì kilo.json.
+    let dir = TempDir::new().unwrap();
+    let dirs = AgentDirs::under(dir.path());
+    let kilo = dirs.home.join(".config").join("kilo");
+    let jsonc = kilo.join("kilo.jsonc");
+    assert_eq!(client("kilo-code").config_path(&dirs), jsonc);
+    write(&kilo.join("kilo.json"), "{}");
+    assert_eq!(
+        client("kilo-code").config_path(&dirs),
+        kilo.join("kilo.json")
+    );
+    write(&jsonc, "{}");
+    assert_eq!(client("kilo-code").config_path(&dirs), jsonc);
+
+    // TL_DATA_DIR đi vào `environment`.
+    let with_env = Launch {
+        command: EXE.into(),
+        env: vec![("TL_DATA_DIR".into(), r"D:\tl-data".into())],
+    };
+    install::install(client("kilo-code"), &dirs, &with_env);
+    let v: serde_json::Value = serde_json::from_str(&read(&jsonc)).unwrap();
+    assert_eq!(
+        v["mcp"]["teamlens"]["environment"],
+        serde_json::json!({ "TL_DATA_DIR": r"D:\tl-data" })
+    );
+}
+
+const HERMES_YAML: &str = "# Cấu hình Hermes\nmodel:\n  default: anthropic/claude-opus-4\n\nmcp_servers:\n  github:\n    command: \"npx\"\n    args: [\"-y\", \"@modelcontextprotocol/server-github\"]\n\nterminal:\n  backend: local  # chạy trên máy\n";
+
+const HERMES_ENTRY: &str = "  teamlens:\n    command: 'C:\\Users\\an\\AppData\\Local\\teamlens\\bin\\tl.exe'\n    args: [\"mcp\"]\n";
+
+#[test]
+fn hermes_yaml_giu_comment_va_go_tra_lai_nguyen_ban() {
+    let dir = TempDir::new().unwrap();
+    let mut dirs = AgentDirs::under(dir.path());
+    let c = client("hermes");
+    assert_eq!(
+        c.config_path(&dirs),
+        dirs.home.join(".hermes").join("config.yaml")
+    );
+    dirs.hermes_home = Some(dir.path().join("hermes-home"));
+    let path = c.config_path(&dirs);
+    assert_eq!(path, dir.path().join("hermes-home").join("config.yaml"));
+    write(&path, HERMES_YAML);
+
+    assert_eq!(install::install(c, &dirs, &launch()), Outcome::Installed);
+    let text = read(&path);
+    let anchor = "server-github\"]\n";
+    assert_eq!(
+        text,
+        HERMES_YAML.replace(anchor, &format!("{anchor}{HERMES_ENTRY}"))
+    );
+    assert_eq!(install::install(c, &dirs, &launch()), Outcome::Unchanged);
+    assert_eq!(read(&path), text);
+
+    let with_env = Launch {
+        command: EXE.into(),
+        env: vec![("TL_DATA_DIR".into(), r"D:\tl-data".into())],
+    };
+    assert_eq!(install::install(c, &dirs, &with_env), Outcome::Updated);
+    assert!(read(&path)
+        .contains("    args: [\"mcp\"]\n    env:\n      TL_DATA_DIR: 'D:\\tl-data'\n\nterminal:"));
+
+    let mut out = Vec::new();
+    uninstall_with(&dirs, &mut out).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "Hermes Agent: đã gỡ\n");
+    assert_eq!(read(&path), HERMES_YAML);
+    assert_eq!(read(&backup_path(&path)), HERMES_YAML);
+}
+
+#[test]
+fn hermes_chua_co_file_thi_tao_va_go_thi_bo_khoi_them() {
+    let dir = TempDir::new().unwrap();
+    let dirs = AgentDirs::under(dir.path());
+    let c = client("hermes");
+    let path = c.config_path(&dirs);
+    assert_eq!(install::install(c, &dirs, &launch()), Outcome::Installed);
+    assert_eq!(read(&path), format!("mcp_servers:\n{HERMES_ENTRY}"));
+
+    // File có sẵn chưa có mcp_servers: thêm khối cuối file, gỡ thì trả lại nguyên văn.
+    let original = "model:\n  default: x\n";
+    write(&path, original);
+    assert_eq!(install::install(c, &dirs, &launch()), Outcome::Installed);
+    assert_eq!(
+        read(&path),
+        format!("{original}\nmcp_servers:\n{HERMES_ENTRY}")
+    );
+    assert_eq!(install::uninstall(c, &dirs), Outcome::Removed);
+    assert_eq!(read(&path), original);
+}
+
+#[test]
+fn hermes_yaml_hong_thi_bo_qua_khong_ghi() {
+    let dir = TempDir::new().unwrap();
+    let dirs = AgentDirs::under(dir.path());
+    let c = client("hermes");
+    let path = c.config_path(&dirs);
+    let broken = "mcp_servers: {github: {command: npx}}\n";
+    write(&path, broken);
+    let outcome = install::install(c, &dirs, &launch());
+    assert!(
+        matches!(&outcome, Outcome::Failed(why) if why.starts_with("config.yaml ")),
+        "{outcome:?}"
+    );
+    assert_eq!(read(&path), broken);
+    assert!(!backup_path(&path).exists());
 }

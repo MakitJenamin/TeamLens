@@ -30,7 +30,8 @@ pub enum McpCommand {
 
 #[derive(Debug, Args)]
 pub struct InstallArgs {
-    /// Chỉ cài vào agent này, không hỏi: claude-code, codex, claude-desktop, cursor
+    /// Chỉ cài vào agent này, không hỏi: claude-code, codex, claude-desktop, cursor, copilot-cli,
+    /// vscode, kilo-code, hermes
     #[arg(long = "agent", value_name = "AGENT")]
     pub agents: Vec<String>,
 }
