@@ -2,6 +2,10 @@
 
 ## Tổng quan ưu tiên prompt (2026-12-02)
 
+- Cập nhật 2026-12-03: gom danh sách theo session, xem trước prompt mới nhất (hoặc prompt chưa đọc đầu tiên khi lọc). **Xem mạch trao đổi** tải chi tiết session qua API có sẵn, chỉ hiện prompt người dùng theo thứ tự; không tự đánh dấu đã đọc khi mở rộng. Avatar chữ cái/màu ổn định, tên liên kết tới hồ sơ, dải chọn nhanh tối đa 6 thành viên và người đang chọn; dropdown vẫn chứa toàn bộ thành viên.
+- Trạng thái đọc lưu tại trình duyệt, riêng theo `viewerId + projectId`, chỉ chứa mã prompt và thời điểm đọc, không lưu nội dung. **Đánh dấu đã đọc** hoặc **Mở session** đánh dấu các prompt đã tải trong nhóm. Bộ lọc chưa đọc chỉ xét phần đã tải; còn trang thì hiện **Tìm tiếp prompt chưa đọc**, không báo đã đọc hết toàn bộ. Tóm tắt AI ẩn trong chế độ chưa đọc vì API AI chưa nhận bộ lọc đọc cục bộ.
+- Bộ lọc thời gian/thành viên/từ khóa/chưa đọc nằm trong URL. `sessionStorage` nhớ bộ lọc, số trang, nhóm và prompt đã mở, vị trí cuộn của tab; khi quay lại hoặc tải lại thì tải đủ trang/mạch trao đổi trước khi khôi phục vị trí. Trạng thái đọc không đồng bộ giữa các thiết bị.
+
 - Trang Tổng quan của leader đọc `GET /api/v1/projects/{projectId}/prompts`: từng lượt người gõ trong session chính, mới nhất trước; lọc thành viên, thời gian và tìm toàn văn chỉ trong prompt. Loại lệnh slash và session con. Cursor giữ micro giây, session và số lượt; mỗi trang 20 prompt. Mở session dẫn thẳng tới `#turn-N`.
 - `PromptFeedService` trong `stats/` kiểm quyền qua `AccessService`, ghi `session.view` cho từng session của người khác (kèm `ownerId`). Không đổi pipeline thu thập hay schema DB. Contract riêng ở `openapi/overview-prompts.yaml`.
 - Nút **Tóm tắt prompt** gọi `POST /projects/{projectId}/ai/prompt-summary`, dùng cùng bộ lọc. `PromptDigestService` gửi tối đa 100 prompt mới nhất, tối đa 1.500 ký tự mỗi prompt qua `LlmService`, ghi `session.ai`. AI trả tối đa ba câu ngắn cùng mã nguồn; server kiểm nguồn, tự điền tên và link. Chỉ mô tả yêu cầu trong prompt, không kết luận công việc đã xong hoặc chấm năng lực.

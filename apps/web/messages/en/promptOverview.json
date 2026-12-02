@@ -25,5 +25,16 @@
   "loadError": "Could not load prompts.",
   "retry": "Retry",
   "loading": "Loading",
-  "loadMore": "Load older prompts"
+  "loadMore": "Load older prompts",
+  "unread": "Unread",
+  "showAll": "Show all",
+  "quickMembers": "Quick member selection",
+  "filterMember": "Filter prompts by {name}",
+  "profileOf": "View {name}'s profile",
+  "markRead": "Mark as read",
+  "conversation": "Read conversation",
+  "collapseSession": "Collapse session",
+  "allRead": "All prompts in these filters have been read.",
+  "noUnreadLoaded": "All loaded prompts have been read.",
+  "loadUnread": "Find more unread prompts"
 }

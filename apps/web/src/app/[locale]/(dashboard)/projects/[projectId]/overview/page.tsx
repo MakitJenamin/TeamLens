@@ -29,7 +29,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
       </div>
-      <OverviewDashboard projectId={projectId} />
+      <OverviewDashboard projectId={projectId} viewerId={me.user.id} />
     </div>
   );
 }

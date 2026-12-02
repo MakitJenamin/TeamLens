@@ -25,5 +25,16 @@
   "loadError": "Không tải được prompt.",
   "retry": "Thử lại",
   "loading": "Đang tải",
-  "loadMore": "Xem prompt cũ hơn"
+  "loadMore": "Xem prompt cũ hơn",
+  "unread": "Chưa đọc",
+  "showAll": "Xem tất cả",
+  "quickMembers": "Chọn nhanh thành viên",
+  "filterMember": "Lọc prompt của {name}",
+  "profileOf": "Xem hồ sơ của {name}",
+  "markRead": "Đánh dấu đã đọc",
+  "conversation": "Xem mạch trao đổi",
+  "collapseSession": "Thu gọn session",
+  "allRead": "Đã đọc hết prompt trong bộ lọc này.",
+  "noUnreadLoaded": "Đã đọc hết phần đang tải.",
+  "loadUnread": "Tìm tiếp prompt chưa đọc"
 }
