@@ -21,10 +21,11 @@ export default async function ProjectOverviewPage({ params }: Props) {
 
   const me = await serverApiOrNull<MeResponse>("/auth/me");
   if (!me) return redirect({ href: "/login", locale });
-  if (me.user.role !== "leader") return redirect({ href: `/projects/${projectId}/sessions`, locale });
+  if (me.user.role !== "leader")
+    return redirect({ href: `/projects/${projectId}/sessions`, locale });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
       </div>

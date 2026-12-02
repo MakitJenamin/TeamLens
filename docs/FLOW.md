@@ -1,5 +1,14 @@
 # TeamLens — luồng chính
 
+## Tổng quan ưu tiên prompt (2026-12-02)
+
+- Trang Tổng quan của leader đọc `GET /api/v1/projects/{projectId}/prompts`: từng lượt người gõ trong session chính, mới nhất trước; lọc thành viên, thời gian và tìm toàn văn chỉ trong prompt. Loại lệnh slash và session con. Cursor giữ micro giây, session và số lượt; mỗi trang 20 prompt. Mở session dẫn thẳng tới `#turn-N`.
+- `PromptFeedService` trong `stats/` kiểm quyền qua `AccessService`, ghi `session.view` cho từng session của người khác (kèm `ownerId`). Không đổi pipeline thu thập hay schema DB. Contract riêng ở `openapi/overview-prompts.yaml`.
+- Nút **Tóm tắt prompt** gọi `POST /projects/{projectId}/ai/prompt-summary`, dùng cùng bộ lọc. `PromptDigestService` gửi tối đa 100 prompt mới nhất, tối đa 1.500 ký tự mỗi prompt qua `LlmService`, ghi `session.ai`. AI trả tối đa ba câu ngắn cùng mã nguồn; server kiểm nguồn, tự điền tên và link. Chỉ mô tả yêu cầu trong prompt, không kết luận công việc đã xong hoặc chấm năng lực.
+- Kết quả `prompt_summary` lưu riêng theo người bấm, project và locale; GET chỉ trả khi khớp bộ lọc đã băm. Ghi đè khi bấm lại. Lưu id mọi chủ dữ liệu đầu vào để xóa người dùng cũng xóa tóm tắt, kể cả người không được trích trong đầu ra. Dashboard có thông báo dữ liệu gửi AI và nhãn giới hạn khi có hơn 100 prompt.
+- Tổng quan bỏ các thẻ chi phí, token, điểm, biểu đồ và báo cáo tuần dài. API thống kê/báo cáo tuần cũ vẫn phục vụ các nơi dùng khác. Công cụ AI phụ có liên kết gọn tới Skill Finder và thư viện prompt.
+- Kiểm thử: `prompt-feed.e2e-spec.ts` kiểm quyền, audit, phân trang, lọc, nguồn AI, tách kết quả theo người và xóa dữ liệu; `prompt-feed.spec.ts` kiểm bộ lọc/cursor/nguồn; `overview-dashboard.test.tsx` kiểm đọc prompt, bộ lọc chung, tải thêm, thiếu key và tiếng Anh. AI kiểm thử bằng adapter giả.
+
 Bản đồ đường đi của một session từ máy thành viên tới dashboard. Mỗi khúc ghi: làm gì, code nằm ở đâu, ai sở hữu, mốc nào làm (mã task ở [TASKS.md](TASKS.md)). **Kết thúc mỗi mốc, người sở hữu khúc đó cập nhật mục "Ghi chú của người làm"** (đã làm thế nào, chỗ nào khó, cách debug) rồi giải thích cho những người còn lại.
 
 ```

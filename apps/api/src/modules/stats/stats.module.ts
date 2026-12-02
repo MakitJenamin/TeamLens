@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { PromptFeedController } from './prompt-feed.controller.js';
+import { PromptFeedService } from './prompt-feed.service.js';
+import { PromptDigestService } from './prompt-digest.service.js';
 import { LlmModule } from '../llm/llm.module.js';
 import { OverviewController } from './overview.controller.js';
 import { OverviewService } from './overview.service.js';
@@ -18,6 +21,7 @@ import { WeeklyReportService } from './weekly-report.service.js';
 @Module({
   imports: [LlmModule],
   controllers: [
+    PromptFeedController,
     OverviewController,
     ProfileController,
     LeaderboardController,
@@ -25,6 +29,8 @@ import { WeeklyReportService } from './weekly-report.service.js';
     TeamReportController,
   ],
   providers: [
+    PromptFeedService,
+    PromptDigestService,
     OverviewService,
     ProfileService,
     LeaderboardService,
