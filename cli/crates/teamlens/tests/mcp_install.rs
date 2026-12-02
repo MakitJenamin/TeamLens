@@ -297,6 +297,9 @@ fn nhan_ra_agent_co_tren_may() {
             .join("kilocode.kilo-code"),
     )
     .unwrap();
+    assert_eq!(found().len(), CLIENTS.len() - 1);
+    // Kiro: ~/.kiro (IDE và CLI cùng tạo).
+    std::fs::create_dir_all(dirs.home.join(".kiro")).unwrap();
     assert_eq!(found().len(), CLIENTS.len());
 }
 
@@ -342,7 +345,7 @@ fn danh_sach_chon_san_agent_tim_thay_va_cai_dung_agent_duoc_chon() {
     let results = install::offer(&dirs, &launch(), Some(&mut pick), &mut out);
     assert_eq!(
         pick.seen,
-        vec![false, true, false, true, false, false, false, false]
+        vec![false, true, false, true, false, false, false, false, false]
     );
     assert_eq!(results.len(), 1);
     let out = String::from_utf8(out).unwrap();
@@ -577,6 +580,70 @@ fn kilo_code_lenh_dang_mang_va_environment() {
 const HERMES_YAML: &str = "# Cấu hình Hermes\nmodel:\n  default: anthropic/claude-opus-4\n\nmcp_servers:\n  github:\n    command: \"npx\"\n    args: [\"-y\", \"@modelcontextprotocol/server-github\"]\n\nterminal:\n  backend: local  # chạy trên máy\n";
 
 const HERMES_ENTRY: &str = "  teamlens:\n    command: 'C:\\Users\\an\\AppData\\Local\\teamlens\\bin\\tl.exe'\n    args: [\"mcp\"]\n";
+
+#[test]
+fn kiro_muc_mcp_servers_giu_disabled_va_auto_approve() {
+    let original = "{
+  \"mcpServers\": {
+    \"fetch\": {
+      \"command\": \"uvx\",
+      \"args\": [\"mcp-server-fetch\"],
+      \"disabled\": true,
+      \"autoApprove\": [\"*\"]
+    }
+  }
+}
+";
+    let v = json_lifecycle("kiro", original);
+    assert_eq!(
+        v["mcpServers"]["teamlens"],
+        serde_json::json!({ "command": EXE, "args": ["mcp"] })
+    );
+    assert_eq!(v["mcpServers"]["fetch"]["disabled"], true);
+    assert_eq!(
+        v["mcpServers"]["fetch"]["autoApprove"],
+        serde_json::json!(["*"])
+    );
+}
+
+#[test]
+fn kiro_theo_kiro_home_va_giu_truong_nguoi_dung_them_vao_muc_teamlens() {
+    let dir = TempDir::new().unwrap();
+    let mut dirs = AgentDirs::under(dir.path());
+    assert_eq!(
+        client("kiro").config_path(&dirs),
+        dirs.home.join(".kiro").join("settings").join("mcp.json")
+    );
+    dirs.kiro_home = Some(dir.path().join("kiro-home"));
+    let path = client("kiro").config_path(&dirs);
+    assert_eq!(
+        path,
+        dir.path()
+            .join("kiro-home")
+            .join("settings")
+            .join("mcp.json")
+    );
+    assert!(!client("kiro").detected(&dirs));
+    std::fs::create_dir_all(dir.path().join("kiro-home")).unwrap();
+    assert!(client("kiro").detected(&dirs));
+
+    write(
+        &path,
+        r#"{"mcpServers":{"teamlens":{"command":"tl","args":["mcp"],"autoApprove":["whoami"],"disabled":false}}}"#,
+    );
+    assert_eq!(
+        install::install(client("kiro"), &dirs, &launch()),
+        Outcome::Updated
+    );
+    let v: serde_json::Value = serde_json::from_str(&read(&path)).unwrap();
+    assert_eq!(
+        v["mcpServers"]["teamlens"],
+        serde_json::json!({ "command": EXE, "args": ["mcp"], "autoApprove": ["whoami"], "disabled": false })
+    );
+    assert_eq!(install::uninstall(client("kiro"), &dirs), Outcome::Removed);
+    let v: serde_json::Value = serde_json::from_str(&read(&path)).unwrap();
+    assert_eq!(v["mcpServers"], serde_json::json!({}));
+}
 
 #[test]
 fn hermes_yaml_giu_comment_va_go_tra_lai_nguyen_ban() {
