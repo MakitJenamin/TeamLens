@@ -136,7 +136,22 @@
     },
     "turnTokens": "{tokens} token",
     "technical": "Thông tin kỹ thuật",
-    "findingCount": "Số vấn đề"
+    "findingCount": "Số vấn đề",
+    "prompts": "Prompt",
+    "filter": {
+      "label": "Lọc lượt",
+      "search": "Tìm trong lượt",
+      "clear": "Xóa lọc",
+      "matching": "{shown} / {total} lượt",
+      "kinds": {
+        "prompt": "Prompt",
+        "reply": "Trả lời",
+        "tool": "Tool",
+        "error": "Lỗi",
+        "flagged": "Có vấn đề",
+        "noted": "Có ghi chú"
+      }
+    }
   },
   "findings": {
     "title": "Vấn đề",

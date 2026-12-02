@@ -13,7 +13,7 @@ import {
   ZapOffIcon,
 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,6 +26,14 @@ import { FindingExplain, SessionAiCard } from "./session-ai";
 import { parseFindings, sessionDuration, summarizeToolInput, type SessionFinding, totalTokens } from "./format";
 import { groupNotes, type NoteViewer, TurnNotes, useSessionNotes } from "./session-notes";
 import { SessionRhythm } from "./session-rhythm";
+import {
+  countKinds,
+  EMPTY_FILTER,
+  filterTurns,
+  type TimelineFilter,
+  writeFilterUrl,
+} from "./timeline-filter";
+import { PromptHighlights, TimelineFilterBar } from "./timeline-filter-bar";
 import { TimelinePager, TURNS_PER_PAGE, useTimelinePage } from "./timeline-pages";
 import { useRuleName } from "@/lib/use-rule-name";
 
@@ -70,17 +78,16 @@ export function SessionDetailView({
   session,
   viewer = null,
   initialPage,
+  initialFilter = EMPTY_FILTER,
 }: {
   session: SessionDetail;
   viewer?: NoteViewer | null;
   /** `?page` của URL lúc tải trang (trang dòng thời gian). */
   initialPage?: string;
+  /** `?kind` và `?q` của URL lúc tải trang. */
+  initialFilter?: TimelineFilter;
 }) {
   const t = useTranslations("sessions");
-  const seqs = useMemo(() => session.turns.map((turn) => turn.seq), [session.turns]);
-  const pages = useTimelinePage(seqs, initialPage);
-  const pageTurns = session.turns.slice((pages.page - 1) * TURNS_PER_PAGE, pages.page * TURNS_PER_PAGE);
-  const changePage = (next: number) => pages.goTo(next, "timeline-heading");
   const findings = useSessionFindings(session.id).data ?? null;
   const findingsByTurn = new Map<number, SessionFinding[]>();
   for (const f of findings ?? []) {
@@ -95,6 +102,41 @@ export function SessionDetailView({
   };
   const placement = placeChildSessions(session.turns, session.children);
   const sessionNotes = notes.byTurn.get(null) ?? [];
+
+  const [filter, setFilter] = useState(initialFilter);
+  const flagged: ReadonlySet<number> = new Set(findingsByTurn.keys());
+  const noted: ReadonlySet<number> = new Set([...notes.byTurn.keys()].filter((seq): seq is number => seq !== null));
+  const counts = countKinds(session.turns, flagged, noted);
+  const visibleTurns = filterTurns(session.turns, filter, flagged, noted);
+  const seqs = visibleTurns.map((turn) => turn.seq);
+  const pages = useTimelinePage(seqs, initialPage);
+  const pageTurns = visibleTurns.slice((pages.page - 1) * TURNS_PER_PAGE, pages.page * TURNS_PER_PAGE);
+  const changePage = (next: number) => pages.goTo(next, "timeline-heading");
+  const changeFilter = (next: TimelineFilter) => {
+    setFilter(next);
+    writeFilterUrl(next);
+    pages.reset();
+  };
+
+  // Link `#turn-N` tới lượt đang bị lọc ẩn: bỏ lọc để lượt hiện ra.
+  useEffect(() => {
+    const all = new Set(session.turns.map((turn) => turn.seq));
+    const visible = new Set(seqs);
+    const reveal = () => {
+      const match = /^#turn-(\d+)$/.exec(window.location.hash);
+      const seq = match ? Number(match[1]) : null;
+      if (seq !== null && all.has(seq) && !visible.has(seq)) {
+        setFilter(EMPTY_FILTER);
+        writeFilterUrl(EMPTY_FILTER);
+      }
+    };
+    const first = window.setTimeout(reveal, 0);
+    window.addEventListener("hashchange", reveal);
+    return () => {
+      window.clearTimeout(first);
+      window.removeEventListener("hashchange", reveal);
+    };
+  }, [session.turns, seqs]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -131,7 +173,15 @@ export function SessionDetailView({
           <p className="text-muted-foreground text-sm">{t("detail.noTurns")}</p>
         ) : (
           <>
-            <TimelinePager page={pages.page} count={pages.count} total={session.turns.length} onChange={changePage} />
+            <PromptHighlights turns={session.turns} />
+            <TimelineFilterBar
+              filter={filter}
+              counts={counts}
+              shown={visibleTurns.length}
+              total={session.turns.length}
+              onChange={changeFilter}
+            />
+            <TimelinePager page={pages.page} count={pages.count} total={visibleTurns.length} onChange={changePage} />
             <TurnTimeline
               projectId={session.projectId}
               turns={pageTurns}
@@ -139,7 +189,7 @@ export function SessionDetailView({
               childrenByTurn={placement.byTurn}
               notes={notes}
             />
-            <TimelinePager page={pages.page} count={pages.count} total={session.turns.length} onChange={changePage} />
+            <TimelinePager page={pages.page} count={pages.count} total={visibleTurns.length} onChange={changePage} />
           </>
         )}
       </section>
@@ -617,7 +667,7 @@ export function TurnItem({
       className={[
         "group/turn relative scroll-mt-16",
         nested ? "" : "rounded-lg border p-3 sm:p-4",
-        isUserPrompt ? "bg-primary/5 border-primary/20" : "",
+        isUserPrompt ? "bg-primary/5 border-primary/20 border-l-4 border-l-primary" : "",
         isTool && !nested ? "bg-muted/30 py-2 sm:py-2" : "",
         turn.interrupted ? "border-l-4 border-l-amber-500" : "",
         findings.length > 0 ? "ring-destructive/40 ring-2" : "",
