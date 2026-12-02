@@ -2785,6 +2785,7 @@ dependencies = [
  "chrono",
  "insta",
  "jsonschema",
+ "rusqlite",
  "serde",
  "serde_json",
  "tempfile",

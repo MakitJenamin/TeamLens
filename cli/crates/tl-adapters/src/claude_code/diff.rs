@@ -68,7 +68,7 @@ fn from_structured_patch(path: &str, hunks: &[Value]) -> Option<Diff> {
 }
 
 /// File mới tạo: mọi dòng là dòng thêm.
-fn created_file(path: &str, content: &str) -> Option<Diff> {
+pub(crate) fn created_file(path: &str, content: &str) -> Option<Diff> {
     let lines = split_lines(content);
     let mut b = PatchBuilder::default();
     b.patch
@@ -88,7 +88,7 @@ fn split_lines(s: &str) -> Vec<&str> {
 }
 
 #[derive(Default)]
-struct PatchBuilder {
+pub(crate) struct PatchBuilder {
     patch: String,
     added: u32,
     removed: u32,
@@ -106,7 +106,7 @@ impl PatchBuilder {
     }
 
     /// Một hunk "thay `old` bằng `new`" (không có dòng ngữ cảnh, không biết số dòng thật).
-    fn replace(&mut self, old: &str, new: &str) {
+    pub(crate) fn replace(&mut self, old: &str, new: &str) {
         let old = split_lines(old);
         let new = split_lines(new);
         self.patch
@@ -119,7 +119,7 @@ impl PatchBuilder {
         }
     }
 
-    fn finish(self, path: &str) -> Option<Diff> {
+    pub(crate) fn finish(self, path: &str) -> Option<Diff> {
         if path.is_empty() || (self.added == 0 && self.removed == 0) {
             return None;
         }

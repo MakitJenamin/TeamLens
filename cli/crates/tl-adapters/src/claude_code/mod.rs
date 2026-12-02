@@ -12,7 +12,7 @@
 //!   (`isCompactSummary`) thành turn `compaction`; `permission_mode` lấy chế độ thoáng
 //!   nhất trong session (chi tiết ở [`normalize`]).
 
-mod diff;
+pub(crate) mod diff;
 mod normalize;
 
 use std::path::{Path, PathBuf};

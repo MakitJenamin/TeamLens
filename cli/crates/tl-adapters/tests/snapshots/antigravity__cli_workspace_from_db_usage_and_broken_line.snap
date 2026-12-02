@@ -1,0 +1,120 @@
+---
+source: crates/tl-adapters/tests/antigravity.rs
+expression: s
+---
+{
+  "cwd": "C:\\Users\\dev\\work\\shop",
+  "session": {
+    "source_id": "antigravity:8d2e4f60-1a3b-4c5d-9e7f-a0b1c2d3e4f5",
+    "agent": "antigravity",
+    "agent_version": null,
+    "repo_remote": "",
+    "branch": null,
+    "cwd_relative": null,
+    "started_at": "2026-11-02T14:00:00Z",
+    "ended_at": "2026-11-02T14:00:15Z",
+    "parent_source_id": null
+  },
+  "turns": [
+    {
+      "seq": 0,
+      "role": "user",
+      "kind": "prompt",
+      "ts": "2026-11-02T14:00:00Z",
+      "text": "Tìm chỗ gọi API thanh toán"
+    },
+    {
+      "seq": 1,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-11-02T14:00:03Z",
+      "model": "Gemini 4 Flash",
+      "tool": {
+        "name": "grep_search",
+        "input": {
+          "CaseInsensitive": false,
+          "Includes": [
+            "*.ts"
+          ],
+          "MatchPerLine": true,
+          "Query": "checkout(",
+          "SearchPath": "C:\\Users\\dev\\work\\shop"
+        },
+        "status": "ok"
+      },
+      "usage": {
+        "input": 7504,
+        "output": 31,
+        "cache_read": 0
+      },
+      "reasoning_effort": "low"
+    },
+    {
+      "seq": 2,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-11-02T14:00:04Z",
+      "tool": {
+        "name": "grep_search",
+        "status": "ok"
+      },
+      "output": {
+        "text": "src/pay.ts:12: await checkout(order)\n",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 3,
+      "role": "assistant",
+      "kind": "tool_call",
+      "ts": "2026-11-02T14:00:08Z",
+      "model": "Gemini 4 Flash",
+      "tool": {
+        "name": "call_mcp_tool",
+        "input": {
+          "Arguments": {
+            "q": "checkout"
+          },
+          "ServerName": "docs",
+          "ToolName": "search"
+        },
+        "status": "ok"
+      },
+      "usage": {
+        "input": 2120,
+        "output": 40,
+        "cache_read": 7000
+      },
+      "reasoning_effort": "low"
+    },
+    {
+      "seq": 4,
+      "role": "user",
+      "kind": "tool_result",
+      "ts": "2026-11-02T14:00:10Z",
+      "tool": {
+        "name": "call_mcp_tool",
+        "status": "ok"
+      },
+      "output": {
+        "text": "Kết quả: checkout(order) gửi POST /pay\n",
+        "truncated": false
+      }
+    },
+    {
+      "seq": 5,
+      "role": "assistant",
+      "kind": "reply",
+      "ts": "2026-11-02T14:00:15Z",
+      "model": "Gemini 4 Flash",
+      "text": "API thanh toán được gọi ở `src/pay.ts` dòng 12 qua `checkout(order)`.",
+      "usage": {
+        "input": 800,
+        "output": 120,
+        "cache_read": 9000
+      },
+      "reasoning_effort": "low"
+    }
+  ],
+  "parse_warnings": 1
+}

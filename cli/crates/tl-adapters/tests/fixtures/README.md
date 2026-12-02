@@ -130,3 +130,15 @@ khung (`ENC_FIXTURE`); tin nhắn hệ thống Codex tự chèn chỉ giữ dòn
 dùng, tên máy, email, token và các cặp `--map` trên toàn dòng, rồi tự kiểm tra như script
 Claude Code. Đã grep lại thư mục `codex/` với tên người dùng Windows thật, tên các dự án
 nguồn và `@`: không còn kết quả nào.
+
+## Antigravity
+
+Hai transcript **tổng hợp**, viết tay theo đúng cấu trúc thư mục và định dạng từng bước của
+Antigravity (không chép gì từ log thật): đường dẫn giả `C:\Users\dev\work\shop`, không có
+secret, tên máy hay người dùng thật. Thư mục giữ nguyên dạng thật
+`<app>/brain/<uuid>/.system_generated/logs/transcript_full.jsonl` để test đi qua `discover`.
+
+| File | Tình huống |
+| --- | --- |
+| `antigravity/antigravity-ide/brain/3f1c9a2e-.../transcript_full.jsonl` | Bản IDE, không có `conversation_summaries.db` (thư mục làm việc lấy từ `Cwd` của `run_command` đầu tiên); prompt có `<USER_REQUEST>`, `<ADDITIONAL_METADATA>` (có "Active Document" ngoài repo, không được dùng làm cwd), đổi model sang `Gemini 4 Neon (High)`; `view_file`, `run_command` lỗi (`exit_code: 1`), `write_to_file`, `replace_file_content` hỏng bằng `ERROR_MESSAGE` rồi làm lại, `list_dir` không có kết quả, `CHECKPOINT`, các bước `SYSTEM` bị bỏ, `step_index` nhảy số |
+| `antigravity/antigravity-cli/brain/8d2e4f60-.../transcript_full.jsonl` | Bản CLI: token trên bước planner (`input_tokens` gồm `cache_read_tokens`), `grep_search`, `call_mcp_tool`, một dòng bị cắt giữa chừng; thư mục làm việc chỉ có trong `conversation_summaries.db`, test tạo DB đó trong thư mục tạm |
