@@ -2932,7 +2932,7 @@ export interface components {
          * @description Agent sinh ra session.
          * @enum {string}
          */
-        AgentKind: "claude_code" | "codex" | "copilot_vscode" | "antigravity";
+        AgentKind: "claude_code" | "codex" | "copilot_vscode" | "copilot_cli" | "antigravity" | "hermes" | "kilo_code";
         /**
          * @description Chế độ quyền của agent trong session: `default` (hỏi trước khi sửa file/chạy lệnh), `accept_edits` (tự chấp nhận sửa file), `plan` (chỉ lập kế hoạch), `bypass` (bỏ qua mọi xác nhận), `unknown` (không xác định được). Claude Code: `permissionMode`; Codex: `approval_policy` + `sandbox_policy`. Dùng cho rule `yolo-mode`.
          * @enum {string}
