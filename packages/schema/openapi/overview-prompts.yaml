@@ -1,4 +1,32 @@
 paths:
+  /api/v1/projects/{projectId}/prompt-charts:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/ProjectId'
+    get:
+      operationId: getProjectPromptCharts
+      tags: [stats]
+      summary: Ba biểu đồ toàn project cho leader
+      description: Đếm prompt theo thời gian turn; đếm session chính theo thời gian bắt đầu. Ngày theo UTC. Không phân trang, không áp dụng trạng thái đã đọc. Ghi audit số liệu thành viên.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Số liệu đầy đủ trong khoảng đã chọn, ngày không có session có giá trị 0.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectPromptCharts'
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
   /api/v1/projects/{projectId}/prompts:
     parameters:
       - $ref: './common.yaml#/components/parameters/ProjectId'
@@ -137,6 +165,35 @@ components:
       description: Tìm toàn văn chỉ trong prompt người dùng.
       schema: { type: string, minLength: 1, maxLength: 200 }
   schemas:
+    ProjectPromptCharts:
+      type: object
+      required: [members, workTypes, days]
+      properties:
+        members:
+          type: array
+          items:
+            type: object
+            required: [userId, userName, prompts]
+            properties:
+              userId: { type: string, format: uuid }
+              userName: { type: string }
+              prompts: { type: integer, minimum: 0 }
+        workTypes:
+          type: array
+          items:
+            type: object
+            required: [workType, sessions]
+            properties:
+              workType: { type: [string, 'null'] }
+              sessions: { type: integer, minimum: 0 }
+        days:
+          type: array
+          items:
+            type: object
+            required: [date, sessions]
+            properties:
+              date: { type: string, format: date }
+              sessions: { type: integer, minimum: 0 }
     ProjectPrompt:
       type: object
       required: [sessionId, turnSeq, timestamp, text, userId, userName]

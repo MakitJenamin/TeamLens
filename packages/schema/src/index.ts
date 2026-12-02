@@ -144,6 +144,7 @@ export type ResponseBody<
 /** Kết quả `GET /api/v1/auth/me`. */
 export type MeResponse = ResponseBody<'getMe', 200>;
 export type ProjectPrompt = Schemas['ProjectPrompt'];
+export type ProjectPromptCharts = Schemas['ProjectPromptCharts'];
 export type ProjectPromptPage = Schemas['ProjectPromptPage'];
 export type PromptDigest = Schemas['PromptDigest'];
 export type PromptDigestRequest = Schemas['PromptDigestRequest'];

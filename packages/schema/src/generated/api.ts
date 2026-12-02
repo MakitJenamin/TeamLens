@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+    "/api/v1/projects/{projectId}/prompt-charts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Ba biểu đồ toàn project cho leader
+         * @description Đếm prompt theo thời gian turn; đếm session chính theo thời gian bắt đầu. Ngày theo UTC. Không phân trang, không áp dụng trạng thái đã đọc. Ghi audit số liệu thành viên.
+         */
+        get: operations["getProjectPromptCharts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{projectId}/prompts": {
         parameters: {
             query?: never;
@@ -1961,6 +1983,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ProjectPromptCharts: {
+            members: {
+                /** Format: uuid */
+                userId: string;
+                userName: string;
+                prompts: number;
+            }[];
+            workTypes: {
+                workType: string | null;
+                sessions: number;
+            }[];
+            days: {
+                /** Format: date */
+                date: string;
+                sessions: number;
+            }[];
+        };
         ProjectPrompt: {
             /** Format: uuid */
             sessionId: string;
@@ -4129,6 +4168,37 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getProjectPromptCharts: {
+        parameters: {
+            query: {
+                /** @description Đầu khoảng, tối đa 90 ngày so với to. */
+                from: components["parameters"]["From"];
+                /** @description Cuối khoảng, không bao gồm thời điểm này. */
+                to: components["parameters"]["To"];
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Số liệu đầy đủ trong khoảng đã chọn, ngày không có session có giá trị 0. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPromptCharts"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listProjectPrompts: {
         parameters: {
             query: {
