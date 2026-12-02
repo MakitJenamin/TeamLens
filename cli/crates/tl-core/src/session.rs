@@ -112,20 +112,40 @@ pub enum AgentKind {
     ClaudeCode,
     /// Codex CLI.
     Codex,
-    /// GitHub Copilot trong VS Code.
+    /// GitHub Copilot trong VS Code (Copilot Chat).
     CopilotVscode,
+    /// GitHub Copilot CLI.
+    CopilotCli,
     /// Antigravity.
     Antigravity,
+    /// Hermes Agent (Nous Research).
+    Hermes,
+    /// Kilo Code.
+    KiloCode,
 }
 
 impl AgentKind {
+    /// Mọi agent, theo thứ tự enum `AgentKind` trong schema v1.
+    pub const ALL: [AgentKind; 7] = [
+        AgentKind::ClaudeCode,
+        AgentKind::Codex,
+        AgentKind::CopilotVscode,
+        AgentKind::CopilotCli,
+        AgentKind::Antigravity,
+        AgentKind::Hermes,
+        AgentKind::KiloCode,
+    ];
+
     /// Chuỗi định danh dùng trong schema và `source_id` (ví dụ `claude_code`).
     pub fn as_str(self) -> &'static str {
         match self {
             AgentKind::ClaudeCode => "claude_code",
             AgentKind::Codex => "codex",
             AgentKind::CopilotVscode => "copilot_vscode",
+            AgentKind::CopilotCli => "copilot_cli",
             AgentKind::Antigravity => "antigravity",
+            AgentKind::Hermes => "hermes",
+            AgentKind::KiloCode => "kilo_code",
         }
     }
 
@@ -656,12 +676,36 @@ mod tests {
     }
 
     #[test]
+    fn agent_kind_matches_schema_enum() {
+        // Enum `AgentKind` của schema v1 phải trùng đúng thứ tự với `AgentKind::ALL`,
+        // và serde, `as_str` phải ra cùng chuỗi.
+        let schema: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../packages/schema/session.v1.schema.json"
+        ))
+        .unwrap();
+        let expected: Vec<&str> = schema["$defs"]["AgentKind"]["enum"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        let ours: Vec<&str> = AgentKind::ALL.iter().map(|k| k.as_str()).collect();
+        assert_eq!(ours, expected);
+        for kind in AgentKind::ALL {
+            let json = serde_json::to_string(&kind).unwrap();
+            assert_eq!(json, format!("\"{}\"", kind.as_str()));
+            assert_eq!(serde_json::from_str::<AgentKind>(&json).unwrap(), kind);
+        }
+    }
+
+    #[test]
     fn agent_kind_serializes_snake_case() {
         assert_eq!(
             serde_json::to_string(&AgentKind::CopilotVscode).unwrap(),
             "\"copilot_vscode\""
         );
         assert_eq!(AgentKind::ClaudeCode.source_id("abc"), "claude_code:abc");
+        assert_eq!(AgentKind::KiloCode.source_id("t1"), "kilo_code:t1");
         assert_eq!(
             serde_json::to_string(&PermissionMode::AcceptEdits).unwrap(),
             "\"accept_edits\""

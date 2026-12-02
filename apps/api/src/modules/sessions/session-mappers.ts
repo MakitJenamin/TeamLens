@@ -45,7 +45,10 @@ export const AGENT_KINDS = [
   'claude_code',
   'codex',
   'copilot_vscode',
+  'copilot_cli',
   'antigravity',
+  'hermes',
+  'kilo_code',
 ] as const satisfies readonly AgentKind[];
 
 export const WORK_TYPES = [

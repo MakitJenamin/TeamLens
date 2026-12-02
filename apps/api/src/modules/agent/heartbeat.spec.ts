@@ -30,6 +30,22 @@ describe('heartbeatSchema', () => {
     ).toBe(true);
   });
 
+  it('nhận mọi agent của schema v1, kể cả Copilot CLI, Hermes, Kilo Code', () => {
+    const agents = [
+      'copilot_vscode',
+      'copilot_cli',
+      'antigravity',
+      'hermes',
+      'kilo_code',
+    ];
+    expect(
+      heartbeatSchema.safeParse({
+        ...validBody,
+        agents: agents.map((agent) => ({ agent, version: null, files: 1 })),
+      }).success,
+    ).toBe(true);
+  });
+
   it('từ chối status lạ, số âm, agent lạ, trường thừa', () => {
     for (const bad of [
       { ...validBody, status: 'offline' },

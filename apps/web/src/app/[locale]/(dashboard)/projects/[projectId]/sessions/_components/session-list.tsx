@@ -16,7 +16,15 @@ import { api } from "@/lib/api/client";
 import type { AgentKind, SessionPage, SessionSummary } from "@/lib/api/types";
 import { sessionDuration, totalTokens } from "./format";
 
-export const AGENT_KINDS: AgentKind[] = ["claude_code", "codex", "copilot_vscode", "antigravity"];
+export const AGENT_KINDS: AgentKind[] = [
+  "claude_code",
+  "codex",
+  "copilot_vscode",
+  "copilot_cli",
+  "antigravity",
+  "hermes",
+  "kilo_code",
+];
 const PAGE_SIZE = 50;
 /** Chờ người dùng ngừng gõ rồi mới tìm (Enter tìm ngay). */
 const SEARCH_DEBOUNCE_MS = 300;
