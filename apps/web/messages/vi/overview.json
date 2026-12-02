@@ -79,6 +79,9 @@
     "title": "Không tải được tổng quan project"
   },
   "scores": {
+    "title": "Điểm kỹ năng của nhóm",
+    "week": "Tuần {week}",
+    "compare": "So với tuần {week}",
     "since": "Điểm tuần mới nhất, so với tuần {week}"
   }
 }

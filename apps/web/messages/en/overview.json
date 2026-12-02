@@ -79,6 +79,9 @@
     "title": "Could not load the project overview"
   },
   "scores": {
+    "title": "Team skill scores",
+    "week": "Week of {week}",
+    "compare": "Compared with {week}",
     "since": "Latest week scores, compared with week of {week}"
   }
 }
