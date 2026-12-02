@@ -45,7 +45,8 @@
     "copilot_cli": "Copilot CLI",
     "antigravity": "Antigravity",
     "hermes": "Hermes",
-    "kilo_code": "Kilo Code"
+    "kilo_code": "Kilo Code",
+    "kiro": "Kiro"
   },
   "permissionModes": {
     "default": "Default (ask first)",

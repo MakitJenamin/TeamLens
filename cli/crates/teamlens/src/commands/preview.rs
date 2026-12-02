@@ -3,7 +3,7 @@
 //!
 //! - Không tham số: session gần nhất **trong phạm vi**.
 //! - Tham số là đường dẫn file log, hoặc `source_id` (`claude_code:<uuid>`, `codex:<uuid>`,
-//!   `antigravity:<uuid>`, `copilot_vscode:<id>`, `copilot_cli:<uuid>`, `kilo_code:<id>` hay chỉ `<uuid>`). File
+//!   `antigravity:<uuid>`, `copilot_vscode:<id>`, `copilot_cli:<uuid>`, `kilo_code:<id>`, `kiro:<id>` hay chỉ `<uuid>`). File
 //!   Codex tên `rollout-<thời điểm>-<uuid>.jsonl` nên khớp theo đuôi tên file; transcript
 //!   Antigravity khớp theo thư mục `brain\<uuid>\`, log Copilot CLI theo thư mục
 //!   `session-state\<uuid>\`; chat VS Code là `<id>.json` hoặc `<id>.jsonl`. Hermes: đường

@@ -30,13 +30,14 @@ describe('heartbeatSchema', () => {
     ).toBe(true);
   });
 
-  it('nhận mọi agent của schema v1, kể cả Copilot CLI, Hermes, Kilo Code', () => {
+  it('nhận mọi agent của schema v1, kể cả Copilot CLI, Hermes, Kilo Code, Kiro', () => {
     const agents = [
       'copilot_vscode',
       'copilot_cli',
       'antigravity',
       'hermes',
       'kilo_code',
+      'kiro',
     ];
     expect(
       heartbeatSchema.safeParse({
