@@ -49,6 +49,9 @@ function writeUrl(page: number, hash: string, mode: "push" | "replace") {
   if (page === 1) url.searchParams.delete("page");
   else url.searchParams.set("page", String(page));
   url.hash = hash;
+  // URL không đổi thì không ghi: Next đồng bộ router sau mỗi lần ghi history, effect ở dưới chạy lại và
+  // ghi tiếp thành vòng lặp (trang tự cuộn về lượt đích liên tục, không cuộn được).
+  if (url.href === window.location.href) return;
   if (mode === "push") window.history.pushState(null, "", url);
   else window.history.replaceState(null, "", url);
 }
@@ -62,13 +65,19 @@ export function useTimelinePage(seqs: number[], initialPage: string | undefined)
   const [page, setPage] = useState(() => clampPage(initialPage, count));
   const [scrollTo, setScrollTo] = useState<{ id: string } | null>(null);
   const scrolled = useRef<{ id: string } | null>(null);
+  const handledHash = useRef<string | null>(null);
   const fetching = useIsFetching();
+  // Phụ thuộc theo nội dung, không theo mảng: người gọi thường tạo mảng mới mỗi lần render.
+  const seqKey = seqs.join(",");
 
   useEffect(() => {
+    const list = seqKey ? seqKey.split(",").map(Number) : [];
     const openHashTurn = () => {
       const seq = seqFromHash(window.location.hash);
-      const target = seq === null ? null : pageOfSeq(seqs, seq);
+      const target = seq === null ? null : pageOfSeq(list, seq);
+      // Lượt đang bị lọc ẩn: chưa tính là đã xử lý, chờ bỏ lọc (seqKey đổi) rồi mở lại.
       if (target === null) return;
+      handledHash.current = window.location.hash;
       setPage(target);
       writeUrl(target, window.location.hash, "replace");
       setScrollTo({ id: `turn-${seq}` });
@@ -78,7 +87,10 @@ export function useTimelinePage(seqs: number[], initialPage: string | undefined)
       openHashTurn();
     };
     // Lần đầu: hash có từ link ngoài; server không thấy hash nên đã render trang theo `?page`.
-    const first = window.setTimeout(openHashTurn, 0);
+    // Effect chạy lại (Next đồng bộ router) thì không mở lại hash đã xử lý, tránh kéo trang về lượt đích.
+    const first = window.setTimeout(() => {
+      if (handledHash.current !== window.location.hash) openHashTurn();
+    }, 0);
     window.addEventListener("hashchange", openHashTurn);
     window.addEventListener("popstate", onPopState);
     return () => {
@@ -86,7 +98,7 @@ export function useTimelinePage(seqs: number[], initialPage: string | undefined)
       window.removeEventListener("hashchange", openHashTurn);
       window.removeEventListener("popstate", onPopState);
     };
-  }, [seqs, count]);
+  }, [seqKey, count]);
 
   // Cuộn sau khi trang mới đã render (lượt đích đã có trong DOM) và các thẻ phía trên (AI, vấn đề,
   // ghi chú) đã tải xong, nếu không chúng đẩy lượt đích xuống. Mỗi yêu cầu chỉ cuộn một lần.

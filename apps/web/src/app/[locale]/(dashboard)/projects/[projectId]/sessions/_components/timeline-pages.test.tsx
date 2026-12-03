@@ -135,6 +135,9 @@ describe("dòng thời gian chia trang", () => {
     await waitFor(() => expect(scrollIntoView.mock.contexts.at(-1)).toBe(document.getElementById("turn-110")));
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(await screen.findByText("Sửa đi sửa lại")).toBeInTheDocument();
+    // Cuộn xong thì để yên cho người dùng cuộn tiếp, không kéo về lượt đích nữa.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
   it("link lượt trong danh sách vấn đề chuyển sang trang có lượt đó", async () => {

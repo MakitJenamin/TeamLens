@@ -30,7 +30,8 @@ export function writeFilterUrl(filter: TimelineFilter) {
   else url.searchParams.delete("kind");
   if (filter.q.trim() !== "") url.searchParams.set("q", filter.q);
   else url.searchParams.delete("q");
-  window.history.replaceState(null, "", url);
+  // URL không đổi thì không ghi, tránh Next đồng bộ router vô ích (xem `writeUrl` ở timeline-pages).
+  if (url.href !== window.location.href) window.history.replaceState(null, "", url);
 }
 
 /** Các loại mà một lượt thuộc về (một lượt có thể thuộc nhiều loại). */
