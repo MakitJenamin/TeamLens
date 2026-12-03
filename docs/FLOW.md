@@ -2,6 +2,8 @@
 
 ## Tổng quan ưu tiên prompt (2026-12-02)
 
+- Nhận diện thành viên: avatar lớn và sáng hơn trong dark mode, tên đậm, mỗi session có nền card và viền trái cùng màu avatar. Dải chọn người có nền/viền rõ hơn; giữ nguyên bộ lọc và trạng thái đọc. Header dashboard có lựa chọn Sáng/Tối/Hệ thống qua `next-themes`, ghi nhớ trong trình duyệt, không đổi mặc định theo hệ thống.
+
 - Hai thẻ bổ sung dưới dải điểm: `CoachingCharts` dùng `weeks` và `topFindings` của API overview hiện có (8 tuần mặc định). Xu hướng chọn một trong 5 nhóm điểm, mặc định chất lượng prompt; cắt tuần trống ở hai đầu, giữ khoảng thiếu ở giữa và không nối đường qua tuần thiếu điểm. Top thói quen lấy tối đa 5 mục theo số finding, hiện mức độ và số thành viên. Không sửa luồng prompt, không gọi thêm AI hay endpoint mới.
 
 - Khôi phục các mục bổ sung theo yêu cầu leader: `OverviewInsights` nằm cuối trang sau các biểu đồ, dùng lại `ScoreCards`, `TeamReportCard`, `ContextSuggestionsCard` và API overview hiện có. Điểm của tuần mới nhất có điểm trong khoảng mặc định 8 tuần; chỉ so sánh với tuần lịch liền trước nếu từng nhóm có đủ điểm. Không tự gọi AI khi tải trang; không thay đổi luồng prompt hay lưới hoạt động.
