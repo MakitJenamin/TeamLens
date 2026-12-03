@@ -10,7 +10,7 @@
   "habitDraftDisclosure": "Sends only the selected member's suggestion, your requirements and draft to AI.",
   "analyze": "Analyze habits",
   "analyzing": "Analyzing…",
-  "insufficient": "Not enough recurring data. Try a longer time range.",
+  "insufficient": "Analysis requires at least 3 eligible prompts across 2 different sessions.",
   "noHabits": "No clear recurring workflow found. Try a longer time range or enter requirements.",
   "chooseSuggestion": "Choose suggestion",
   "selected": "Selected",

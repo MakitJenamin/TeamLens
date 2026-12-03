@@ -103,7 +103,7 @@ export class MemberSkillHabitsService {
       throw new ApiError(
         409,
         'insufficient_habit_data',
-        'Chưa đủ dữ liệu lặp lại. Chọn khoảng thời gian dài hơn.',
+        'Cần ít nhất 3 prompt hợp lệ trong 2 phiên khác nhau để phân tích.',
       );
     const schema = output.refine(
       (result) =>

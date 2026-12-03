@@ -10,7 +10,7 @@
   "habitDraftDisclosure": "Chỉ dùng gợi ý từ thành viên đã chọn cùng yêu cầu và bản nháp của bạn để gửi cho AI.",
   "analyze": "Phân tích thói quen",
   "analyzing": "Đang phân tích…",
-  "insufficient": "Chưa đủ dữ liệu lặp lại. Thử chọn khoảng thời gian dài hơn.",
+  "insufficient": "Cần ít nhất 3 prompt hợp lệ trong 2 phiên khác nhau để phân tích.",
   "noHabits": "Chưa thấy quy trình lặp lại đủ rõ. Thử mở rộng khoảng thời gian hoặc nhập yêu cầu.",
   "chooseSuggestion": "Chọn gợi ý",
   "selected": "Đã chọn",
