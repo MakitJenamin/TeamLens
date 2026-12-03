@@ -1,5 +1,7 @@
 {
   "list": {
+    "openSession": "Open session",
+    "retryChildren": "Could not load child sessions. Retry",
     "title": "Sessions",
     "filters": {
       "agent": "Agent",

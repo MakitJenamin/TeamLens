@@ -1,5 +1,7 @@
 {
   "list": {
+    "openSession": "Mở phiên",
+    "retryChildren": "Không tải được session con. Thử lại",
     "title": "Session",
     "filters": {
       "agent": "Agent",
