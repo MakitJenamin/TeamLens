@@ -2,7 +2,7 @@
   "title": "Tạo skill bằng AI",
   "requirement": "Bạn muốn skill làm gì?",
   "placeholder": "Team dùng NestJS. Tạo skill review API, kiểm tra phân quyền, validation và test.",
-  "team": "Dùng prompt team làm tham khảo",
+  "team": "Tham khảo prompt gần đây của team",
   "requestDisclosure": "Yêu cầu và bản nháp khi chỉnh sửa sẽ được gửi cho AI bạn đã cấu hình.",
   "teamDisclosure": "Gửi thêm tối đa 8 prompt đã che secret trong 30 ngày, mỗi prompt tối đa 600 ký tự. Đổi lựa chọn này sẽ xóa bản nháp đang mở.",
   "preview": "Bản nháp SKILL.md",

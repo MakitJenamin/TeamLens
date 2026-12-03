@@ -226,15 +226,6 @@ export function SkillLibrary({
           </Button>
         </div>
       )}
-      {custom.isError && (
-        <button
-          type="button"
-          onClick={() => custom.refetch()}
-          className="text-xs text-destructive underline"
-        >
-          {t("customError")}
-        </button>
-      )}
       {remove.isError && (
         <p role="alert" className="text-xs text-destructive">
           {t("removeError")}

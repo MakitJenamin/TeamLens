@@ -2,7 +2,7 @@
   "title": "Create skill with AI",
   "requirement": "What should this skill do?",
   "placeholder": "Our team uses NestJS. Create an API review skill covering permissions, validation and tests.",
-  "team": "Use team prompts as references",
+  "team": "Refer to recent team prompts",
   "requestDisclosure": "Your request and draft revisions will be sent to your configured AI provider.",
   "teamDisclosure": "Also sends up to 8 redacted prompts from the last 30 days, capped at 600 characters each. Changing this option clears the current draft.",
   "preview": "SKILL.md draft",

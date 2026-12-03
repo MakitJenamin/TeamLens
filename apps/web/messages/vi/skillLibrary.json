@@ -9,7 +9,6 @@
   "loadingCatalog": "Đang tải catalog…",
   "catalogError": "Một số catalog chưa tải được.",
   "retry": "Thử lại",
-  "customError": "Không tải được skill của project. Thử lại",
   "removeError": "Không xóa được skill. Thử lại.",
   "empty": "Không tìm thấy skill phù hợp.",
   "details": "Xem skill",
