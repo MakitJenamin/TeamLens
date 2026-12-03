@@ -1,5 +1,16 @@
 {
   "title": "Project overview",
+  "coaching": {
+    "trend": "Weekly score trends",
+    "category": "Score category",
+    "findings": "Top 5 habits to improve",
+    "period": "Last 8 weeks",
+    "emptyScores": "No scores for this period.",
+    "fewWeeks": "Only {count} weeks of data; too early to establish a trend.",
+    "scoredWeeks": "{count} scored weeks · Rule-based",
+    "week": "Week",
+    "score": "Score"
+  },
   "range": {
     "label": "Time range",
     "weeks": "Last {count} weeks"

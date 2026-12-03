@@ -2,6 +2,8 @@
 
 ## Tổng quan ưu tiên prompt (2026-12-02)
 
+- Hai thẻ bổ sung dưới dải điểm: `CoachingCharts` dùng `weeks` và `topFindings` của API overview hiện có (8 tuần mặc định). Xu hướng chọn một trong 5 nhóm điểm, mặc định chất lượng prompt; cắt tuần trống ở hai đầu, giữ khoảng thiếu ở giữa và không nối đường qua tuần thiếu điểm. Top thói quen lấy tối đa 5 mục theo số finding, hiện mức độ và số thành viên. Không sửa luồng prompt, không gọi thêm AI hay endpoint mới.
+
 - Khôi phục các mục bổ sung theo yêu cầu leader: `OverviewInsights` nằm cuối trang sau các biểu đồ, dùng lại `ScoreCards`, `TeamReportCard`, `ContextSuggestionsCard` và API overview hiện có. Điểm của tuần mới nhất có điểm trong khoảng mặc định 8 tuần; chỉ so sánh với tuần lịch liền trước nếu từng nhóm có đủ điểm. Không tự gọi AI khi tải trang; không thay đổi luồng prompt hay lưới hoạt động.
 
 - Thay biểu đồ session theo thời gian bằng lưới hoạt động từng thành viên (2026-12-03): `memberDays` trong API biểu đồ đếm cùng tập prompt với tổng theo người, nhóm theo ngày UTC. Lưới có kỳ riêng 7/14/30 ngày, mặc định 14; ngày thiếu dữ liệu đếm 0, màu theo các ngưỡng cố định 0/1–3/4–9/10–19/20+. Bấm ô tải prompt qua endpoint feed có sẵn, đúng user và ngày, có phân trang và liên kết session; không đổi bộ lọc hay trạng thái đọc phía trên. Hai biểu đồ prompt theo người và loại việc giữ nguyên.

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { jsonResponse, renderWithProviders } from "@/test/utils";
 import { latestScoreWeeks, OverviewInsights } from "./overview-insights";
@@ -46,8 +46,9 @@ it("hiện đủ 5 điểm và 2 mục AI, không gọi POST khi mở trang", as
       });
     });
   renderWithProviders(<OverviewInsights projectId="p1" viewerId="leader" />);
-  expect(await screen.findByText("82")).toBeVisible();
-  expect(screen.getByText("Kiểm chứng kết quả")).toBeVisible();
+  const scores = await screen.findByTestId("score-cards");
+  expect(within(scores).getByText("82")).toBeVisible();
+  expect(within(scores).getByText("Kiểm chứng kết quả")).toBeVisible();
   expect(await screen.findByTestId("team-report-card")).toBeVisible();
   expect(screen.getByTestId("context-suggestions-card")).toBeVisible();
   expect(

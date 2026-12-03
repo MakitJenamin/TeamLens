@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ContextSuggestionsCard } from "./context-suggestions";
 import { TeamReportCard } from "./team-report";
 import { ScoreCards } from "./score-cards";
+import { CoachingCharts } from "./coaching-charts";
 import {
   SCORE_CATEGORIES,
   type ProjectOverview,
@@ -98,6 +99,9 @@ export function OverviewInsights({
           />
         )}
       </section>
+      {query.data && !query.isError && (
+        <CoachingCharts weeks={weeks} findings={query.data.topFindings ?? []} />
+      )}
       {query.data && <TeamReportCard projectId={projectId} weeks={weeks} />}
       <ContextSuggestionsCard projectId={projectId} />
     </div>
