@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { AiResult, CatalogPicksSaved, SkillCatalogSource } from "@teamlens/schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SkillClusterList } from "@/lib/api/types";
-import { jsonResponse, renderWithProviders } from "@/test/utils";
+import { expandAiCard, jsonResponse, renderWithProviders } from "@/test/utils";
 import { SkillFinder } from "./skill-finder";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -101,7 +101,7 @@ describe("CatalogSection (gợi ý skill có sẵn, S3)", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Gợi ý skill có sẵn" }));
 
     const view = await screen.findByTestId("catalog-picks");
-    const link = within(view).getByRole("link", { name: /lint-fixer/ });
+    const link = within(view).getByRole("link", { name: /Mở skill/ });
     expect(link).toHaveAttribute("href", "https://github.com/acme/skills/blob/HEAD/skills/lint-fixer/SKILL.md");
     expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
     expect(link).toHaveAttribute("target", "_blank");
@@ -122,6 +122,7 @@ describe("CatalogSection (gợi ý skill có sẵn, S3)", () => {
   it("hiện kết quả đã lưu; kết quả rỗng nói chưa có skill nào hợp", async () => {
     mockApi({ saved: { result: picksResult } });
     const first = renderFinder(null);
+    await expandAiCard();
     expect(await screen.findByTestId("catalog-picks")).toBeInTheDocument();
     first.unmount();
 
@@ -240,6 +241,7 @@ describe("CatalogSection (gợi ý skill có sẵn, S3)", () => {
     } as AiResult;
     mockApi({ saved: { result: hostile } });
     renderFinder(null);
+    await expandAiCard();
     expect(await screen.findByText("<script>alert(1)</script>")).toBeInTheDocument();
     expect(screen.getByText("<b>đậm</b>")).toBeInTheDocument();
     expect(document.querySelector("img")).toBeNull();

@@ -79,7 +79,9 @@
       "invalid_url": "Only public GitHub repo URLs such as https://github.com/owner/repo are accepted.",
       "source_exists": "This source already exists.",
       "unknown": "Could not add the source. Try again later."
-    }
+    },
+    "pickCount": "{count, plural, one {# match} other {# matches}}",
+    "openSkill": "Open skill"
   },
   "machine": "{count} tool-generated clusters"
 }

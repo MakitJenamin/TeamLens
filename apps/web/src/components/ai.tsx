@@ -177,6 +177,7 @@ export function AiCard({
   alert,
   preview,
   openSignal,
+  footer,
   children,
   ...props
 }: {
@@ -188,6 +189,8 @@ export function AiCard({
   preview?: React.ReactNode;
   /** Đổi sang giá trị khác rỗng (ví dụ id kết quả vừa chạy) thì thẻ tự mở. */
   openSignal?: unknown;
+  /** Luôn hiện ở cuối thẻ, kể cả khi thu gọn. */
+  footer?: React.ReactNode;
   children?: React.ReactNode;
 } & Omit<React.ComponentProps<typeof Card>, "title" | "children">) {
   const t = useTranslations("common.aiResult");
@@ -223,7 +226,7 @@ export function AiCard({
           </CardAction>
         )}
       </CardHeader>
-      {(alert || body) && (
+      {(alert || body || footer) && (
         <CardContent id={bodyId} className="flex flex-col gap-3">
           {alert}
           {body}
@@ -238,6 +241,7 @@ export function AiCard({
               <ChevronDownIcon className={expanded ? "size-3.5 rotate-180" : "size-3.5"} aria-hidden />
             </button>
           )}
+          {footer}
         </CardContent>
       )}
     </Card>

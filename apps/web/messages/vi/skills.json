@@ -79,7 +79,9 @@
       "invalid_url": "Chỉ nhận URL repo GitHub công khai dạng https://github.com/chủ-sở-hữu/repo.",
       "source_exists": "Nguồn này đã có.",
       "unknown": "Không thêm được nguồn. Thử lại sau."
-    }
+    },
+    "pickCount": "{count} skill hợp",
+    "openSkill": "Mở skill"
   },
   "machine": "{count} cụm do công cụ tự sinh"
 }
