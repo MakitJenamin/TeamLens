@@ -57,7 +57,7 @@ export function OverviewInsights({
       timeZone: "UTC",
     });
   return (
-    <div className="flex flex-col gap-5 border-t pt-6">
+    <div className="flex flex-col gap-5">
       <section aria-label={t("scores.title")}>
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold">{t("scores.title")}</h2>
@@ -101,14 +101,32 @@ export function OverviewInsights({
         )}
       </section>
       {query.data && !query.isError && (
-        <>
-          <CoachingCharts
-            weeks={weeks}
-            findings={query.data.topFindings ?? []}
-          />
-          <UsageDetails data={query.data} />
-        </>
+        <CoachingCharts
+          weeks={weeks}
+          findings={query.data.topFindings ?? []}
+        />
       )}
+    </div>
+  );
+}
+
+/** Số liệu dùng agent (theo tuần, agent, model), đặt cuối trang; dùng chung cache với dải điểm. */
+export function OverviewUsage({
+  projectId,
+  viewerId,
+}: {
+  projectId: string;
+  viewerId: string;
+}) {
+  const query = useQuery({
+    queryKey: ["overview-insights", viewerId, projectId],
+    queryFn: () => api.get<ProjectOverview>(`/projects/${projectId}/overview`),
+    staleTime: 60_000,
+  });
+  if (!query.data || query.isError) return null;
+  return (
+    <div className="border-t pt-6">
+      <UsageDetails data={query.data} />
     </div>
   );
 }
