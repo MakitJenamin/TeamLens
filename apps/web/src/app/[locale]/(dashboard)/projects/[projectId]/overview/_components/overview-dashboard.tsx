@@ -25,7 +25,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { groupPrompts, promptKey } from "./reading-state";
 import { useReadingState } from "./use-reading-state";
-import { MemberAvatar } from "./member-avatar";
+import { MemberAvatar, memberBorder } from "./member-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -75,7 +75,7 @@ function PromptRow({
           >
             <MemberAvatar id={prompt.userId} name={prompt.userName} />
             <span
-              className="text-foreground group-hover/member:text-primary max-w-64 truncate text-[15px] font-semibold"
+              className="text-foreground group-hover/member:text-primary max-w-64 truncate text-base font-bold"
               title={prompt.userName}
             >
               {prompt.userName}
@@ -172,7 +172,10 @@ function SessionPromptGroup({
   const known = open && detail.data ? conversation : items;
   const unread = known.some((p) => !reading.read[promptKey(p)]);
   return (
-    <div className="py-4" data-session-id={latest.sessionId}>
+    <div
+      className={`rounded-xl border border-l-4 bg-card p-4 sm:p-5 ${memberBorder(latest.userId)}`}
+      data-session-id={latest.sessionId}
+    >
       <div className={open ? "border-l border-border pl-4" : ""}>
         {visible.map((prompt, index) => (
           <PromptRow
@@ -449,10 +452,7 @@ function ReadingDashboard({
     restorePosition,
   ]);
   return (
-    <div
-      className="flex w-full min-w-0 flex-col gap-5"
-      onClickCapture={save}
-    >
+    <div className="flex w-full min-w-0 flex-col gap-5" onClickCapture={save}>
       <form
         className="flex flex-wrap items-center gap-2"
         onSubmit={(event) => {
@@ -535,7 +535,7 @@ function ReadingDashboard({
                 aria-label={t("filterMember", { name: person.name })}
                 aria-pressed={member === person.id}
                 onClick={() => reading.changeFilters({ member: person.id })}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-xs font-medium ${member === person.id ? "border-primary/25 bg-primary/10 text-primary" : "border-transparent hover:bg-muted"}`}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-xl border py-2 pr-4 pl-2 text-sm font-semibold ${member === person.id ? "border-primary/25 bg-primary/10 text-primary" : "border-border bg-card hover:bg-muted"}`}
               >
                 <MemberAvatar id={person.id} name={person.name} small />
                 <span className="max-w-40 truncate" title={person.name}>
@@ -606,7 +606,7 @@ function ReadingDashboard({
               </Button>
             </div>
           )}
-        <div className="divide-y">
+        <div className="space-y-3">
           {groups.map((group) => (
             <SessionPromptGroup
               key={group.id}

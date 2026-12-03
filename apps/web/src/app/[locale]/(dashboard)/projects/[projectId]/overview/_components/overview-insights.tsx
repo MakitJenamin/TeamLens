@@ -102,7 +102,39 @@ export function OverviewInsights({
       {query.data && !query.isError && (
         <CoachingCharts weeks={weeks} findings={query.data.topFindings ?? []} />
       )}
-      {query.data && <TeamReportCard projectId={projectId} weeks={weeks} />}
+    </div>
+  );
+}
+
+/** Hai công cụ AI đặt đầu trang, dùng chung cache thống kê với dải điểm. */
+export function OverviewAi({
+  projectId,
+  viewerId,
+}: {
+  projectId: string;
+  viewerId: string;
+}) {
+  const t = useTranslations("overview");
+  const status = useTranslations("overviewCharts");
+  const query = useQuery({
+    queryKey: ["overview-insights", viewerId, projectId],
+    queryFn: () => api.get<ProjectOverview>(`/projects/${projectId}/overview`),
+    staleTime: 60_000,
+  });
+  return (
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+      {query.isPending ? (
+        <Skeleton className="h-28 w-full" />
+      ) : query.isError ? (
+        <div role="alert" className="rounded-xl border p-4 text-sm">
+          {t("error.title")}{" "}
+          <Button variant="outline" size="sm" onClick={() => query.refetch()}>
+            {status("retry")}
+          </Button>
+        </div>
+      ) : (
+        <TeamReportCard projectId={projectId} weeks={query.data?.weeks ?? []} />
+      )}
       <ContextSuggestionsCard projectId={projectId} />
     </div>
   );
