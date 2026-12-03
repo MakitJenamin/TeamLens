@@ -22,6 +22,8 @@
     "cost": "Estimated cost"
   },
   "weekly": {
+    "metric": "Weekly metric",
+    "showData": "View data",
     "title": "By week",
     "tokensChart": "Tokens by week (incl. cache)",
     "scoresChart": "Average score per week",

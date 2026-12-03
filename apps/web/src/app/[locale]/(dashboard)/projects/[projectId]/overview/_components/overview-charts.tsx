@@ -1,5 +1,6 @@
 "use client";
 
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { useQuery } from "@tanstack/react-query";
 import type { ProjectPromptCharts } from "@teamlens/schema";
 import { ChevronDownIcon } from "lucide-react";
@@ -43,7 +44,14 @@ export function OverviewCharts({
   const members = data?.members ?? [];
   const workTypes = data?.workTypes ?? [];
   const promptMax = Math.max(1, ...members.map((row) => row.prompts));
-  const workMax = Math.max(1, ...workTypes.map((row) => row.sessions));
+  const workData = workTypes.map((row) => ({
+    ...row,
+    label:
+      row.workType && sessionText.has(`workTypes.${row.workType}`)
+        ? sessionText(`workTypes.${row.workType}`)
+        : t("unclassified"),
+    color: row.workType ? WORK_COLORS[stableColor(row.workType)] : "#94a3b8",
+  }));
   const totalSessions = workTypes.reduce((sum, row) => sum + row.sessions, 0);
   return (
     <section aria-label={t("title")} className="mt-6 border-t pt-6">
@@ -178,39 +186,81 @@ export function OverviewCharts({
                     {t("sessionCount", { count: totalSessions })}
                   </span>
                 </div>
-                {workTypes.length === 0 ? (
+                {totalSessions === 0 ? (
                   <p className="text-muted-foreground py-6 text-sm">
                     {t("empty")}
                   </p>
                 ) : (
-                  <ul className="space-y-3">
-                    {workTypes.map((row) => (
-                      <li key={row.workType ?? "unknown"}>
-                        <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
-                          <span>
-                            {row.workType &&
-                            sessionText.has(`workTypes.${row.workType}`)
-                              ? sessionText(`workTypes.${row.workType}`)
-                              : t("unclassified")}
-                          </span>
-                          <span className="tabular-nums">
-                            {format.number(row.sessions)}
-                          </span>
-                        </div>
-                        <div
-                          aria-hidden="true"
-                          className="bg-muted h-1.5 overflow-hidden rounded-full"
-                        >
-                          <div
-                            className="bg-foreground/45 h-full rounded-full"
-                            style={{
-                              width: `${(row.sessions / workMax) * 100}%`,
+                  <div className="flex flex-wrap items-center justify-center gap-5">
+                    <div className="relative h-48 w-48 shrink-0">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={workData}
+                            dataKey="sessions"
+                            nameKey="label"
+                            innerRadius={58}
+                            outerRadius={84}
+                            paddingAngle={2}
+                            stroke="var(--card)"
+                            isAnimationActive={false}
+                          >
+                            {workData.map((row) => (
+                              <Cell
+                                key={row.workType ?? "unknown"}
+                                fill={row.color}
+                              />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            formatter={(value) =>
+                              t("sessionCount", { count: Number(value) })
+                            }
+                            contentStyle={{
+                              background: "var(--popover)",
+                              color: "var(--popover-foreground)",
+                              border: "1px solid var(--border)",
+                              borderRadius: 8,
+                              fontSize: 12,
                             }}
+                            itemStyle={{ color: "var(--popover-foreground)" }}
                           />
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-center">
+                        <span className="max-w-24 text-sm font-semibold tabular-nums">
+                          {t("sessionCount", { count: totalSessions })}
+                        </span>
+                      </div>
+                    </div>
+                    <ul className="min-w-36 flex-1 space-y-2.5">
+                      {workData.map((row) => (
+                        <li
+                          key={row.workType ?? "unknown"}
+                          className="flex items-center gap-2 text-xs"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="size-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: row.color }}
+                          />
+                          <span className="flex-1">{row.label}</span>
+                          <span
+                            className="tabular-nums text-muted-foreground"
+                            title={t("sessionCount", { count: row.sessions })}
+                          >
+                            {format.number(row.sessions / totalSessions, {
+                              style: "percent",
+                              maximumFractionDigits: 0,
+                            })}
+                          </span>
+                          <span className="sr-only">
+                            {t("sessionCount", { count: row.sessions })}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
                 <p className="text-muted-foreground mt-4 text-[11px]">
                   {t("classificationNote")}
@@ -226,5 +276,31 @@ export function OverviewCharts({
         )}
       </div>
     </section>
+  );
+}
+
+const WORK_COLORS = [
+  "#3b82f6",
+  "#14b8a6",
+  "#f59e0b",
+  "#a78bfa",
+  "#f472b6",
+  "#06b6d4",
+  "#84cc16",
+  "#fb7185",
+];
+function stableColor(value: string) {
+  return Math.max(
+    0,
+    [
+      "bugfix",
+      "feature",
+      "refactor",
+      "question",
+      "ops",
+      "docs",
+      "test",
+      "other",
+    ].indexOf(value),
   );
 }

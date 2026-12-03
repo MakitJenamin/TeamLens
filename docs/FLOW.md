@@ -2,6 +2,8 @@
 
 ## Tổng quan ưu tiên prompt (2026-12-02)
 
+- Bổ sung hoạt động thành viên dưới AI: API `member-status` làm mới mỗi 30 giây khi tab đang hoạt động, hiện thiết bị đang kết nối (loại thiết bị đã thu hồi), session gần nhất và link hồ sơ. Không suy diễn trạng thái làm việc từ heartbeat. `UsageDetails` khôi phục bảng tuần, thanh token theo agent và bảng model/turn/token/chi phí từ API overview hiện có; chưa có giá hiện nhãn riêng, không thay bằng 0; bảng cuộn ngang trong khối trên mobile.
+
 - Ưu tiên công cụ AI: `OverviewAi` đặt ngay dưới tiêu đề, trước bộ lọc prompt, chứa báo cáo tuần và đề xuất file hướng dẫn agent. Hai thẻ cạnh nhau trên desktop, xếp dọc trên mobile; dùng chung cache overview với dải điểm, không tự chạy AI. Các thẻ điểm và biểu đồ vẫn ở cuối trang, không lặp lại hai thẻ AI.
 
 - Nhận diện thành viên: avatar lớn và sáng hơn trong dark mode, tên đậm, mỗi session có nền card và viền trái cùng màu avatar. Dải chọn người có nền/viền rõ hơn; giữ nguyên bộ lọc và trạng thái đọc. Header dashboard có lựa chọn Sáng/Tối/Hệ thống qua `next-themes`, ghi nhớ trong trình duyệt, không đổi mặc định theo hệ thống.
