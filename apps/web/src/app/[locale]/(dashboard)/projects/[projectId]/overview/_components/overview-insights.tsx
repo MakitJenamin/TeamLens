@@ -9,6 +9,7 @@ import { ContextSuggestionsCard } from "./context-suggestions";
 import { TeamReportCard } from "./team-report";
 import { ScoreCards } from "./score-cards";
 import { CoachingCharts } from "./coaching-charts";
+import { UsageDetails } from "./usage-details";
 import {
   SCORE_CATEGORIES,
   type ProjectOverview,
@@ -100,7 +101,13 @@ export function OverviewInsights({
         )}
       </section>
       {query.data && !query.isError && (
-        <CoachingCharts weeks={weeks} findings={query.data.topFindings ?? []} />
+        <>
+          <CoachingCharts
+            weeks={weeks}
+            findings={query.data.topFindings ?? []}
+          />
+          <UsageDetails data={query.data} />
+        </>
       )}
     </div>
   );
