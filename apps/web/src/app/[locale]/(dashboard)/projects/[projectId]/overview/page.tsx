@@ -5,7 +5,7 @@ import { serverApiOrNull } from "@/lib/api/server";
 import type { MeResponse } from "@/lib/api/types";
 import { OverviewDashboard } from "./_components/overview-dashboard";
 import { OverviewCharts } from "./_components/overview-charts";
-import { OverviewInsights } from "./_components/overview-insights";
+import { OverviewAi, OverviewInsights } from "./_components/overview-insights";
 
 type Props = PageProps<"/[locale]/projects/[projectId]/overview">;
 
@@ -31,6 +31,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
       </div>
+      <OverviewAi projectId={projectId} viewerId={me.user.id} />
       <OverviewDashboard projectId={projectId} viewerId={me.user.id} />
       <OverviewCharts projectId={projectId} viewerId={me.user.id} />
       <OverviewInsights projectId={projectId} viewerId={me.user.id} />
