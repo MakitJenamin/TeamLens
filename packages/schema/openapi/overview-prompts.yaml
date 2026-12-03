@@ -1,0 +1,270 @@
+paths:
+  /api/v1/projects/{projectId}/prompt-charts:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/ProjectId'
+    get:
+      operationId: getProjectPromptCharts
+      tags: [stats]
+      summary: Ba biểu đồ toàn project cho leader
+      description: Đếm prompt theo thời gian turn; đếm session chính theo thời gian bắt đầu. Ngày theo UTC. Không phân trang, không áp dụng trạng thái đã đọc. Ghi audit số liệu thành viên.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Số liệu đầy đủ trong khoảng đã chọn, ngày không có session có giá trị 0.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectPromptCharts'
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+  /api/v1/projects/{projectId}/prompts:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/ProjectId'
+    get:
+      operationId: listProjectPrompts
+      tags: [stats]
+      summary: Prompt người dùng trong session chính, mới nhất trước, chỉ leader
+      description: Lọc theo thời gian của prompt. Không trả lệnh slash, tool result hay session con. Ghi audit khi đọc prompt người khác.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/PromptUserId'
+        - $ref: '#/components/parameters/Search'
+        - name: cursor
+          in: query
+          schema: { type: string, maxLength: 500 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Prompt đã che secret và danh sách người có session trong project.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectPromptPage'
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+  /api/v1/projects/{projectId}/ai/prompt-summary:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/ProjectId'
+    get:
+      operationId: getPromptSummary
+      tags: [stats]
+      summary: Bản tóm tắt đã lưu của người gọi cho đúng bộ lọc
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/PromptUserId'
+        - $ref: '#/components/parameters/Search'
+        - name: locale
+          in: query
+          schema: { type: string, enum: [vi, en], default: vi }
+      responses:
+        '200':
+          description: Không có bản phù hợp thì result là null.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result]
+                properties:
+                  result:
+                    oneOf:
+                      - $ref: '#/components/schemas/PromptDigest'
+                      - type: 'null'
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+    post:
+      operationId: summarizeProjectPrompts
+      tags: [stats]
+      summary: Tóm tắt tối đa 100 prompt gần nhất bằng key của leader
+      description: Chỉ chạy khi bấm. Prompt đã che secret gửi qua LlmService, tối đa 1500 ký tự mỗi prompt; ghi audit. Kết quả riêng theo người bấm, ghi đè bản trước trong project và locale.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromptDigestRequest'
+      responses:
+        '200':
+          description: Tối đa ba ý, tham chiếu prompt do server kiểm tra.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptDigest'
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          description: Không có prompt (no_prompts) hoặc thiếu key (llm_key_missing).
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Error'
+        '502':
+          description: Nhà cung cấp AI lỗi hoặc đầu ra không hợp lệ (llm_bad_output).
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Error'
+components:
+  parameters:
+    From:
+      name: from
+      in: query
+      required: true
+      description: Đầu khoảng, tối đa 90 ngày so với to.
+      schema: { type: string, format: date-time }
+    To:
+      name: to
+      in: query
+      required: true
+      description: Cuối khoảng, không bao gồm thời điểm này.
+      schema: { type: string, format: date-time }
+    PromptUserId:
+      name: userId
+      in: query
+      schema: { type: string, format: uuid }
+    Search:
+      name: q
+      in: query
+      description: Tìm toàn văn chỉ trong prompt người dùng.
+      schema: { type: string, minLength: 1, maxLength: 200 }
+  schemas:
+    ProjectPromptCharts:
+      type: object
+      required: [members, workTypes, days]
+      properties:
+        memberDays:
+          description: Số prompt theo thành viên và ngày UTC; ngày không có prompt được bỏ qua.
+          type: array
+          items:
+            type: object
+            required: [userId, date, prompts]
+            properties:
+              userId: { type: string, format: uuid }
+              date: { type: string, format: date }
+              prompts: { type: integer, minimum: 1 }
+        members:
+          type: array
+          items:
+            type: object
+            required: [userId, userName, prompts]
+            properties:
+              userId: { type: string, format: uuid }
+              userName: { type: string }
+              prompts: { type: integer, minimum: 0 }
+        workTypes:
+          type: array
+          items:
+            type: object
+            required: [workType, sessions]
+            properties:
+              workType: { type: [string, 'null'] }
+              sessions: { type: integer, minimum: 0 }
+        days:
+          type: array
+          items:
+            type: object
+            required: [date, sessions]
+            properties:
+              date: { type: string, format: date }
+              sessions: { type: integer, minimum: 0 }
+    ProjectPrompt:
+      type: object
+      required: [sessionId, turnSeq, timestamp, text, userId, userName]
+      properties:
+        sessionId: { type: string, format: uuid }
+        turnSeq: { type: integer, minimum: 0 }
+        timestamp: { type: string, format: date-time }
+        text: { type: string }
+        userId: { type: string, format: uuid }
+        userName: { type: string }
+    ProjectPromptPage:
+      type: object
+      required: [items, nextCursor, members]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectPrompt'
+        nextCursor: { type: [string, 'null'] }
+        members:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+    PromptDigestRequest:
+      type: object
+      additionalProperties: false
+      required: [from, to, locale]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        userId: { type: string, format: uuid }
+        q: { type: string, minLength: 1, maxLength: 200 }
+        locale: { type: string, enum: [vi, en] }
+    PromptDigest:
+      type: object
+      required: [createdAt, sampledCount, hasMore, items]
+      properties:
+        createdAt: { type: string, format: date-time }
+        sampledCount: { type: integer, minimum: 1, maximum: 100 }
+        hasMore: { type: boolean }
+        items:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [text, sources]
+            properties:
+              text: { type: string, maxLength: 220 }
+              sources:
+                type: array
+                minItems: 1
+                maxItems: 3
+                items:
+                  type: object
+                  required: [sessionId, turnSeq, userId, userName]
+                  properties:
+                    sessionId: { type: string, format: uuid }
+                    turnSeq: { type: integer, minimum: 0 }
+                    userId: { type: string, format: uuid }
+                    userName: { type: string }

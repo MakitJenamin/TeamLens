@@ -4,6 +4,73 @@
  */
 
 export interface paths {
+    "/api/v1/projects/{projectId}/prompt-charts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Ba biểu đồ toàn project cho leader
+         * @description Đếm prompt theo thời gian turn; đếm session chính theo thời gian bắt đầu. Ngày theo UTC. Không phân trang, không áp dụng trạng thái đã đọc. Ghi audit số liệu thành viên.
+         */
+        get: operations["getProjectPromptCharts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Prompt người dùng trong session chính, mới nhất trước, chỉ leader
+         * @description Lọc theo thời gian của prompt. Không trả lệnh slash, tool result hay session con. Ghi audit khi đọc prompt người khác.
+         */
+        get: operations["listProjectPrompts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/ai/prompt-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Bản tóm tắt đã lưu của người gọi cho đúng bộ lọc */
+        get: operations["getPromptSummary"];
+        put?: never;
+        /**
+         * Tóm tắt tối đa 100 prompt gần nhất bằng key của leader
+         * @description Chỉ chạy khi bấm. Prompt đã che secret gửi qua LlmService, tối đa 1500 ký tự mỗi prompt; ghi audit. Kết quả riêng theo người bấm, ghi đè bản trước trong project và locale.
+         */
+        post: operations["summarizeProjectPrompts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1916,6 +1983,79 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ProjectPromptCharts: {
+            /** @description Số prompt theo thành viên và ngày UTC; ngày không có prompt được bỏ qua. */
+            memberDays?: {
+                /** Format: uuid */
+                userId: string;
+                /** Format: date */
+                date: string;
+                prompts: number;
+            }[];
+            members: {
+                /** Format: uuid */
+                userId: string;
+                userName: string;
+                prompts: number;
+            }[];
+            workTypes: {
+                workType: string | null;
+                sessions: number;
+            }[];
+            days: {
+                /** Format: date */
+                date: string;
+                sessions: number;
+            }[];
+        };
+        ProjectPrompt: {
+            /** Format: uuid */
+            sessionId: string;
+            turnSeq: number;
+            /** Format: date-time */
+            timestamp: string;
+            text: string;
+            /** Format: uuid */
+            userId: string;
+            userName: string;
+        };
+        ProjectPromptPage: {
+            items: components["schemas"]["ProjectPrompt"][];
+            nextCursor: string | null;
+            members: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
+        };
+        PromptDigest: {
+            /** Format: date-time */
+            createdAt: string;
+            sampledCount: number;
+            hasMore: boolean;
+            items: {
+                text: string;
+                sources: {
+                    /** Format: uuid */
+                    sessionId: string;
+                    turnSeq: number;
+                    /** Format: uuid */
+                    userId: string;
+                    userName: string;
+                }[];
+            }[];
+        };
+        PromptDigestRequest: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** Format: uuid */
+            userId?: string;
+            q?: string;
+            /** @enum {string} */
+            locale: "vi" | "en";
+        };
         /** @description Dạng lỗi chung của mọi endpoint. */
         Error: {
             /**
@@ -3218,7 +3358,7 @@ export interface components {
          * @description Loại kết quả AI (AI_PLAN mục 5).
          * @enum {string}
          */
-        AiKind: "session_summary" | "session_outcome" | "finding_explain" | "weekly_user" | "weekly_team" | "context_suggestions" | "skill_triage" | "skill_content" | "catalog_picks" | "prompt_candidates";
+        AiKind: "session_summary" | "session_outcome" | "finding_explain" | "weekly_user" | "weekly_team" | "prompt_summary" | "context_suggestions" | "skill_triage" | "skill_content" | "catalog_picks" | "prompt_candidates";
         /**
          * @description Loại đối tượng mà kết quả AI nói về.
          * @enum {string}
@@ -3992,6 +4132,13 @@ export interface components {
     };
     parameters: {
         ProjectId: components["schemas"]["Id"];
+        /** @description Đầu khoảng, tối đa 90 ngày so với to. */
+        From: string;
+        /** @description Cuối khoảng, không bao gồm thời điểm này. */
+        To: string;
+        PromptUserId: string;
+        /** @description Tìm toàn văn chỉ trong prompt người dùng. */
+        Search: string;
         UserId: components["schemas"]["Id"];
         RepoId: components["schemas"]["Id"];
         DeviceId: components["schemas"]["Id"];
@@ -4029,6 +4176,158 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getProjectPromptCharts: {
+        parameters: {
+            query: {
+                /** @description Đầu khoảng, tối đa 90 ngày so với to. */
+                from: components["parameters"]["From"];
+                /** @description Cuối khoảng, không bao gồm thời điểm này. */
+                to: components["parameters"]["To"];
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Số liệu đầy đủ trong khoảng đã chọn, ngày không có session có giá trị 0. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPromptCharts"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listProjectPrompts: {
+        parameters: {
+            query: {
+                /** @description Đầu khoảng, tối đa 90 ngày so với to. */
+                from: components["parameters"]["From"];
+                /** @description Cuối khoảng, không bao gồm thời điểm này. */
+                to: components["parameters"]["To"];
+                userId?: components["parameters"]["PromptUserId"];
+                /** @description Tìm toàn văn chỉ trong prompt người dùng. */
+                q?: components["parameters"]["Search"];
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Prompt đã che secret và danh sách người có session trong project. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPromptPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getPromptSummary: {
+        parameters: {
+            query: {
+                /** @description Đầu khoảng, tối đa 90 ngày so với to. */
+                from: components["parameters"]["From"];
+                /** @description Cuối khoảng, không bao gồm thời điểm này. */
+                to: components["parameters"]["To"];
+                userId?: components["parameters"]["PromptUserId"];
+                /** @description Tìm toàn văn chỉ trong prompt người dùng. */
+                q?: components["parameters"]["Search"];
+                locale?: "vi" | "en";
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Không có bản phù hợp thì result là null. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        result: components["schemas"]["PromptDigest"] | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    summarizeProjectPrompts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptDigestRequest"];
+            };
+        };
+        responses: {
+            /** @description Tối đa ba ý, tham chiếu prompt do server kiểm tra. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptDigest"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Không có prompt (no_prompts) hoặc thiếu key (llm_key_missing). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Nhà cung cấp AI lỗi hoặc đầu ra không hợp lệ (llm_bad_output). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;

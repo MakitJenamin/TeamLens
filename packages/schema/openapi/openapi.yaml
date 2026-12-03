@@ -78,6 +78,12 @@ tags:
     description: Thư viện prompt mẫu của project (leader duyệt, thành viên xem).
 
 paths:
+  /api/v1/projects/{projectId}/prompt-charts:
+    $ref: './overview-prompts.yaml#/paths/~1api~1v1~1projects~1{projectId}~1prompt-charts'
+  /api/v1/projects/{projectId}/prompts:
+    $ref: './overview-prompts.yaml#/paths/~1api~1v1~1projects~1{projectId}~1prompts'
+  /api/v1/projects/{projectId}/ai/prompt-summary:
+    $ref: './overview-prompts.yaml#/paths/~1api~1v1~1projects~1{projectId}~1ai~1prompt-summary'
   # health.yaml
   /health:
     $ref: './health.yaml#/paths/~1health'
@@ -290,6 +296,16 @@ components:
 
   # Đăng ký lại schema dùng chung để type sinh ra có tên ổn định (components["schemas"]["User"]...).
   schemas:
+    ProjectPromptCharts:
+      $ref: './overview-prompts.yaml#/components/schemas/ProjectPromptCharts'
+    ProjectPrompt:
+      $ref: './overview-prompts.yaml#/components/schemas/ProjectPrompt'
+    ProjectPromptPage:
+      $ref: './overview-prompts.yaml#/components/schemas/ProjectPromptPage'
+    PromptDigest:
+      $ref: './overview-prompts.yaml#/components/schemas/PromptDigest'
+    PromptDigestRequest:
+      $ref: './overview-prompts.yaml#/components/schemas/PromptDigestRequest'
     Error:
       $ref: './common.yaml#/components/schemas/Error'
     Id:

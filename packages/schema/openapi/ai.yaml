@@ -465,6 +465,7 @@ components:
         - finding_explain
         - weekly_user
         - weekly_team
+        - prompt_summary
         - context_suggestions
         - skill_triage
         - skill_content
