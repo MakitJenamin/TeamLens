@@ -24,7 +24,6 @@ import { MergeUser } from "./merge-user";
 
 const panel = "space-y-4 rounded-xl border bg-card p-4 sm:p-5";
 const row = "flex flex-wrap items-center justify-between gap-3 border-t py-3";
-const select = "h-8 rounded-lg border bg-background px-2 text-sm";
 const value = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
 
 function Field({ label, ...props }: ComponentProps<typeof Input> & { label: string }) {
@@ -235,13 +234,11 @@ export function ProjectAdmin({
   projects,
   project,
   members,
-  users,
   otherPatterns,
 }: {
   projects: ProjectSummary[];
   project: ProjectDetail | null;
   members: Member[];
-  users: User[];
   /** Mẫu repo → tên các project khác cũng khai báo mẫu đó. */
   otherPatterns?: Record<string, string[]>;
 }) {
@@ -296,7 +293,7 @@ export function ProjectAdmin({
         </details>
       </aside>
       {project ? (
-        <ProjectSettings project={project} members={members} users={users} otherPatterns={otherPatterns} />
+        <ProjectSettings project={project} members={members} otherPatterns={otherPatterns} />
       ) : (
         <p className="text-muted-foreground">{t("noProjects")}</p>
       )}
@@ -307,18 +304,14 @@ export function ProjectAdmin({
 function ProjectSettings({
   project,
   members,
-  users,
   otherPatterns = {},
 }: {
   project: ProjectDetail;
   members: Member[];
-  users: User[];
   otherPatterns?: Record<string, string[]>;
 }) {
   const t = useTranslations("admin");
   const path = `/projects/${project.id}`;
-  const memberIds = new Set(members.map((m) => m.userId));
-  const candidates = users.filter((u) => !memberIds.has(u.id));
   return (
     <div className="min-w-0 space-y-5">
       <section className={panel}>
@@ -368,25 +361,6 @@ function ProjectSettings({
         <h2 className="text-lg font-semibold">
           {t("members")} ({members.length})
         </h2>
-        {candidates.length > 0 && (
-          <ActionForm
-            reset
-            variant="default"
-            label={t("addMember")}
-            submit={(data) => api.post(path + "/members", { userId: value(data, "userId") })}
-          >
-            <label className="grid gap-1 text-sm font-medium">
-              {t("pickUser")}
-              <select className={select} name="userId" required>
-                {candidates.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} ({roleLabel(t, u.role)})
-                  </option>
-                ))}
-              </select>
-            </label>
-          </ActionForm>
-        )}
         <ul>
           {members.map((m) => (
             <li className={row} key={m.userId}>

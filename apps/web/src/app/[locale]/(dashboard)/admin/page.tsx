@@ -36,13 +36,12 @@ export default async function AdminPage({ params, searchParams }: PageProps<"/[l
   } else {
     const projects = await serverApi<ProjectSummary[]>("/projects");
     const selected = projects.find((p) => p.id === query.project) ?? projects[0];
-    const [project, members, users] = selected
+    const [project, members] = selected
       ? await Promise.all([
           serverApi<ProjectDetail>(`/projects/${selected.id}`),
           serverApi<Member[]>(`/projects/${selected.id}/members`),
-          serverApi<User[]>("/users"),
         ])
-      : [null, [], []];
+      : [null, []];
     // Mẫu repo trùng với project khác: session khớp chỉ vào một project, nên cần cảnh báo.
     const otherPatterns: Record<string, string[]> = {};
     if (project) {
@@ -59,7 +58,6 @@ export default async function AdminPage({ params, searchParams }: PageProps<"/[l
         projects={projects}
         project={project}
         members={members}
-        users={users}
       />
     );
   }
