@@ -1,0 +1,126 @@
+% TeamLens — Hướng dẫn sử dụng (1 trang A4)
+% Biên dịch bằng XeLaTeX:  xelatex huong-dan-su-dung.tex   (hoặc: tectonic huong-dan-su-dung.tex)
+\documentclass[11pt,a4paper]{article}
+
+% ---- Điền trước khi nộp ----
+\newcommand{\ProductURL}{https://teamlens.example.com}
+\newcommand{\DemoEmail}{leader@teamlens.local}
+\newcommand{\DemoPassword}{teamlens123}
+\newcommand{\RepoURL}{https://github.com/MakitJenamin/TeamLens}
+% -----------------------------
+
+\usepackage[a4paper,hmargin=2cm,vmargin=1.5cm]{geometry}
+\usepackage{fontspec}
+\usepackage[vietnamese]{babel}
+% Latin Modern: bộ chữ mặc định của LaTeX trong bài báo khoa học, đủ dấu tiếng Việt
+\setmainfont{lmroman10}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{lmmono10}[Extension=.otf,UprightFont=*-regular]
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{tabularx}
+\usepackage[skins]{tcolorbox}
+\usepackage[colorlinks,urlcolor=accent,linkcolor=accent]{hyperref}
+
+% Một màu chủ đạo, một màu nền nhạt; thân chữ giữ màu đen
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{tint}{HTML}{EEF3F8}
+\definecolor{muted}{HTML}{55606E}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+\titleformat{\section}{\large\bfseries\color{accent}}{}{0pt}{}[\vspace{3pt}{\color{accent!30}\titlerule[0.6pt]}]
+\titlespacing*{\section}{0pt}{14pt}{7pt}
+\setcounter{secnumdepth}{0}
+
+\setlist[enumerate]{leftmargin=1.5em,itemsep=7pt,parsep=0pt,topsep=0pt,
+  label={\color{accent}\bfseries\arabic*.}}
+
+% Khối lệnh dùng chung: nền nhạt, chữ đơn cách
+\newtcolorbox{cmd}{enhanced,colback=tint,frame hidden,arc=2pt,boxsep=0pt,
+  left=7pt,right=7pt,top=4pt,bottom=4pt,before skip=5pt,after skip=0pt,
+  fontupper=\ttfamily\fontsize{9.4}{11.6}\selectfont}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\ui}[1]{\textit{#1}}
+% Ghi chú ngắn dưới một bước
+\newcommand{\note}[1]{\par\vspace{4pt}{\small #1}}
+\arrayrulecolor{accent}
+
+\begin{document}
+
+{\LARGE\bfseries\color{accent} TeamLens}\hfill{\large\color{muted} Hướng dẫn sử dụng}
+
+\vspace{12pt}
+\begin{tcolorbox}[enhanced,colback=tint,frame hidden,borderline west={3pt}{0pt}{accent},
+  arc=2pt,left=10pt,right=8pt,top=7pt,bottom=7pt]
+\begin{tabularx}{\linewidth}{@{}l@{\hspace{2em}}X@{}}
+\textbf{Link sản phẩm} & \url{\ProductURL} \\[2pt]
+\textbf{Email}         & \code{\DemoEmail} \\[2pt]
+\textbf{Mật khẩu}      & \code{\DemoPassword} \\[2pt]
+\textbf{Mã nguồn}      & \url{\RepoURL}
+\end{tabularx}
+\end{tcolorbox}
+
+\section{Leader dựng server}
+
+\begin{enumerate}
+\item \textbf{Chuẩn bị} VPS Ubuntu (khoảng 20 GB SSD) và tên miền trỏ về IP của VPS.
+  \note{Chưa có tên miền thì tạo miễn phí ở \href{https://www.duckdns.org}{DuckDNS}. Chọn tên dùng lâu dài, đổi tên thì cả nhóm phải cài lại.}
+\item \textbf{Mở cổng.} SSH vào VPS bằng root rồi chạy
+\begin{cmd}
+apt update \&\& apt install -y ufw\\
+ufw allow OpenSSH \&\& ufw allow 80/tcp \&\& ufw allow 443/tcp \&\& ufw enable
+\end{cmd}
+  \note{Không dùng \code{snap install ufw}, bản snap chặn Docker ra mạng. Nhà cung cấp có tường lửa trên web (AWS, Google Cloud, Azure) thì mở thêm TCP 80 và 443 ở đó.}
+\item \textbf{Cài server.} Chạy lệnh dưới, nhập tên miền khi được hỏi rồi nhấn Enter hai lần
+\begin{cmd}
+git clone \RepoURL.git \&\& cd TeamLens \&\& ./setup.sh
+\end{cmd}
+\item \textbf{Mở} \code{https://<tên miền>}. Tạo tài khoản leader và project, rồi khai báo repo của project
+  (vd.\ \code{github.com/congty/<tên project>}).
+\item \textbf{Nối máy Windows của leader} để session của leader cũng lên dashboard. Mở PowerShell, chạy lệnh hiện ở bước cuối trên web
+\begin{cmd}
+irm \RepoURL/releases/latest/download/install.ps1 | iex\\
+tl join https://<tên miền>/d/<mã>
+\end{cmd}
+  \note{Lệnh hết hạn sau 30 phút, lấy lại ở \ui{Của tôi}, mục \ui{Thêm máy}.}
+\item \textbf{Gửi link mời} ở bước cuối trên web cho cả nhóm.
+\end{enumerate}
+
+\section{Thành viên tham gia}
+
+\begin{enumerate}
+\item \textbf{Tải CLI.} Mở PowerShell trên Windows
+\begin{cmd}
+irm \RepoURL/releases/latest/download/install.ps1 | iex
+\end{cmd}
+\item \textbf{Tham gia} bằng link mời leader gửi, nhấn Enter tới hết
+\begin{cmd}
+tl join <link mời>
+\end{cmd}
+\end{enumerate}
+
+\section{Dùng hằng ngày}
+
+\begin{tabularx}{\linewidth}{@{}l@{\hspace{1.5em}}X l@{\hspace{1.5em}}X@{}}
+\code{tl open}        & Mở dashboard      & \code{tl preview}                 & Xem nội dung sắp gửi \\
+\code{tl status}      & Xem trạng thái    & \code{tl pause}, \code{tl resume} & Tạm dừng, gửi tiếp \\
+\code{tl mcp install} & Nối agent mới cài & \code{tl update}                  & Cập nhật \code{tl}
+\end{tabularx}
+
+\section{Hỏi TeamLens qua MCP}
+
+Hỏi thẳng trong agent, ví dụ
+\begin{cmd}
+\rmfamily\itshape\fontsize{10.95}{14}\selectfont
+``Session hôm qua của tôi có lỗi gì?''\\
+``Tuần này ai dẫn đầu?''\\
+``Soạn rule bắt prompt thiếu context.''
+\end{cmd}
+
+\end{document}
