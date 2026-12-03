@@ -1,4 +1,73 @@
 paths:
+  /api/v1/projects/{projectId}/custom-skills/habits:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/ProjectId'
+    post:
+      operationId: analyzeMemberSkillHabits
+      tags: [skills]
+      summary: Suggest up to three skills from one member's recent prompts
+      description: Leader-only explicit AI action using caller key. Reads only the selected member in this project, at most 24 redacted prompts capped at 800 characters each. Requires at least three prompts across two sessions. Suggestions cite at least two distinct supplied sessions, validated by the server. Private result is replaced on reanalysis; never publishes a skill.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [userId]
+              properties:
+                userId: { type: string, format: uuid }
+                days: { type: integer, enum: [7, 30, 90], default: 30 }
+                locale: { type: string, enum: [vi, en], default: vi }
+      responses:
+        '200':
+          description: Private evidence-backed suggestions; empty when no recurring pattern found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [analysisId, userId, days, promptsUsed, suggestions]
+                properties:
+                  analysisId: { type: string, format: uuid }
+                  userId: { type: string, format: uuid }
+                  days: { type: integer }
+                  promptsUsed: { type: integer, maximum: 24 }
+                  suggestions:
+                    type: array
+                    maxItems: 3
+                    items:
+                      type: object
+                      required: [name, reason, requirement, sessionIds]
+                      properties:
+                        name: { type: string, maxLength: 80 }
+                        reason: { type: string, maxLength: 500 }
+                        requirement: { type: string, maxLength: 2000 }
+                        sessionIds:
+                          type: array
+                          minItems: 2
+                          maxItems: 4
+                          uniqueItems: true
+                          items: { type: string, format: uuid }
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '409':
+          description: llm_key_missing or insufficient_habit_data
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Error'
+        '502':
+          description: Standard llm provider errors or llm_bad_output
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Error'
   /api/v1/projects/{projectId}/custom-skills/draft:
     parameters:
       - $ref: './common.yaml#/components/parameters/ProjectId'
@@ -21,6 +90,15 @@ paths:
                 requirement: { type: string, minLength: 10, maxLength: 4000 }
                 useTeamPrompts: { type: boolean, default: false }
                 previousMarkdown: { type: string, maxLength: 65536 }
+                habitSource:
+                  type: object
+                  additionalProperties: false
+                  description: Use a suggestion from the caller's latest private member analysis. Cannot combine with useTeamPrompts. Stale or removed evidence returns 409 habit_analysis_expired.
+                  required: [userId, analysisId, suggestionIndex]
+                  properties:
+                    userId: { type: string, format: uuid }
+                    analysisId: { type: string, format: uuid }
+                    suggestionIndex: { type: integer, minimum: 0, maximum: 2 }
                 locale: { type: string, enum: [vi, en], default: vi }
       responses:
         '200':

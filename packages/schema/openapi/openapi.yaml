@@ -80,6 +80,8 @@ tags:
 paths:
   /api/v1/projects/{projectId}/custom-skills/draft:
     $ref: './skill-library.yaml#/paths/~1api~1v1~1projects~1{projectId}~1custom-skills~1draft'
+  /api/v1/projects/{projectId}/custom-skills/habits:
+    $ref: './skill-library.yaml#/paths/~1api~1v1~1projects~1{projectId}~1custom-skills~1habits'
   /api/v1/skill-catalog:
     $ref: './skill-library.yaml#/paths/~1api~1v1~1skill-catalog'
   /api/v1/projects/{projectId}/custom-skills:
