@@ -1,7 +1,7 @@
 {
   "title": "Skill library",
   "emptyGroup": "This project has no custom skills yet.",
-  "add": "Add skill",
+  "add": "Import existing skill",
   "search": "Search skill names or descriptions",
   "source": "Skill source",
   "allSources": "All sources",
@@ -9,7 +9,6 @@
   "loadingCatalog": "Loading catalogs…",
   "catalogError": "Some catalogs could not be loaded.",
   "retry": "Retry",
-  "customError": "Could not load project skills. Retry",
   "removeError": "Could not remove the skill. Try again.",
   "empty": "No matching skills.",
   "details": "View skill",

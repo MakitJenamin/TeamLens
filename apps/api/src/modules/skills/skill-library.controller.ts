@@ -13,6 +13,10 @@ import { CurrentUser, type AuthUser } from '../../common/auth-context.js';
 import { LeaderOnly, ProjectAccess } from '../access/access.guards.js';
 import { SkillCatalogService } from './skill-catalog.service.js';
 import { CustomSkillsService } from './custom-skills.service.js';
+import {
+  CustomSkillDraftService,
+  draftInput,
+} from './custom-skill-draft.service.js';
 
 export const customSkillBody = z.union([
   z.strictObject({ markdown: z.string().min(1).max(65536) }),
@@ -35,7 +39,19 @@ export class SkillLibraryController {
 export class CustomSkillsController {
   constructor(
     @Inject(CustomSkillsService) private readonly skills: CustomSkillsService,
+    @Inject(CustomSkillDraftService)
+    private readonly drafts: CustomSkillDraftService,
   ) {}
+  @Post('draft')
+  @LeaderOnly()
+  @HttpCode(200)
+  draft(
+    @CurrentUser() user: AuthUser,
+    @Param('projectId') projectId: string,
+    @Body({ schema: draftInput }) body: z.infer<typeof draftInput>,
+  ) {
+    return this.drafts.generate(user, projectId, body);
+  }
   @Get()
   list(@Param('projectId') projectId: string) {
     return this.skills.list(projectId);

@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { jsonResponse, renderWithProviders } from "@/test/utils";
 import { SkillLibrary } from "./skill-library";
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, ...props }: { href: string } & React.ComponentProps<"a">) => <a href={href} {...props} />,
+}));
 
 const catalog = {
   entries: [
@@ -40,7 +43,7 @@ it("hiện cả hai catalog không cần AI và lọc tên/nguồn", async () =>
   expect(screen.getByText("write-tests")).toBeVisible();
   expect(screen.queryByText("review-code")).not.toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: "Thêm skill" }),
+    screen.queryByRole("button", { name: "Nhập skill có sẵn" }),
   ).not.toBeInTheDocument();
   await userEvent.selectOptions(
     screen.getByLabelText("Nguồn skill"),
@@ -85,7 +88,7 @@ it("leader nhập link GitHub đúng endpoint và hiển thị skill vừa lưu"
       );
     });
   renderWithProviders(<SkillLibrary projectId="p" isLeader />);
-  await userEvent.click(screen.getByRole("button", { name: "Thêm skill" }));
+  await userEvent.click(screen.getByRole("button", { name: "Nhập skill có sẵn" }));
   await userEvent.click(screen.getByRole("button", { name: "Link GitHub" }));
   await userEvent.type(
     screen.getByLabelText("Link đến SKILL.md"),

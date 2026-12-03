@@ -1,7 +1,7 @@
 {
   "title": "Thư viện skill",
   "emptyGroup": "Project chưa có skill riêng.",
-  "add": "Thêm skill",
+  "add": "Nhập skill có sẵn",
   "search": "Tìm tên hoặc mô tả skill",
   "source": "Nguồn skill",
   "allSources": "Tất cả nguồn",
@@ -9,7 +9,6 @@
   "loadingCatalog": "Đang tải catalog…",
   "catalogError": "Một số catalog chưa tải được.",
   "retry": "Thử lại",
-  "customError": "Không tải được skill của project. Thử lại",
   "removeError": "Không xóa được skill. Thử lại.",
   "empty": "Không tìm thấy skill phù hợp.",
   "details": "Xem skill",

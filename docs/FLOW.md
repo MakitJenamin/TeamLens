@@ -2,6 +2,8 @@
 
 ## Skill Finder — thư viện và skill riêng (2026-12-03)
 
+- Tạo skill bằng AI: leader nhập yêu cầu, chọn tham khảo team nếu muốn, nhận bản nháp riêng qua `custom-skills/draft`. Chỉ khi bấm lưu mới xuất bản vào `custom_skills`. Bản nháp dùng key BYO và schema JSON, tùy chọn team giới hạn 8 prompt/30 ngày/600 ký tự; có audit và xóa bản nháp dẫn xuất khi xóa chủ prompt. Web hỗ trợ yêu cầu chỉnh sửa, sửa Markdown trực tiếp và tải file; nhập skill thủ công/link vẫn giữ riêng.
+
 - Trang Skill Finder đọc catalog trực tiếp không qua AI, có tìm kiếm và lọc nguồn. Mỗi nguồn lỗi được báo riêng; các nguồn đọc được vẫn hiển thị. Catalog giữ cache 6 giờ và giới hạn 600 file/nguồn như trước.
 - Leader thêm skill vào project bằng nội dung `SKILL.md` hoặc link GitHub công khai tới file. API kiểm nội dung/dung lượng/secret trước khi lưu vào `custom_skills`; quyền project được kiểm trên mọi thao tác. Member trong project xem/tải, leader xóa với xác nhận. Nhập link là lưu bản sao, không chạy code hay cài skill.
 - Contract `skill-library.yaml` và migration `0012_useful_darkhawk` nằm ở commit riêng trước phần API/web. Kiểm tra API e2e gồm quyền, tách project, tên trùng, nhập GitHub, nguồn catalog lỗi và audit; web kiểm tìm/lọc và thêm bằng link.

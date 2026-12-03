@@ -1,0 +1,23 @@
+{
+  "title": "Tạo skill bằng AI",
+  "requirement": "Bạn muốn skill làm gì?",
+  "placeholder": "Team dùng NestJS. Tạo skill review API, kiểm tra phân quyền, validation và test.",
+  "team": "Tham khảo prompt gần đây của team",
+  "requestDisclosure": "Yêu cầu và bản nháp khi chỉnh sửa sẽ được gửi cho AI bạn đã cấu hình.",
+  "teamDisclosure": "Gửi thêm tối đa 8 prompt đã che secret trong 30 ngày, mỗi prompt tối đa 600 ký tự. Đổi lựa chọn này sẽ xóa bản nháp đang mở.",
+  "preview": "Bản nháp SKILL.md",
+  "usedPrompts": "Đã tham khảo {count} prompt",
+  "requestOnly": "Từ yêu cầu của bạn",
+  "revision": "Yêu cầu chỉnh sửa (tùy chọn)",
+  "revisionPlaceholder": "Thêm kiểm tra SQL injection và rút ngắn các bước.",
+  "noPrompts": "Chưa có prompt phù hợp trong 30 ngày. Tắt tham khảo prompt team để tiếp tục.",
+  "keyError": "Không kiểm tra được cấu hình AI. Thử lại",
+  "checkingKey": "Đang kiểm tra cấu hình AI…",
+  "addKey": "Thêm API key AI",
+  "generate": "Tạo bản nháp",
+  "revise": "Chỉnh bản nháp bằng AI",
+  "generating": "Đang tạo bản nháp…",
+  "save": "Lưu vào project",
+  "saving": "Đang lưu…",
+  "saveDisclosure": "Chỉ chia sẻ với thành viên khi bạn lưu vào project. Kiểm tra nội dung trước khi lưu."
+}
