@@ -85,6 +85,13 @@
       "when": 1796039956537,
       "tag": "0011_device_links",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796274891068,
+      "tag": "0012_useful_darkhawk",
+      "breakpoints": true
     }
   ]
 }
