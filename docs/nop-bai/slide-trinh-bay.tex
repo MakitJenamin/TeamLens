@@ -1,0 +1,230 @@
+% TeamLens — Slide trình bày (tối đa 10 trang)
+% Biên dịch bằng XeLaTeX:  xelatex slide-trinh-bay.tex   (hoặc: tectonic slide-trinh-bay.tex)
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---- Điền trước khi nộp ----
+\newcommand{\TeamName}{Tên đội}
+\newcommand{\ProductURL}{https://teamlens.example.com}
+\newcommand{\RepoURL}{https://github.com/MakitJenamin/TeamLens}
+% -----------------------------
+
+\usepackage{fontspec}
+\usepackage[vietnamese]{babel}
+% Cùng bộ chữ với tài liệu hướng dẫn: Latin Modern
+\setmainfont{lmroman10}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{lmroman10}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{lmmono10}[Extension=.otf,UprightFont=*-regular]
+\usefonttheme{serif}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{booktabs}
+\usepackage{tabularx}
+
+% Một màu chủ đạo, một màu nền nhạt, giống tài liệu hướng dẫn
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{tint}{HTML}{EEF3F8}
+\definecolor{muted}{HTML}{55606E}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{frametitle}{fg=accent}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{frametitle}{%
+  \vspace{10pt}\insertframetitle\par\vspace{3pt}{\color{accent!30}\rule{\linewidth}{0.6pt}}}
+\setbeamertemplate{footline}{%
+  \hfill{\scriptsize\color{muted}\insertframenumber\,/\,\inserttotalframenumber}\hspace{12pt}\vspace{8pt}}
+\setbeamertemplate{itemize items}{\color{accent}\textbullet}
+\setbeamersize{text margin left=14mm,text margin right=14mm}
+
+\newcommand{\code}[1]{\texttt{#1}}
+% Thẻ nền nhạt dùng chung; \cardh là chiều cao tối thiểu để các thẻ cùng hàng bằng nhau
+\newlength{\cardh}\setlength{\cardh}{17mm}
+\newcommand{\card}[2]{%
+  \begin{tikzpicture}
+    \node[fill=tint,rounded corners=3pt,inner sep=8pt,text width=\linewidth-16pt,
+      align=left,minimum height=\cardh,anchor=north west]
+      {{\bfseries\color{accent}#1}\\[3pt]\small #2};
+  \end{tikzpicture}}
+% Ảnh chụp dashboard: viền mảnh, không vượt quá khung slide
+\newcommand{\shot}[1]{{\setlength{\fboxsep}{0pt}\color{black!15}%
+  \fbox{\includegraphics[width=0.99\linewidth,height=0.75\textheight,keepaspectratio]{#1}}}}
+
+\begin{document}
+
+% 1 ---------------------------------------------------------------
+\begin{frame}[plain]
+  \vfill
+  {\fontsize{40}{44}\selectfont\bfseries\color{accent} TeamLens}\par\vspace{10pt}
+  {\Large Thấy cách cả nhóm làm việc với AI coding agent}\par\vspace{24pt}
+  {\color{accent}\rule{40mm}{1pt}}\par\vspace{10pt}
+  {\large \TeamName}\par\vspace{4pt}
+  {\small\color{muted}\url{\ProductURL}}
+  \vfill
+\end{frame}
+
+% 2 ---------------------------------------------------------------
+\begin{frame}{Vấn đề}
+  AI coding agent đã là công cụ hằng ngày, nhưng hiệu quả giữa các thành viên chênh lệch lớn.
+  Leader thấy task trễ, code kém, mà không thấy nguyên nhân.
+
+  \vspace{10pt}
+  \setlength{\cardh}{14mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \card{Prompt mơ hồ}{Agent đoán ý, làm sai hướng.}\par\vspace{6pt}
+      \card{Sa vào vòng sửa lỗi}{``vẫn lỗi'', ``sửa tiếp'' hàng chục lượt.}
+    \column{0.48\textwidth}
+      \card{Thiếu context}{Không chỉ file, không nói tiêu chí.}\par\vspace{6pt}
+      \card{Không kiểm chứng}{Nhận diff lớn mà không test.}
+  \end{columns}
+
+  \vspace{8pt}
+  {\color{muted}Những thói quen này nằm trong session của agent trên máy từng người, không ai nhìn thấy.}
+\end{frame}
+
+% 3 ---------------------------------------------------------------
+\begin{frame}{Giải pháp}
+  \vspace{4pt}
+  \begin{center}
+  \begin{tikzpicture}[
+      box/.style={fill=tint,rounded corners=3pt,text width=31mm,minimum height=27mm,align=center,inner sep=6pt},
+      arr/.style={-{Stealth[length=7pt]},thick,accent}]
+    \node[box] (a) {{\bfseries\color{accent}1. Thu}\\[4pt]\small CLI \code{tl} đọc session của 7 agent, che secret ngay trên máy};
+    \node[box,right=8mm of a] (b) {{\bfseries\color{accent}2. Chấm}\\[4pt]\small 37 quy tắc, 5 nhóm kỹ năng, điểm theo tuần};
+    \node[box,right=8mm of b] (c) {{\bfseries\color{accent}3. Kèm cặp}\\[4pt]\small Dashboard cho leader, MCP cho agent, AI khi cần};
+    \draw[arr] (a) -- (b); \draw[arr] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}
+
+  \vspace{6pt}
+  \begin{itemize}\setlength{\itemsep}{3pt}
+    \item \textbf{Leader} thấy thói quen cần sửa, theo dõi tiến bộ theo tuần.
+    \item \textbf{Thành viên} xem dữ liệu của chính mình để tự cải thiện.
+  \end{itemize}
+  \vspace{6pt}
+  {\small\color{muted}Claude Code, Codex, GitHub Copilot, Antigravity, Kilo Code, Kiro, Hermes Agent}
+\end{frame}
+
+% 4 ---------------------------------------------------------------
+\begin{frame}{Chấm điểm 5 nhóm kỹ năng}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.52\textwidth}
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabularx}{\linewidth}{@{}Xr@{}}
+        \toprule
+        \textbf{Nhóm kỹ năng} & \textbf{Quy tắc} \\
+        \midrule
+        Chất lượng prompt   & 10 \\
+        Cung cấp context    & 8 \\
+        Vòng sửa lỗi        & 5 \\
+        Quản lý session     & 9 \\
+        Kiểm chứng kết quả  & 5 \\
+        \midrule
+        \textbf{Tổng}       & \textbf{37} \\
+        \bottomrule
+      \end{tabularx}
+    \column{0.42\textwidth}
+      \small
+      \textbf{Ví dụ quy tắc}\par\vspace{4pt}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item Prompt đầu mơ hồ
+        \item Không chỉ file liên quan
+        \item Bỏ qua mọi xác nhận
+        \item Thay đổi lớn chưa xem lại
+        \item Không test sau khi sửa
+      \end{itemize}
+      \vspace{8pt}
+      {\color{muted}Mỗi vấn đề trỏ tới đúng lượt trong session. Leader thêm quy tắc riêng và chạy thử trước khi bật.}
+  \end{columns}
+\end{frame}
+
+% 5 ---------------------------------------------------------------
+\begin{frame}{Tổng quan nhóm}
+  \begin{center}\shot{img/overview.png}\end{center}
+\end{frame}
+
+% 6 ---------------------------------------------------------------
+\begin{frame}{Đọc lại một session}
+  \begin{center}\shot{img/session.png}\end{center}
+\end{frame}
+
+% 7 ---------------------------------------------------------------
+\begin{frame}{Bảng xếp hạng, AI và MCP}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.52\textwidth}
+      \shot{img/leaderboard.png}
+    \column{0.43\textwidth}
+      \textbf{\color{accent}AI khi bấm}\par\vspace{3pt}
+      {\small Tóm tắt session, báo cáo tuần, đề xuất file hướng dẫn cho agent, gợi ý và tạo skill. Mỗi người dùng API key của mình.}
+
+      \vspace{10pt}
+      \textbf{\color{accent}Hỏi qua MCP}\par\vspace{4pt}
+      \begin{tikzpicture}
+        \node[fill=tint,rounded corners=3pt,inner sep=7pt,text width=\linewidth-14pt,align=left]
+          {\small\itshape ``Session hôm qua của tôi có lỗi gì?''\\[2pt]
+           ``Tuần này ai dẫn đầu?''\\[2pt]
+           ``Soạn rule bắt prompt thiếu context.''};
+      \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% 8 ---------------------------------------------------------------
+\begin{frame}{Quyền riêng tư đặt lên đầu}
+  \vspace{6pt}
+  \setlength{\cardh}{20mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \card{Chỉ repo đã khai báo}{Session ngoài phạm vi không rời máy, kể cả metadata.}\par\vspace{6pt}
+      \card{Che secret trên máy}{Mật khẩu, key, đường dẫn cá nhân bị che trước khi gửi. \code{tl preview} cho xem đúng nội dung sẽ gửi.}
+    \column{0.48\textwidth}
+      \card{Có đồng ý, có nhật ký}{Thành viên đồng ý khi tham gia. Mỗi lần leader mở session của người khác đều được ghi lại.}\par\vspace{6pt}
+      \card{Dữ liệu ở server của nhóm}{Tự host. Tạm dừng, rút đồng ý hoặc xóa dữ liệu bất cứ lúc nào.}
+  \end{columns}
+\end{frame}
+
+% 9 ---------------------------------------------------------------
+\begin{frame}{Kiến trúc và công nghệ}
+  \vspace{2pt}
+  \begin{center}
+  \begin{tikzpicture}[
+      box/.style={fill=tint,rounded corners=3pt,text width=32mm,minimum height=13mm,align=center,inner sep=5pt,font=\small},
+      arr/.style={-{Stealth[length=6pt]},thick,accent}]
+    \node[box] (cli) {{\bfseries\color{accent}Máy thành viên}\\[2pt]\footnotesize CLI \code{tl} (Rust)};
+    \node[box,right=10mm of cli] (api) {{\bfseries\color{accent}Server tự host}\\[2pt]\footnotesize NestJS, Postgres 16};
+    \node[box,right=10mm of api,yshift=8mm] (web) {{\bfseries\color{accent}Dashboard}\\[2pt]\footnotesize Next.js, shadcn/ui};
+    \node[box,right=10mm of api,yshift=-8mm] (mcp) {{\bfseries\color{accent}Agent qua MCP}\\[2pt]\footnotesize Claude Code, Codex};
+    \draw[arr] (cli) -- (api);
+    \draw[arr] (api.east) -- (web.west); \draw[arr] (api.east) -- (mcp.west);
+  \end{tikzpicture}
+  \end{center}
+
+  \vspace{4pt}
+  \begin{itemize}\setlength{\itemsep}{3pt}
+    \item \textbf{Cài server} bằng \code{./setup.sh} trên VPS (Docker Compose).
+    \item \textbf{Tham gia} bằng \code{tl join <link mời>} trên Windows.
+    \item \textbf{Contract} OpenAPI 3.1 dùng chung cho CLI, API, web.
+  \end{itemize}
+\end{frame}
+
+% 10 --------------------------------------------------------------
+\begin{frame}{Đội ngũ}
+  \vspace{4pt}
+  {\Large\bfseries \TeamName}\par\vspace{12pt}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.31\textwidth}\card{Họ tên}{Vai trò\\Phần phụ trách}
+    \column{0.31\textwidth}\card{Họ tên}{Vai trò\\Phần phụ trách}
+    \column{0.31\textwidth}\card{Họ tên}{Vai trò\\Phần phụ trách}
+  \end{columns}
+
+  \vfill
+  \begin{tabular}{@{}l@{\hspace{2em}}l@{}}
+    \textbf{Dùng thử} & \url{\ProductURL} \\[2pt]
+    \textbf{Mã nguồn} & \url{\RepoURL}
+  \end{tabular}
+  \vspace{6pt}
+\end{frame}
+
+\end{document}

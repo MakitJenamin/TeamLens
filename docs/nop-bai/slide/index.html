@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>TeamLens — Slide trình bày</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Hệ thiết kế theo mẫu "Purple and White Modern Startup Pitch Deck" (Canva) */
+  :root {
+    --night: #120a33;
+    --night-2: #2b2350;
+    --ink: #160e3d;
+    --lav: #e2d9f8;
+    --fog: #efeff3;
+    --violet: #5a3fc8;
+    --violet-deep: #2a186e;
+    --lilac: #b7a1ff;
+    --muted-d: #c9c3e6;
+    --muted-l: #4a4466;
+  }
+  @page { size: 1920px 1080px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; }
+  body { font-family: "Be Vietnam Pro", sans-serif; -webkit-font-smoothing: antialiased; }
+
+  .slide { width: 1920px; height: 1080px; position: relative; overflow: hidden; page-break-after: always; }
+  .dark  { color: #fff; background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.028) 0 2px, transparent 2px 272px),
+      linear-gradient(180deg, #120a33 0%, #150c3c 55%, #2d2552 100%); }
+  .light { color: var(--ink); background:
+      repeating-linear-gradient(90deg, rgba(90,63,200,.035) 0 2px, transparent 2px 272px),
+      linear-gradient(180deg, #ddd2f7 0%, #ece9f5 30%, #efeff3 70%, #e6dff6 100%); }
+
+  /* đầu trang */
+  .head { position: absolute; left: 130px; right: 130px; top: 56px; height: 64px; display: flex; align-items: center; z-index: 5; }
+  .brand { display: flex; align-items: center; gap: 16px; font-weight: 600; font-size: 30px; letter-spacing: -.01em; }
+  .logo { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, #8f74ff, #5a3fc8); color: #fff; }
+  .logo svg { width: 28px; height: 28px; stroke-width: 2.2; }
+  .pills { margin-left: auto; display: flex; gap: 14px; }
+  .pill { height: 54px; padding: 0 30px; border-radius: 999px; display: inline-flex; align-items: center; font-weight: 500; font-size: 23px; white-space: nowrap; }
+  .dark .pill.o  { border: 2px solid rgba(255,255,255,.55); }
+  .dark .pill.f  { background: #f1eef9; color: var(--ink); }
+  .light .pill.o { border: 2px solid rgba(22,14,61,.55); }
+  .light .pill.f { background: var(--ink); color: #fff; }
+
+  h1.title { font-weight: 500; font-size: 150px; line-height: 1; letter-spacing: -.045em; }
+  .body-d { font-size: 27px; line-height: 1.5; color: var(--muted-d); }
+  .body-l { font-size: 27px; line-height: 1.5; color: var(--muted-l); }
+
+  /* khung ảnh bo góc + lớp chồng phía sau */
+  .shot { position: absolute; border-radius: 30px; overflow: hidden; border: 2px solid rgba(255,255,255,.35); background: #0b0b10; }
+  .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ghost { position: absolute; border-radius: 30px; overflow: hidden; opacity: .45; border: 2px solid rgba(255,255,255,.3); }
+  .ghost img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.7) blur(3px); }
+
+  /* thẻ */
+  .card-o { position: absolute; border-radius: 28px; padding: 40px 44px; }
+  .dark  .card-o { border: 2px solid rgba(255,255,255,.75); background: rgba(18,10,51,.55); }
+  .light .card-o { border: 2px solid rgba(22,14,61,.7); background: rgba(239,239,243,.75); }
+  .card-w { position: absolute; border-radius: 28px; padding: 40px 44px; background: linear-gradient(180deg,#fbfaff,#e4e0f0); color: var(--ink); border: 2px solid #fff; }
+  .card-v { position: absolute; border-radius: 28px; padding: 40px 44px; color: #fff; border: 2px solid rgba(255,255,255,.55);
+            background: linear-gradient(160deg, #6b4fe0 0%, #3a2393 55%, #22125e 100%); box-shadow: 0 30px 80px rgba(42,24,110,.45); }
+  .card-h { font-weight: 500; font-size: 46px; letter-spacing: -.025em; line-height: 1.1; }
+  .rule { height: 2px; margin: 24px 0 22px; opacity: .55; background: currentColor; }
+  .card-p { font-size: 24px; line-height: 1.5; font-style: italic; }
+  .card-p b { font-style: normal; }
+
+  .mono { font-family: "JetBrains Mono", monospace; }
+  .term { border-radius: 30px; overflow: hidden; background: #0d0a1c; border: 2px solid rgba(255,255,255,.35); position: absolute; }
+  .term .bar { height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 22px; background: #1b1638; }
+  .term .bar span { width: 14px; height: 14px; border-radius: 50%; background: #5a4f8a; }
+  .term .bar .t { width: auto; height: auto; background: none; margin-left: 14px; font: 600 18px "JetBrains Mono", monospace; color: #9a92c4; }
+  .term pre { font: 400 22px/1.55 "JetBrains Mono", monospace; color: #e8e4ff; padding: 28px 36px; white-space: pre-wrap; }
+  .c-p { color: var(--lilac); } .c-cmd { color: #fff; font-weight: 700; }
+  .c-cyan { color: #6fe0ff; font-weight: 700; } .c-b { font-weight: 700; color: #fff; }
+  .c-g { color: #6ff0a8; } .c-code { color: #6fe0ff; } .c-dim { color: #7a7299; }
+
+  .chip { display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border-radius: 999px; font-weight: 500; font-size: 22px; white-space: nowrap; }
+  .card-v .chip, .dark .chip { border: 2px solid rgba(255,255,255,.6); }
+  .card-w .chip, .light .chip { border: 2px solid rgba(22,14,61,.55); }
+  .li { display: flex; gap: 16px; align-items: flex-start; font-size: 25px; line-height: 1.4; }
+  .li svg { width: 30px; height: 30px; flex: none; margin-top: 2px; stroke-width: 2.2; }
+</style>
+</head>
+<body>
+
+<!-- 1 · BÌA (tối) -->
+<section class="slide dark">
+  <div class="head">
+    <div class="brand"><span class="logo"><i data-lucide="scan-eye"></i></span>TeamLens</div>
+    <div class="pills"><span class="pill f">Tên đội</span><span class="pill o">Trợ lý AI cho đội dev</span></div>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:170px;text-align:center;font-weight:500;font-size:340px;line-height:1;letter-spacing:-.06em;
+              background:linear-gradient(180deg,#d9d6e6 0%,#c9c5da 48%,rgba(201,197,218,.15) 78%,rgba(201,197,218,0) 92%);-webkit-background-clip:text;background-clip:text;color:transparent">TeamLens</div>
+  <!-- ống kính ánh kim -->
+  <svg style="position:absolute;left:660px;top:520px" width="600" height="600" viewBox="0 0 800 800">
+    <defs>
+      <linearGradient id="iri" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffd36e"/><stop offset=".2" stop-color="#ff5fb8"/><stop offset=".42" stop-color="#6b4fff"/>
+        <stop offset=".6" stop-color="#2fd2ff"/><stop offset=".8" stop-color="#5b3fff"/><stop offset="1" stop-color="#ff7ad1"/>
+      </linearGradient>
+      <radialGradient id="core" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset=".35" stop-color="#9f8cff" stop-opacity=".55"/><stop offset="1" stop-color="#1a0f4a" stop-opacity="0"/></radialGradient>
+    </defs>
+    <circle cx="400" cy="400" r="330" fill="none" stroke="url(#iri)" stroke-width="64" opacity=".95"/>
+    <circle cx="400" cy="400" r="235" fill="none" stroke="url(#iri)" stroke-width="30" opacity=".75"/>
+    <circle cx="400" cy="400" r="175" fill="url(#core)"/>
+    <circle cx="400" cy="400" r="330" fill="none" stroke="#fff" stroke-width="3" opacity=".5"/>
+  </svg>
+  <span class="pill o" style="position:absolute;left:150px;top:640px;height:90px;padding:0 44px;font-size:44px;letter-spacing:-.02em">CLI Rust · MCP</span>
+  <span class="pill o" style="position:absolute;right:150px;top:640px;height:90px;padding:0 40px;font-size:38px;letter-spacing:-.02em">Bring Your Own API</span>
+  <div style="position:absolute;left:150px;top:770px;width:480px"><div style="font-size:22px;color:var(--muted-d);margin-bottom:14px">CLI hỗ trợ thu thập</div><div style="display:flex;flex-wrap:wrap;gap:10px"><span class="chip" style="font-size:20px;height:40px;padding:0 18px">Claude Code</span><span class="chip" style="font-size:20px;height:40px;padding:0 18px">Codex</span><span class="chip" style="font-size:20px;height:40px;padding:0 18px">GitHub Copilot</span><span class="chip" style="font-size:20px;height:40px;padding:0 18px">Antigravity</span><span class="chip" style="font-size:20px;height:40px;padding:0 18px">Kiro</span><span class="chip" style="font-size:20px;height:40px;padding:0 18px">Kilo Code</span><span class="chip" style="font-size:20px;height:40px;padding:0 18px">Hermes Agent</span></div></div>
+  <div style="position:absolute;right:150px;top:770px;width:470px;text-align:right;font-size:32px;line-height:1.4;color:var(--muted-d)">Leader quan sát cách <b style="color:#fff;white-space:nowrap">Thành viên</b> làm việc với AI</div>
+</section>
+
+<!-- 2 · VẤN ĐỀ (tối, như Our Services) -->
+<section class="slide dark">
+  <div class="head">
+    <div class="brand"><span class="logo"><i data-lucide="scan-eye"></i></span>TeamLens</div>
+    <div class="pills"><span class="pill o">01</span><span class="pill f">Vấn đề</span><span class="pill o">Tên đội</span></div>
+  </div>
+  <h1 class="title" style="position:absolute;left:0;right:0;top:170px;text-align:center">Leader chỉ thấy PR cuối</h1>
+  <p class="body-d" style="position:absolute;left:330px;right:330px;top:350px;text-align:center">Cả đội code cùng AI agent. Prompt, các vòng sửa, lệnh agent đã chạy đều nằm trong log trên máy từng người. Task trễ, code kém mà không ai biết vì sao.</p>
+  <div class="ghost" style="left:520px;top:530px;width:880px;height:420px"><img src="shots/session.png" style="object-position:0 45%"></div>
+  <div class="shot" style="left:640px;top:500px;width:640px;height:500px"><img src="shots/session.png" style="object-position:28% 55%"></div>
+  <div class="card-w" style="left:210px;top:560px;width:520px;height:380px">
+    <div class="card-h">Log không ai đọc</div><div class="rule"></div>
+    <p class="card-p">Prompt thiếu context, <b>“vẫn lỗi”</b>, <b>“sửa tiếp”</b> hàng chục lượt, diff 512 dòng không test.</p>
+  </div>
+  <div class="card-v" style="left:1190px;top:560px;width:520px;height:380px">
+    <div class="card-h">Không kèm được ai</div><div class="rule"></div>
+    <p class="card-p">Người làm tốt và người kém trông như nhau trên PR. Thói quen xấu cứ lặp lại vì không ai chỉ ra đúng lượt sai.</p>
+  </div>
+</section>
+
+<!-- 3 · GIẢI PHÁP (sáng, như Our Mission) -->
+<section class="slide light">
+  <div class="head">
+    <div class="brand"><span class="logo"><i data-lucide="scan-eye"></i></span>TeamLens</div>
+    <div class="pills"><span class="pill o">02</span><span class="pill f">Giải pháp</span><span class="pill o">Tên đội</span></div>
+  </div>
+  <h1 class="title" style="position:absolute;left:200px;top:170px">TeamLens</h1>
+  <p class="body-l" style="position:absolute;left:200px;top:340px;width:760px">Thu session của AI agent trên máy từng người, chấm theo 37 quy tắc ở 5 nhóm kỹ năng, rồi đưa lên dashboard, MCP và trợ lý AI.</p>
+  <div class="ghost" style="left:1180px;top:160px;width:600px;height:840px"><img src="shots/member.png"></div>
+  <div class="shot" style="left:1110px;top:180px;width:600px;height:810px;box-shadow:0 40px 90px rgba(42,24,110,.3)"><img src="shots/overview.png" style="object-position:30% 0"></div>
+  <div class="card-o" style="left:200px;top:560px;width:440px;height:420px">
+    <div class="card-h">01 · Thu thập</div><div class="rule"></div>
+    <p class="card-p">CLI <b>viết bằng Rust</b> đọc session của 7 agent, che secret ngay trên máy rồi mới gửi.</p>
+  </div>
+  <div class="card-v" style="left:670px;top:600px;width:520px;height:400px">
+    <div class="card-h">02 · Chấm và kèm cặp</div><div class="rule"></div>
+    <p class="card-p">Server trên <b>VPS của leader</b> chấm điểm. Leader thấy thói quen cần sửa, mỗi người tự cải thiện.</p>
+  </div>
+</section>
+
+<!-- 4 · CLI RUST (tối, như Company Overview) -->
+<section class="slide dark">
+  <div class="head">
+    <div class="brand"><span class="logo"><i data-lucide="scan-eye"></i></span>TeamLens</div>
+    <div class="pills"><span class="pill o">03</span><span class="pill f">CLI</span><span class="pill o">Tên đội</span></div>
+  </div>
+  <div class="term" style="left:130px;top:150px;width:1660px;height:500px">
+    <div class="bar"><span></span><span></span><span></span><span class="t">PowerShell · tl.exe</span></div>
+<pre style="columns:2;column-gap:70px;font-size:21px"><span class="c-p">PS&gt;</span> <span class="c-cmd">tl join https://teamlens.congty.com/i/•••</span>
+<span class="c-cyan">══ Tham gia TeamLens ══</span>
+<span class="c-b">Server:</span>   https://teamlens.congty.com
+<span class="c-b">Project:</span>  TeamLens (teamlens)
+<span class="c-b">Repo được gửi:</span>
+  - github.com/makitjenamin/teamlens
+<span class="c-cyan">── Văn bản đồng ý (phiên bản 2026-11-28.1) ──</span>
+<span class="c-dim">Chỉ gửi session trong repo đã đăng ký…</span>
+<span class="c-g">Đã tham gia project TeamLens với tên "Nguyễn Văn An".</span>
+Mở dashboard: <span class="c-code">`tl open`</span>.
+
+<span class="c-p">PS&gt;</span> <span class="c-cmd">tl status</span>
+<span class="c-b">Phiên bản:</span>  tl 0.7.0
+<span class="c-b">Trạng thái:</span> đang thu thập
+<span class="c-b">Agent:</span>      Claude Code (212 file log),
+            Codex (5 file log),
+            Antigravity (8 file log)
+<span class="c-b">Hàng đợi:</span>   trống
+<span class="c-b">Lỗi parse:</span>  không có</pre>
+  </div>
+  <h1 class="title" style="position:absolute;left:130px;top:730px;font-size:140px">CLI viết<br>bằng Rust</h1>
+  <div style="position:absolute;left:1000px;top:850px;width:790px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:30px">
+    <div><div style="font-size:54px;font-weight:500;letter-spacing:-.03em">20,8 MB</div><div class="body-d" style="font-size:22px">RAM chạy nền với 1.200 session</div></div>
+    <div><div style="font-size:54px;font-weight:500;letter-spacing:-.03em">48</div><div class="body-d" style="font-size:22px">loại secret che ngay trên máy</div></div>
+    <div><div style="font-size:54px;font-weight:500;letter-spacing:-.03em">1 lệnh</div><div class="body-d" style="font-size:22px"><span class="mono">tl join</span>, không cần mật khẩu</div></div>
+  </div>
+</section>
+
+<!-- 5 · DASHBOARD (sáng, như Our Vision) -->
+<section class="slide light">
+  <div class="head">
+    <div class="brand"><span class="logo"><i data-lucide="scan-eye"></i></span>TeamLens</div>
+    <div class="pills"><span class="pill o">04</span><span class="pill f">Dashboard</span><span class="pill o">Tên đội</span></div>
+  </div>
+  <div class="ghost" style="left:110px;top:200px;width:700px;height:800px"><img src="shots/leaderboard.png"></div>
+  <div class="shot" style="left:190px;top:170px;width:660px;height:840px;box-shadow:0 40px 90px rgba(42,24,110,.3)"><img src="shots/session.png" style="object-position:30% 0"></div>
+  <h1 class="title" style="position:absolute;left:1010px;top:170px;font-size:130px">Đọc lại<br>từng session</h1>
+  <p class="body-l" style="position:absolute;left:1010px;top:470px;width:780px">Prompt, câu trả lời, lệnh agent đã chạy, code đã sửa. Tổng quan nhóm, hồ sơ từng người, bảng xếp hạng theo tuần.</p>
+  <div class="card-v" style="left:740px;top:640px;width:520px;height:340px">
+    <div class="card-h">Trỏ đúng lượt</div><div class="rule"></div>
+    <p class="card-p">Mỗi vấn đề dẫn tới đúng lượt trong session, có mức cao, trung bình, thấp.</p>
+  </div>
+  <div class="card-o" style="left:1300px;top:690px;width:490px;height:300px">
+    <div class="card-h">5 nhóm kỹ năng</div><div class="rule"></div>
+    <p class="card-p">Prompt, context, vòng sửa lỗi, quản lý session, kiểm chứng.</p>
+  </div>
+</section>
+
+<!-- 6 · TRỢ LÝ AI (tối, như Our Solutions) -->
+<section class="slide dark">
+  <div class="head">
+    <div class="brand"><span class="logo"><i data-lucide="scan-eye"></i></span>TeamLens</div>
+    <div class="pills"><span class="pill o">05</span><span class="pill f">Trợ lý AI</span><span class="pill o">Tên đội</span></div>
+  </div>
+  <div class="shot" style="left:130px;top:170px;width:700px;height:560px"><img src="shots/skills.png" style="width:auto;height:1000px;max-width:none;object-fit:fill;margin:-80px 0 0 -200px"></div>
+  <div class="shot" style="left:380px;top:560px;width:520px;height:440px;border-color:rgba(255,255,255,.7);box-shadow:0 30px 80px rgba(0,0,0,.5)"><img src="shots/prompts.png" style="width:auto;height:1000px;max-width:none;object-fit:fill;margin:-40px 0 0 -200px"></div>
+  <h1 class="title" style="position:absolute;left:960px;top:160px;font-size:140px">Trợ lý AI</h1>
+  <p class="body-d" style="position:absolute;left:960px;top:330px;width:830px">Leader và Thành viên bấm mới chạy, theo <b style="color:#fff">Bring Your Own API</b>, dùng key của chính người bấm. Server không có key chung, key mã hóa AES-GCM, kết quả chỉ người bấm xem được.</p>
+  <div class="card-w" style="left:960px;top:520px;width:430px;height:480px;padding:36px 38px">
+    <div class="card-h" style="font-size:40px">Tính năng</div><div class="rule" style="margin:18px 0"></div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="li" style="font-size:23px"><i data-lucide="file-text"></i>Tóm tắt session</div>
+      <div class="li" style="font-size:23px"><i data-lucide="calendar-range"></i>Báo cáo tuần</div>
+      <div class="li" style="font-size:23px"><i data-lucide="file-code-2"></i>Đề xuất file hướng dẫn agent</div>
+      <div class="li" style="font-size:23px"><i data-lucide="lightbulb"></i>Skill Finder, tạo skill</div>
+      <div class="li" style="font-size:23px"><i data-lucide="user-round-search"></i>Gợi ý skill theo thói quen</div>
+      <div class="li" style="font-size:23px"><i data-lucide="library"></i>Thư viện prompt</div>
+    </div>
+  </div>
+  <div class="card-o" style="left:1420px;top:520px;width:370px;height:480px;padding:36px 34px">
+    <div class="card-h" style="font-size:40px">API key</div><div class="rule" style="margin:18px 0"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <span class="chip" style="font-size:20px;height:42px">Anthropic</span><span class="chip" style="font-size:20px;height:42px">OpenAI</span>
+      <span class="chip" style="font-size:20px;height:42px">DeepSeek</span><span class="chip" style="font-size:20px;height:42px">OpenRouter</span>
+      <span class="chip" style="font-size:20px;height:42px">Ollama</span><span class="chip" style="font-size:20px;height:42px">LM Studio</span>
+    </div>
+    <p class="card-p" style="font-size:21px;margin-top:22px;color:var(--muted-d)">Chặn prompt injection, ép đầu ra theo JSON schema.</p>
+  </div>
+</section>
+
+<!-- 7 · MCP (tối, như Introduction) -->
+<section class="slide dark">
+  <div class="head">
+    <div class="brand"><span class="logo"><i data-lucide="scan-eye"></i></span>TeamLens</div>
+    <div class="pills"><span class="pill o">06</span><span class="pill f">MCP</span><span class="pill o">Tên đội</span></div>
+  </div>
+  <h1 class="title" style="position:absolute;left:0;right:0;top:160px;text-align:center">Hỏi thẳng agent qua MCP</h1>
+  <p class="body-d" style="position:absolute;left:360px;right:360px;top:330px;text-align:center"><span class="mono" style="color:#fff">tl join</span> cài sẵn TeamLens vào agent trên máy. 19 tool đọc session, xếp hạng, hồ sơ, soạn và chạy thử quy tắc, đúng quyền như trên dashboard.</p>
+  <!-- trái: danh sách agent -->
+  <div class="card-w" style="left:70px;top:500px;width:470px;height:500px">
+    <div class="card-h" style="font-size:40px">9 agent</div><div class="rule" style="margin:18px 0"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <span class="chip" style="font-size:20px;height:42px">Claude Code</span><span class="chip" style="font-size:20px;height:42px">Codex</span>
+      <span class="chip" style="font-size:20px;height:42px">Cursor</span><span class="chip" style="font-size:20px;height:42px">GitHub Copilot</span>
+      <span class="chip" style="font-size:20px;height:42px">VS Code</span><span class="chip" style="font-size:20px;height:42px">Kiro</span>
+      <span class="chip" style="font-size:20px;height:42px">Kilo Code</span><span class="chip" style="font-size:20px;height:42px">Hermes Agent</span>
+      <span class="chip" style="font-size:20px;height:42px">Claude Desktop</span>
+    </div>
+  </div>
+  <!-- giữa: hội thoại -->
+  <div class="shot" style="left:580px;top:500px;width:760px;height:500px;background:linear-gradient(180deg,#1b1340,#0e0a22);padding:40px 44px;display:flex;flex-direction:column;gap:20px">
+    <div style="align-self:flex-end;background:linear-gradient(135deg,#7b5ff0,#4a30b8);padding:18px 26px;border-radius:26px 26px 6px 26px;font-size:27px;font-weight:500">Session hôm qua của tôi có lỗi gì?</div>
+    <div style="display:flex;gap:10px">
+      <span class="mono" style="font-size:18px;padding:8px 14px;border-radius:10px;background:rgba(183,161,255,.16);color:var(--lilac)">teamlens · search_sessions</span>
+      <span class="mono" style="font-size:18px;padding:8px 14px;border-radius:10px;background:rgba(183,161,255,.16);color:var(--lilac)">teamlens · get_findings</span>
+    </div>
+    <div style="background:rgba(255,255,255,.08);padding:22px 28px;border-radius:26px 26px 26px 6px;font-size:24px;line-height:1.5">
+      Session <b>“deploy staging”</b> có <b style="color:#ff9b8f">8 vấn đề</b>, 4 vấn đề mức cao:
+      <div style="margin-top:8px;color:var(--muted-d)">• Bỏ qua mọi xác nhận khi chạy lệnh shell<br>• Diff 512 dòng chưa được review<br>• Sửa xong không chạy test, build hay lint</div>
+    </div>
+  </div>
+  <!-- phải: con số -->
+  <div class="card-v" style="left:1380px;top:500px;width:470px;height:500px">
+    <div class="card-h" style="font-size:120px;letter-spacing:-.05em;line-height:1">19</div><div class="rule"></div>
+    <p class="card-p">tool MCP, gồm 5 tool ghi cho leader. Mỗi lần bật, tắt quy tắc đều có nhật ký.</p>
+  </div>
+</section>
+
+<!-- 8 · TỰ HOST (sáng, như Market Analysis) -->
+<section class="slide light">
+  <div class="head">
+    <div class="brand"><span class="logo"><i data-lucide="scan-eye"></i></span>TeamLens</div>
+    <div class="pills"><span class="pill o">07</span><span class="pill f">Tự host</span><span class="pill o">Tên đội</span></div>
+  </div>
+  <div class="card-o" style="left:200px;top:160px;width:300px;height:150px;padding:24px 34px">
+    <div style="font-size:68px;font-weight:500;letter-spacing:-.04em;line-height:1">4:43</div>
+    <div style="font-size:20px;font-style:italic;margin-top:8px">phút dựng xong server</div>
+  </div>
+  <div style="position:absolute;left:120px;top:1010px;transform:rotate(-90deg);transform-origin:left top;font-weight:500;font-size:132px;line-height:.95;letter-spacing:-.045em;white-space:nowrap">VPS của<br>leader</div>
+  <div class="term" style="left:540px;top:160px;width:800px;height:700px;border-color:rgba(22,14,61,.3)">
+    <div class="bar"><span></span><span></span><span></span><span class="t">root@vps</span></div>
+<pre style="font-size:23px"><span class="c-p">#</span> <span class="c-cmd">git clone github.com/MakitJenamin/TeamLens</span>
+<span class="c-p">#</span> <span class="c-cmd">cd TeamLens &amp;&amp; ./setup.sh</span>
+<span class="c-dim">Nhập tên miền, Enter hai lần.</span>
+
+<span class="c-b">Chạy trên server của nhóm</span>
+  Docker Compose
+  Caddy, HTTPS tự động
+  Postgres 16 · NestJS · Next.js
+  VPS 2 vCPU, 4 GB RAM cho 20 người
+
+<span class="c-b">Cập nhật</span>
+<span class="c-p">#</span> <span class="c-cmd">git pull &amp;&amp; ./setup.sh</span></pre>
+  </div>
+  <p class="body-l" style="position:absolute;left:1400px;top:170px;width:400px;font-size:25px">Leader tự dựng server trên VPS của mình. Dữ liệu ở lại trong nhóm, không gửi cho bên thứ ba nào.</p>
+  <div class="card-v" style="left:1250px;top:500px;width:560px;height:470px">
+    <div class="card-h" style="font-size:40px">Quyền riêng tư</div><div class="rule" style="margin:18px 0"></div>
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="li" style="font-size:23px"><i data-lucide="folder-lock"></i>Session ngoài repo đã khai báo không rời máy</div>
+      <div class="li" style="font-size:23px"><i data-lucide="eye-off"></i><span>Secret bị che trước khi gửi, <span class="mono">tl preview</span> để xem trước</span></div>
+      <div class="li" style="font-size:23px"><i data-lucide="scroll-text"></i>Leader mở session của ai, người đó thấy nhật ký</div>
+      <div class="li" style="font-size:23px"><i data-lucide="pause"></i>Tạm dừng, rút đồng ý bất cứ lúc nào</div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · ĐỘI NGŨ (sáng, như Our Team) -->
+<section class="slide light">
+  <div class="head">
+    <div class="brand"><span class="logo"><i data-lucide="scan-eye"></i></span>TeamLens</div>
+    <div class="pills"><span class="pill o">08</span><span class="pill f">Đội ngũ</span><span class="pill o">Tên đội</span></div>
+  </div>
+  <h1 class="title" style="position:absolute;left:200px;top:170px">Đội ngũ</h1>
+  <p class="body-l" style="position:absolute;left:960px;top:190px;width:780px;font-size:25px">Ba người, mỗi người sở hữu trọn một nhóm tính năng từ CLI tới server tới web.</p>
+  <!-- trái -->
+  <div style="position:absolute;left:250px;top:400px;width:500px;height:580px;border-radius:30px;border:2px solid rgba(22,14,61,.5);overflow:hidden;background:linear-gradient(180deg,#d9d0f5,#f3f1f8)">
+    <div style="height:360px;display:grid;place-items:center"><div style="width:200px;height:200px;border-radius:50%;background:linear-gradient(135deg,#8f74ff,#5a3fc8);display:grid;place-items:center;color:#fff"><i data-lucide="terminal" style="width:90px;height:90px"></i></div></div>
+    <div style="position:absolute;left:0;right:0;bottom:0;height:220px;padding:34px 40px;background:#f6f5fa;border-top:2px solid rgba(22,14,61,.15)">
+      <div style="font-size:44px;font-weight:500;letter-spacing:-.025em">Họ tên</div>
+      <div style="font-size:22px;font-style:italic;color:var(--muted-l);margin-top:10px">Session lên dashboard · CLI Rust, che secret, lõi AI</div>
+    </div>
+  </div>
+  <!-- giữa, nổi bật -->
+  <div style="position:absolute;left:710px;top:360px;width:500px;height:640px;border-radius:30px;border:2px solid rgba(22,14,61,.5);overflow:hidden;background:linear-gradient(180deg,#cfc3f6,#ebe7f6);z-index:2;box-shadow:0 40px 90px rgba(42,24,110,.25)">
+    <div style="height:400px;display:grid;place-items:center"><div style="width:220px;height:220px;border-radius:50%;background:linear-gradient(135deg,#ffb36e,#ff5fb8);display:grid;place-items:center;color:#fff"><i data-lucide="gauge" style="width:100px;height:100px"></i></div></div>
+    <div class="card-v" style="left:20px;right:20px;bottom:20px;height:220px;padding:34px 36px;text-align:center">
+      <div style="font-size:46px;font-weight:500;letter-spacing:-.025em">Họ tên</div>
+      <div style="font-size:22px;font-style:italic;color:#ddd5ff;margin-top:10px">Giá trị cho leader · chấm điểm, tổng quan, báo cáo tuần, server</div>
+    </div>
+  </div>
+  <!-- phải -->
+  <div style="position:absolute;left:1170px;top:400px;width:500px;height:580px;border-radius:30px;border:2px solid rgba(22,14,61,.5);overflow:hidden;background:linear-gradient(180deg,#d9d0f5,#f3f1f8)">
+    <div style="height:360px;display:grid;place-items:center"><div style="width:200px;height:200px;border-radius:50%;background:linear-gradient(135deg,#3fd6ff,#5a3fc8);display:grid;place-items:center;color:#fff"><i data-lucide="plug" style="width:90px;height:90px"></i></div></div>
+    <div style="position:absolute;left:0;right:0;bottom:0;height:220px;padding:34px 40px;background:#f6f5fa;border-top:2px solid rgba(22,14,61,.15);text-align:right">
+      <div style="font-size:44px;font-weight:500;letter-spacing:-.025em">Họ tên</div>
+      <div style="font-size:22px;font-style:italic;color:var(--muted-l);margin-top:10px">MCP và tri thức team · Skill Finder, thư viện prompt</div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · DÙNG THỬ (sáng, như Get in touch) -->
+<section class="slide light">
+  <div class="head">
+    <div class="brand"><span class="logo"><i data-lucide="scan-eye"></i></span>TeamLens</div>
+    <div class="pills"><span class="pill o">Trợ lý AI cho đội dev</span><span class="pill f">Tên đội</span></div>
+  </div>
+  <h1 class="title" style="position:absolute;left:0;right:0;top:160px;text-align:center;font-size:140px">Dùng thử TeamLens</h1>
+  <div class="shot" style="left:200px;top:360px;width:1520px;height:470px;box-shadow:0 40px 90px rgba(42,24,110,.25)"><img src="shots/overview.png" style="object-position:0 8%"></div>
+  <div style="position:absolute;left:200px;right:200px;top:880px;height:110px;border-radius:999px;border:2px solid rgba(22,14,61,.7);display:flex;align-items:center;justify-content:space-around;font-size:25px">
+    <div style="display:flex;align-items:center;gap:16px"><span style="width:52px;height:52px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center"><i data-lucide="globe" style="width:28px;height:28px"></i></span>teamlens.example.com</div>
+    <div style="width:2px;height:60px;background:rgba(22,14,61,.5)"></div>
+    <div style="display:flex;align-items:center;gap:16px"><span style="width:52px;height:52px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center"><i data-lucide="user-round" style="width:28px;height:28px"></i></span>Tài khoản dùng thử</div>
+    <div style="width:2px;height:60px;background:rgba(22,14,61,.5)"></div>
+    <div style="display:flex;align-items:center;gap:16px"><span style="width:52px;height:52px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center"><i data-lucide="github" style="width:28px;height:28px"></i></span>github.com/MakitJenamin/TeamLens</div>
+  </div>
+</section>
+
+<script>lucide.createIcons();</script>
+</body>
+</html>
