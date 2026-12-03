@@ -11,5 +11,8 @@
   "lastSession": "Session gần nhất {date}",
   "noSession": "Chưa có session",
   "less": "Thu gọn",
-  "all": "Xem đủ {count} thành viên"
+  "all": "Xem đủ {count} thành viên",
+  "scoreHint": "Điểm tổng tuần này",
+  "rank": "Hạng {rank}",
+  "noScore": "Chưa có điểm"
 }

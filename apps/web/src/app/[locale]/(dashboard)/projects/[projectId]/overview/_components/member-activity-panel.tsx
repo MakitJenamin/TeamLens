@@ -5,6 +5,7 @@ import type { MemberStatusList } from "@teamlens/schema";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { api } from "@/lib/api/client";
+import type { Leaderboard } from "@/lib/api/types";
 import { Link } from "@/i18n/navigation";
 import { MemberAvatar } from "./member-avatar";
 
@@ -24,6 +25,13 @@ export function MemberActivityPanel({
       api.get<MemberStatusList>(`/projects/${projectId}/member-status`),
     refetchInterval: 30_000,
   });
+  // Điểm tổng tuần hiện tại, cùng nguồn với Bảng xếp hạng (leader luôn xem được).
+  const scores = useQuery({
+    queryKey: ["overview-member-scores", viewerId, projectId],
+    queryFn: () => api.get<Leaderboard>(`/projects/${projectId}/leaderboard?period=week&category=overall`),
+    staleTime: 60_000,
+  });
+  const scoreOf = new Map((scores.data?.entries ?? []).flatMap((e) => (e.userId ? [[e.userId, e] as const] : [])));
   const items = [...(query.data?.items ?? [])].sort(
     (a, b) =>
       (Date.parse(b.lastSessionAt ?? "") || 0) -
@@ -101,9 +109,19 @@ export function MemberActivityPanel({
                     : t("noSession")}
                 </p>
               </div>
-              <span aria-hidden="true" className="text-muted-foreground">
-                ›
-              </span>
+              {(() => {
+                const entry = scoreOf.get(member.userId);
+                return (
+                  <div className="shrink-0 text-right" title={t("scoreHint")}>
+                    <p className={`text-xl font-semibold tabular-nums ${entry?.overall == null ? "text-muted-foreground" : ""}`}>
+                      {entry?.overall == null ? "—" : format.number(entry.overall, { maximumFractionDigits: 0 })}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {entry?.overall == null ? t("noScore") : t("rank", { rank: entry.rank })}
+                    </p>
+                  </div>
+                );
+              })()}
             </Link>
           );
         })}

@@ -11,5 +11,8 @@
   "lastSession": "Latest session {date}",
   "noSession": "No sessions yet",
   "less": "Show less",
-  "all": "Show all {count} members"
+  "all": "Show all {count} members",
+  "scoreHint": "Overall score this week",
+  "rank": "Rank {rank}",
+  "noScore": "No score yet"
 }
