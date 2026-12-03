@@ -1,6 +1,6 @@
 # TeamLens — Đặc tả kỹ thuật (MVP)
 
-> Cập nhật: 2026-11-28 (thêm tính năng AI và MCP, Mốc 6) · Bản gốc (có sơ đồ, comment): https://claude.ai/artifact/FNJegjsNGK6tjdhCcXHvnY
+> Cập nhật: 2026-12-03 (adapter agent mới, dashboard leader ưu tiên prompt, thư viện skill, bỏ giao diện token `tlp_`) · Bản gốc (có sơ đồ, comment): https://claude.ai/artifact/FNJegjsNGK6tjdhCcXHvnY
 
 ## 1. Tổng quan
 
@@ -39,7 +39,7 @@ MVP chạy trên Windows với Claude Code và Codex; Copilot và Antigravity sa
 | Phase 0 · Nền móng (khoảng 1 tuần) | OpenAPI contract, schema session v1, monorepo + CI, log mẫu để test | Contract đã chốt |
 | **Phase 1 · MVP** (Windows, 2 agent) | Adapter Claude Code, adapter Codex, đồng ý + che secret, hàng đợi + heartbeat, ingest/auth/rule, 5 màn hình dashboard | Đạt tiêu chí mục 12.3 |
 | Mốc 6 · AI (song song với cuối Phase 1) | Tính năng AI BYO trên dashboard (tóm tắt, đánh giá session, giải thích finding, báo cáo tuần, Skill Finder, thư viện prompt, đề xuất file hướng dẫn), MCP (`tl mcp`, `/api/v1/mcp`), phân loại việc bằng heuristic. Chi tiết: [AI_PLAN.md](AI_PLAN.md) | Nghiệm thu M6.17 |
-| Phase 2 · Mở rộng | Adapter Copilot, Antigravity (beta), đọc log agent chạy trong WSL, bản macOS/Linux | Chạy ổn với team thật |
+| Phase 2 · Mở rộng | Adapter Copilot (VS Code, CLI), Antigravity, Kilo Code, Kiro, Hermes Agent (**đã có trong `tl` 0.7.0**, mục 5.1; Kilo Code và Kiro chưa kiểm trên log thật); còn lại: đọc log agent chạy trong WSL, bản macOS/Linux | Chạy ổn với team thật |
 | Phase 3 · Trưởng thành | SSO, gắn với PR và issue, winget/scoop, Remote-SSH/Dev Container, có thể làm SaaS | — |
 
 ## 3. Kiến trúc tổng thể
@@ -85,6 +85,8 @@ CLI là một file `tl.exe` duy nhất, viết bằng Rust, vừa là công cụ
 | `tl consent revoke` | Rút đồng ý: dừng daemon, xóa hàng đợi local, báo server `consent_revoked` |
 | `tl daemon` | Chế độ nền (được Task Scheduler gọi, người dùng không gọi trực tiếp) |
 | `tl uninstall` | Gỡ task khởi động, xóa config và hàng đợi, báo server |
+| `tl update` | Cập nhật `tl` lên bản phát hành mới nhất trên GitHub (kiểm SHA-256); `--check` chỉ kiểm. Daemon tự kiểm mỗi 24 giờ và tự cập nhật (tắt bằng `TL_AUTO_UPDATE=0`); các lệnh khác nhắc khi có bản mới |
+| `tl mcp` | Cầu nối MCP stdio cho agent, dùng device token của máy (mục 9.3). `tl mcp install` / `tl mcp uninstall` thêm, gỡ TeamLens trong cấu hình agent trên máy |
 
 ### 4.2 Daemon trên Windows
 
@@ -138,7 +140,7 @@ Mỗi agent có một adapter riêng chuyển log gốc thành một schema chun
 | Antigravity (app 2.0, IDE, CLI `agy`) | `%USERPROFILE%\.gemini\<app>\brain\<uuid>\.system_generated\logs\transcript_full.jsonl`, `<app>` là `antigravity`, `antigravity-ide` hoặc `antigravity-cli` | JSONL, mỗi dòng một bước `{step_index, source, type, created_at, content, tool_calls...}`; dòng có thể lệch thứ tự nên xử lý theo `step_index` | `<app>\conversation_summaries.db` (SQLite, mở read-only, cột `workspace_uris`; tra DB của chính bản đó rồi tới các bản khác, vì từ IDE 1.107 DB trong `antigravity\` là chỉ mục chung); không có thì `Cwd` của `run_command` đầu tiên; vẫn không có thì session ngoài phạm vi | Id session là tên thư mục `<uuid>`; prompt chỉ lấy phần `<USER_REQUEST>`; chỉ bản CLI ghi token |
 | Hermes Agent (Nous Research) | `state.db` trong home của Hermes: `HERMES_HOME`, không thì `%LOCALAPPDATA%\hermes` (và `%USERPROFILE%\.hermes` của bản cũ); mỗi profile một DB ở `<home>\profiles\<tên>\state.db` | SQLite (mở read-only): bảng `sessions` (một dòng mỗi session, token là tổng cả session) và `messages` (định dạng chat completions của OpenAI, `tool_calls` là JSON) | Cột `sessions.cwd`; trống thì session ngoài phạm vi (gateway Telegram/Discord...) | Một DB nhiều session, `source_id = hermes:<sessions.id>`; tổng token gắn vào turn assistant cuối; session nén ngữ cảnh tiếp ở session con (`parent_session_id`). Chỉ đọc Hermes chạy native trên Windows: bản trong WSL ghi `cwd` dạng `/home/...`, không khớp repo trên Windows |
 
-Thứ tự làm: Claude Code → Codex → Copilot (Copilot khó nhất vì phải replay patch log).
+Thứ tự đã làm: Claude Code → Codex (MVP) → Antigravity → Kilo Code, Copilot (VS Code, CLI), Hermes → Kiro (`tl` 0.7.0). Mỗi adapter nằm ở `cli/crates/tl-adapters/src/<agent>/`.
 
 **Subagent của Claude Code** được gửi thành session con: mỗi transcript subagent là một session riêng, `parent_source_id` trỏ về session cha. Dashboard hiển thị session con lồng trong session cha.
 
@@ -314,7 +316,7 @@ Lệnh cài chỉ cài `tl` (xem mục 11.3); tham gia nhóm luôn là bước r
 
 ### 7.4 Endpoint cho dashboard (rút gọn)
 
-`/auth/*` (leader đăng nhập email + mật khẩu; `POST /auth/ticket` đổi ticket của `tl open`; SSO để phase 3) · `/projects` · `/projects/:id/members` · `/projects/:id/invites` (tạo, liệt kê, thu hồi) · `/users/:id/merge` (POST, gộp user) · `/projects/:id/overview` · `/projects/:id/leaderboard` · `/projects/:id/rules` · `/users/:id/profile?project=` · `/sessions?project=&user=&agent=&from=&to=&q=` · `/sessions/:id` · `/sessions/:id/notes` · `/audit` · `/settings` · `/ai/*` (API key của tôi, kết quả AI của tôi, các nút AI) · `/agent-tokens` (token `tlp_` cho MCP) · `/projects/:id/skills` (Skill Finder) · `/projects/:id/prompt-library` · `/mcp` (MCP Streamable HTTP, nhận device token `tld_` hoặc token cá nhân `tlp_`).
+`/auth/*` (leader đăng nhập email + mật khẩu; `POST /auth/ticket` đổi ticket của `tl open`; SSO để phase 3) · `/projects` · `/projects/:id/members` · `/projects/:id/member-status` (thành viên kèm thiết bị, trạng thái) · `/projects/:id/invites` (tạo, liệt kê, thu hồi) · `/me/device-links` (link kết nối máy) · `/users/:id/merge` (POST, gộp user) · `/projects/:id/overview` · `/projects/:id/prompts` (prompt gần đây, chỉ leader) · `/projects/:id/prompt-charts` · `/projects/:id/ai/prompt-summary` · `/projects/:id/leaderboard` · `/projects/:id/rules` · `/users/:id/profile?project=` · `/sessions?project=&user=&agent=&from=&to=&q=` · `/sessions/:id` · `/sessions/:id/notes` · `/audit` · `/settings` · `/me/llm-key`, `/sessions/:id/ai/*`, `/findings/:id/ai/explain`, `/users/:id/ai/weekly-report`, `/projects/:id/ai/*` (API key của tôi và các nút AI) · `/me/agent-tokens` (token `tlp_` cho MCP, không còn giao diện) · `/projects/:id/skill-clusters` (Skill Finder) · `/skill-catalog`, `/skill-catalog-sources` · `/projects/:id/custom-skills` (thư viện skill của project, gồm `draft` và `habits` bằng AI) · `/projects/:id/prompt-library` · `/mcp` (MCP Streamable HTTP, nhận device token `tld_` hoặc token cá nhân `tlp_`).
 
 ## 8. Data model (Postgres)
 
@@ -340,6 +342,8 @@ Postgres 16 là nơi lưu duy nhất; nội dung prompt dùng full-text search s
 | `agent_tokens` | id, user_id, name, token_hash, last_used_at, created_at, revoked_at | Token cá nhân `tlp_` cho MCP |
 | `prompt_library` | id, project_id, session_id, turn_seq, note, hide_author, approved_by, created_at | Prompt mẫu leader đã duyệt, member xem được |
 | `skill_catalog_sources` | id, url, kind, enabled, created_at | Nguồn catalog skill cho Skill Finder |
+| `custom_skills` | id, project_id, name, description, markdown, source_url, created_by, created_at | Skill leader đưa vào project (dán `SKILL.md`, nhập link GitHub công khai, hoặc lưu bản nháp AI); unique (project_id, name); member trong project xem và tải |
+| `device_links` | id, user_id (duy nhất), code_hash, expires_at, used_at, created_at | Link kết nối máy `/d/<mã>`, mục 7.1 |
 | `user_weekly_stats` | user_id, project_id, week, sessions, tokens, scores (jsonb) | Bảng tổng hợp, giữ lâu dài sau khi nội dung thô bị xóa |
 | `notes` | id, session_id, author_id, turn_seq, body, created_at | Ghi chú của leader |
 | `audit_log` | id, actor_id, action, target_type, target_id, at | |
@@ -418,32 +422,34 @@ Thiết kế đầy đủ, task và vùng sở hữu: [AI_PLAN.md](AI_PLAN.md). 
 | C2 | Thư viện prompt mẫu: AI đề xuất, leader duyệt thì member xem được (có thể ẩn tên) | Có |
 | C3 | Đề xuất bổ sung CLAUDE.md/AGENTS.md từ finding lặp lại của project (chỉ leader) | Có |
 | S0–S3 | Skill Finder: gom cụm prompt lặp lại (heuristic, hỗ trợ tiếng Việt), triage cụm, sinh `SKILL.md`, chọn skill từ catalog cấu hình được | S0 không, S1–S3 có |
+| — | Thư viện skill của project: duyệt catalog không qua AI (tìm, lọc nguồn); leader thêm skill bằng `SKILL.md` hoặc link GitHub công khai; leader tạo bản nháp skill bằng AI (tùy chọn tham khảo prompt team) hoặc từ thói quen của một thành viên (tối đa 3 gợi ý trong 7/30/90 ngày), lưu thì mới xuất bản vào `custom_skills` | Duyệt catalog, thêm tay: không; bản nháp, gợi ý: có |
+| — | Tóm tắt prompt gần đây trên Tổng quan: tối đa 100 prompt mới nhất theo bộ lọc, chỉ leader | Có |
 
 Điểm do AI đưa ra (nếu có) không tính vào leaderboard.
 
 **MCP**
-- Một endpoint Streamable HTTP ở `/api/v1/mcp`. Member cài ở bước cuối của `tl join` (chọn agent trong danh sách) hoặc bằng `tl mcp install`: ghi mục `teamlens` chạy `tl mcp` (cầu nối stdio, dùng device token sẵn có) vào config của Claude Code, Codex, Claude Desktop, Cursor, GitHub Copilot CLI (cũng là nơi Copilot trong VS Code đọc), VS Code (`mcp.json`), Kilo Code, Hermes Agent, Kiro (IDE và CLI dùng chung `~/.kiro/settings/mcp.json`) (đường dẫn, định dạng và nguồn: `cli/AGENTS.md`). Leader tạo token `tlp_` ở trang "Cài đặt AI" rồi cấu hình agent gọi thẳng endpoint.
+- Một endpoint Streamable HTTP ở `/api/v1/mcp`. Member cài ở bước cuối của `tl join` (chọn agent trong danh sách) hoặc bằng `tl mcp install`: ghi mục `teamlens` chạy `tl mcp` (cầu nối stdio, dùng device token sẵn có) vào config của Claude Code, Codex, Claude Desktop, Cursor, GitHub Copilot CLI (cũng là nơi Copilot trong VS Code đọc), VS Code (`mcp.json`), Kilo Code, Hermes Agent, Kiro (IDE và CLI dùng chung `~/.kiro/settings/mcp.json`) (đường dẫn, định dạng và nguồn: `cli/AGENTS.md`). Leader gắn máy vào tài khoản của mình bằng link kết nối máy (`tl join <server>/d/<mã>`, mục 7.1) rồi dùng `tl mcp` như member, nhận quyền leader. Token cá nhân `tlp_` vẫn có ở API (`/api/v1/me/agent-tokens`) và guard MCP, cho agent gọi thẳng endpoint từ máy không có `tl`; dashboard không còn giao diện tạo token.
 - Tool thấy đúng dữ liệu người dùng thấy trên dashboard. Agent của người dùng là AI, nên MCP không cần key nào trên server.
 - Tool đọc: dự án, thành viên, tổng quan, leaderboard, hồ sơ, tìm và đọc session, finding, rule, cụm skill, thư viện prompt, kết quả AI của chính mình.
 - Tool ghi cho leader: soạn và chạy thử rule, lưu rule, **bật/tắt rule** (ghi audit giá trị cũ và mới, rồi chạy lại rule), thêm ghi chú session.
 
 ## 10. Web dashboard (Next.js)
 
-MVP có 5 màn hình cho leader và các màn hình quản trị tối thiểu; member dùng chung các màn hình này nhưng chỉ thấy dữ liệu của mình, và vào dashboard bằng `tl open` thay vì mật khẩu. Mọi màn hình có bộ lọc chung: project, khoảng ngày, agent.
+MVP có 5 màn hình cho leader và các màn hình quản trị tối thiểu; member dùng chung các màn hình này nhưng chỉ thấy dữ liệu của mình, và vào dashboard bằng `tl open` thay vì mật khẩu. Sidebar của member: Session, Hồ sơ của tôi, Skill Finder, Thư viện prompt, Bảng xếp hạng; leader có thêm Tổng quan, Thành viên, Quy tắc, Quản trị. Header có chọn giao diện Sáng/Tối/Hệ thống. Thẻ kết quả AI thu gọn mặc định, mở ra mới thấy chi tiết; vừa chạy AI thì thẻ tự mở.
 
 | Màn hình | Nội dung | Ai xem |
 | --- | --- | --- |
-| Tổng quan project | Số session, token và chi phí ước tính theo tuần; phân bố agent, model và loại việc; báo cáo tuần của team bằng AI (B2); điểm trung bình 5 nhóm theo tuần; top anti-pattern; bảng trạng thái thành viên (online, offline N ngày, tạm dừng, đã rút đồng ý) | Leader |
-| Hồ sơ thành viên | Radar 5 nhóm kỹ năng; xu hướng điểm theo tuần; anti-pattern hay mắc kèm ví dụ và lời khuyên; danh sách session; báo cáo tuần bằng AI (B1) | Leader; member xem của mình |
-| Xem lại session | Dòng hội thoại: prompt, câu trả lời, tool call thu gọn, diff tô màu, đánh dấu turn dính finding; nút AI: tóm tắt (A1), đánh giá kết quả (A5), giải thích finding (A4); ghi chú của leader theo turn; tìm kiếm trong session | Leader; member xem của mình |
-| Leaderboard | Xếp hạng theo điểm rule tổng và từng nhóm, trong tuần/tháng; xếp mọi người có điểm trong kỳ; có công tắc bật/tắt theo project | Leader; member thấy khi leader bật chế độ công khai |
+| Tổng quan project | Từ trên xuống: điểm 5 nhóm của tuần mới nhất (so với tuần trước, nút ? giải thích từng nhóm), xu hướng điểm và top thói quen cần sửa; báo cáo tuần của team (B2) và đề xuất file hướng dẫn (C3); **Prompt gần đây**: mỗi thành viên một thẻ (5 prompt mới nhất, điểm tuần, hạng, link hồ sơ) hoặc xem theo thời gian, bộ lọc một hàng (tìm bằng Enter, chip thành viên, khoảng thời gian, chưa đọc), trạng thái đã đọc lưu ở trình duyệt, tóm tắt prompt bằng AI; biểu đồ toàn project 7/30/90 ngày (prompt theo người, loại việc, lưới hoạt động từng người); cuối trang là số liệu dùng agent theo tuần, agent, model | Leader |
+| Hồ sơ thành viên | Số session và token một dòng, chọn khoảng thời gian; thói quen cần sửa mỗi cái một dòng, mở ra thấy lời khuyên và ví dụ dẫn tới lượt; báo cáo tuần bằng AI (B1); session gần nhất; xu hướng điểm theo tuần ở cuối | Leader; member xem của mình |
+| Session | Danh sách dạng thẻ theo thành viên, bấm vào đâu trên thẻ cũng mở; trang xem lại: thông tin session, tóm tắt (A1) và kết quả (A5, đồng hồ) thu gọn ở đầu; dòng thời gian lọc được (prompt, câu trả lời, tool call thu gọn, diff tô màu, đánh dấu lượt dính finding, giải thích finding A4); ghi chú của leader theo lượt; tìm kiếm trong session; link `#turn-N` mở đúng lượt | Leader; member xem của mình |
+| Bảng xếp hạng | Bục trao giải có cúp cho top 3, người còn lại mỗi người một dòng có thanh điểm, bảng chi tiết từng nhóm thu gọn; xếp theo điểm tổng hoặc từng nhóm, tuần/tháng (lùi, tới từng kỳ); xếp mọi người có điểm trong kỳ, kèm số session; công tắc bật và công khai theo project | Leader; member thấy khi leader bật chế độ công khai |
 | Quản lý rule | Danh sách rule, bật/tắt, chỉnh ngưỡng và mức độ, xem JSON, thử trên dữ liệu gần đây, chạy lại; đề xuất bổ sung file hướng dẫn bằng AI (C3) | Leader |
-| Thành viên | Danh sách thành viên kèm thiết bị và trạng thái (online, offline N ngày, tạm dừng, đã rút đồng ý); người mới tham gia; thu hồi thiết bị; xóa thành viên; **"Gộp vào…"** để nhập user trùng (member cài lại Windows rồi join lại bằng link mời) vào user cũ | Leader |
-| Quản trị | Project, repo pattern, link mời (tạo, giới hạn lượt, thu hồi), thêm leader, retention, pattern redaction, audit log | Leader |
-| Của tôi | Đồng ý đã cấp, thiết bị, audit log ai đã xem session của mình | Mọi người |
-| Cài đặt AI | API key AI của tôi (nhập, kiểm tra, xóa); token cho agent `tlp_` (tạo, thu hồi); hướng dẫn cài MCP | Mọi người |
-| Skill Finder | Cụm prompt lặp lại, triage bằng AI, sinh `SKILL.md`, skill gợi ý từ catalog, nguồn catalog | Leader theo project; member trên dữ liệu của mình |
-| Thư viện prompt | Prompt mẫu đã duyệt; leader tìm ứng viên bằng AI và duyệt | Leader; member xem mục đã duyệt |
+| Thành viên | Lưới thẻ: avatar, tên, session gần nhất; mỗi máy một dòng có chấm trạng thái (online, offline N ngày, tạm dừng, đã rút đồng ý), phiên bản `tl` (vàng nếu cũ, đầu trang gom một dòng nhắc `tl update`), nút Thu hồi; xóa khỏi project; **"Gộp vào…"** để nhập user trùng (member cài lại Windows rồi join lại bằng link mời) vào user cũ | Leader |
+| Quản trị | Tab Project (project, mẫu repo, link mời: tạo, giới hạn lượt, thu hồi), Người dùng (thêm leader, nâng/hạ quyền, gộp, xóa dữ liệu), Cài đặt (retention, pattern redaction), Nhật ký. Không thêm thành viên bằng tay: thành viên vào project qua link mời để có bản đồng ý | Leader |
+| Của tôi | Đồng ý đã cấp, thiết bị, **Thêm máy** (link kết nối máy), audit log ai đã xem session của mình | Mọi người |
+| Cài đặt AI | API key AI của tôi (nhập, kiểm tra, xóa); khung key đang dùng: nhà cung cấp, model, key che còn 4 ký tự cuối, lúc cập nhật | Mọi người |
+| Skill Finder | Thư viện skill của project (thêm bằng `SKILL.md`/link GitHub, tạo bằng AI, gợi ý từ thói quen một thành viên; member xem, tải); duyệt catalog không qua AI; cụm prompt lặp lại, triage bằng AI, sinh `SKILL.md`, skill gợi ý từ catalog (thu gọn), nguồn catalog | Leader theo project; member xem thư viện và dữ liệu của mình |
+| Thư viện prompt | Prompt mẫu đã duyệt; leader tìm ứng viên bằng AI (mỗi ứng viên một dòng, bấm mới mở) và duyệt | Leader; member xem mục đã duyệt |
 
 Gợi ý thư viện: shadcn/ui + Tailwind, TanStack Query, Recharts hoặc ECharts cho biểu đồ, `react-diff-view` cho diff, `next-intl` cho tiếng Việt và tiếng Anh (dự án open-source nên có i18n từ đầu).
 
@@ -459,9 +465,9 @@ Một server do một leader (hoặc một nhóm leader) tự host cho team củ
 | Xem session của người khác | Có, mọi project (ghi audit) | Không |
 | Xem leaderboard | Có | Khi leader bật chế độ công khai |
 | Dùng tính năng AI trên dashboard (bằng API key của chính mình) | Có, trên dữ liệu mọi người (ghi audit) | Trên dữ liệu của mình |
-| Dùng MCP | Có, bằng token `tlp_`; thấy như dashboard | Có, bằng `tl mcp`; chỉ dữ liệu của mình |
+| Dùng MCP | Có, bằng `tl mcp` trên máy đã gắn bằng link kết nối máy (hoặc token `tlp_` qua API); thấy như dashboard | Có, bằng `tl mcp`; chỉ dữ liệu của mình |
 | Bật/tắt, lưu rule qua MCP | Có (ghi audit) | Không |
-| Cấu hình API key AI và token agent của mình | Có | Có |
+| Cấu hình API key AI của mình | Có | Có |
 | Quản lý rule | Có | Không |
 | Tạo project, repo pattern, link mời | Có | Không |
 | Quản lý thành viên: thu hồi thiết bị, gộp, xóa | Có | Thu hồi thiết bị của chính mình |
@@ -534,7 +540,7 @@ Rủi ro lớn nhất là định dạng log của agent thay đổi không báo
 
 - [x] Tính năng AI theo mô hình BYO theo từng người, không có key chung; key lưu mã hóa trên server; provider Anthropic + OpenAI-compatible; DeepSeek là lựa chọn sẵn của OpenAI-compatible trên trang Cài đặt AI.
 - [x] Tính năng AI chỉ chạy khi bấm, kết quả riêng của người bấm, ghi đè khi bấm lại, xóa theo retention.
-- [x] MCP ở `/api/v1/mcp`: member qua `tl mcp`, leader qua token `tlp_`; leader được bật/tắt rule qua MCP.
+- [x] MCP ở `/api/v1/mcp`: member qua `tl mcp`, leader qua token `tlp_`; leader được bật/tắt rule qua MCP. (2026-12-03: bỏ giao diện tạo token `tlp_`, leader dùng `tl mcp` sau khi gắn máy bằng link kết nối máy; API token giữ nguyên.)
 - [x] Bỏ Context Health (không gửi thêm nội dung repo); phân loại việc làm bằng heuristic.
 - [x] Mốc 6 làm song song, thêm Người 3 (MCP + tri thức team).
 

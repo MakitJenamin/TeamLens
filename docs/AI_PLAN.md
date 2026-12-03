@@ -47,6 +47,8 @@
 | **S1** | Skill Finder · triage cụm: `strong`/`maybe`/`skip`, lý do, tên skill gợi ý | Có | Của mình | Có | AEC triage |
 | **S2** | Skill Finder · sinh `SKILL.md` từ một cụm, tải về hoặc để agent ghi vào repo qua MCP | Có | Của mình | Có | AEC generate skill |
 | **S3** | Skill Finder · chọn tối đa 5 skill trong catalog có sẵn hợp với workflow thật, lý do phải trích số liệu | Có | Của mình | Có | AEC catalog picks |
+| **SK** | Thư viện skill của project (thêm sau, #260–#268): duyệt catalog không qua AI; leader thêm skill bằng `SKILL.md` hoặc link GitHub công khai; bản nháp skill bằng AI theo yêu cầu (tùy chọn tham khảo tối đa 8 prompt team trong 30 ngày); tối đa 3 gợi ý skill từ thói quen của một thành viên (7/30/90 ngày) | Thêm, xóa, tạo bằng AI | Xem, tải | Duyệt, thêm tay: không; bản nháp, gợi ý: có | Mới |
+| **PS** | Tóm tắt prompt gần đây trên Tổng quan (thêm sau, #253): tối đa 100 prompt mới nhất theo bộ lọc, tối đa ba câu kèm nguồn | Có | Không | Có | Mới |
 | **MCP** | `tl mcp` + endpoint MCP trên API, bộ tool đọc theo quyền dashboard, thao tác ghi cho leader | Có | Có | Không (agent là AI) | AEC `languageModelTools` |
 
 ### 3.2 Ghi chú từng nhóm
@@ -80,6 +82,11 @@
 - S3 dùng **danh sách nguồn catalog cấu hình được**, mặc định `anthropics/skills` và `github/awesome-copilot`; leader thêm hoặc bớt URL ngay trên trang Skill Finder. Server cần ra được GitHub.
 - "Cài vào repo": web cho tải `SKILL.md`. Qua MCP thì agent đang mở repo tự ghi vào `.claude/skills/<tên>/SKILL.md` (Claude Code) hoặc thư mục skill của Codex.
 
+**Thư viện skill của project (SK, thêm sau Mốc 6)**
+- Bảng `custom_skills` (migration `0012_useful_darkhawk`), contract `openapi/skill-library.yaml`. Leader thêm, xóa; member trong project xem và tải. Nhập link là lưu bản sao, không chạy code hay cài skill. API kiểm nội dung, dung lượng và secret trước khi lưu.
+- Duyệt catalog (`GET /api/v1/skill-catalog`) đọc mọi nguồn đang bật, không qua AI, cache 6 giờ, tối đa 600 file mỗi nguồn; nguồn lỗi báo riêng.
+- Bản nháp AI (`POST .../custom-skills/draft`) và gợi ý từ thói quen (`POST .../custom-skills/habits`, chỉ leader, đọc tối đa 24 prompt của đúng một thành viên) chỉ lưu kết quả riêng của người bấm; bấm Lưu mới xuất bản vào `custom_skills`. Xóa một người thì xóa luôn bản nháp dẫn xuất từ prompt của họ.
+
 **Chống prompt injection (mọi tính năng gọi LLM)**
 - Nội dung turn là dữ liệu không đáng tin. Đặt sau một câu chặn kiểu `UNTRUSTED_DATA_GUARD` của AEC và bọc trong khối phân tách rõ ràng.
 - Đầu ra ép JSON schema, validate bằng zod. Sai schema thì báo lỗi, không hiển thị nửa vời.
@@ -91,7 +98,7 @@
 | Ai | Cách cài | Token |
 | --- | --- | --- |
 | Member | Bước cuối của `tl join` (chọn agent trong danh sách), hoặc `tl mcp install` bất cứ lúc nào. Ghi `teamlens` vào Claude Code, Codex, Claude Desktop, Cursor, Copilot CLI, VS Code, Kilo Code, Hermes Agent, Kiro | Device token có sẵn từ `tl join`; `tl mcp` tự lấy trong Credential Manager |
-| Leader | Vào **"Cài đặt AI" → "Token cho agent"**, tạo token `tlp_…`, rồi `claude mcp add --transport http teamlens https://<server>/api/v1/mcp --header "Authorization: Bearer tlp_…"` | Token cá nhân: DB chỉ lưu SHA-256 (như device token), thu hồi được, có `last_used_at` |
+| Leader | Gắn máy vào tài khoản leader bằng link kết nối máy (`tl join <server>/d/<mã>`, Của tôi > Thêm máy), rồi dùng `tl mcp` như member. Token cá nhân `tlp_…` (`POST /api/v1/me/agent-tokens`, gọi thẳng endpoint bằng `--header "Authorization: Bearer tlp_…"`) vẫn có ở API; thẻ "Token cho agent" trên Cài đặt AI đã bỏ ngày 2026-12-03 | Device token như member; token `tlp_`: DB chỉ lưu SHA-256, thu hồi được, có `last_used_at` |
 
 - Server có **một** endpoint MCP (Streamable HTTP) ở `/api/v1/mcp`. Đặt dưới `/api/` để dùng lại rewrite của web và Caddy sẵn có, không phải sửa `next.config` hay `Caddyfile`. Route đánh dấu `@Public()` và dùng guard riêng, nhận cả device token `tld_` lẫn token cá nhân `tlp_`.
 - `tl mcp` chỉ là cầu nối stdio ↔ HTTP, không chứa logic tool.
@@ -143,7 +150,7 @@
 | --- | --- | --- | --- |
 | **M6.0** | PR contract (khung mọi file ở mục 5) + PR migration toàn bộ bảng AI, xóa `llm_reviews`, sửa `user-merge.service.ts` (mục 5) | 1 | |
 | **M6.1** | Module `llm`: **tuần đầu merge interface `LlmService` + adapter giả** để người khác code theo; sau đó adapter Anthropic + OpenAI-compatible, gọi có JSON schema, timeout, phân loại lỗi (key sai, hết quota, model không có), câu chặn injection, ghi và ghi đè `ai_results`, mã hóa key | 1 | M6.0 |
-| **M6.2** | Trang **"Cài đặt AI"** `(dashboard)/settings/ai`: API key của tôi (nhập, kiểm tra, xóa) + Token cho agent (tạo, liệt kê, thu hồi); link ở sidebar (PR vùng nền nhỏ) | 1 | M6.0, M6.1 |
+| **M6.2** | Trang **"Cài đặt AI"** `(dashboard)/settings/ai`: API key của tôi (nhập, kiểm tra, xóa) + Token cho agent (tạo, liệt kê, thu hồi); link ở sidebar (PR vùng nền nhỏ). Thẻ Token cho agent đã bỏ khỏi web ngày 2026-12-03, API giữ nguyên | 1 | M6.0, M6.1 |
 | **M6.5** | A1 tóm tắt + A5 đánh giá kết quả trên trang session | 1 | M6.1 |
 | **M6.6** | A4 giải thích finding | 1 | M6.1 |
 | **M6.3** | Khung MCP: endpoint `/api/v1/mcp` (Streamable HTTP), guard nhận `tld_`/`tlp_`, cửa ra che secret, audit | 3 | M6.0 |

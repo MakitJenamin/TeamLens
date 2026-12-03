@@ -92,7 +92,7 @@ Module `crates/teamlens/src/mcp/` (Người 3), lệnh ở `commands/mcp.rs`. Se
 - Chưa `tl join` hoặc mất token: thoát mã 1 trước khi đọc stdin, in `Máy này chưa tham gia TeamLens` và gợi ý `tl join <link mời>` ra stderr.
 - Xử lý tuần tự từng message. Server luôn trả JSON; nếu gặp `text/event-stream` thì lấy từng sự kiện `data:`.
 - Người gõ tay `tl mcp` (stdin là terminal): in 2 dòng nhắc ra **stderr** (`tl mcp install`) rồi thoát mã 0, không chờ stdin.
-- Leader dùng token `tlp_` qua HTTP trực tiếp, xem `apps/api/src/modules/mcp/README.md`.
+- Leader cũng dùng `tl mcp`: gắn máy vào tài khoản leader bằng `tl join <server>/d/<mã>` (Của tôi > Thêm máy) là có quyền leader qua MCP. Token `tlp_` gọi thẳng HTTP vẫn còn ở API nhưng web không còn giao diện tạo, xem `apps/api/src/modules/mcp/README.md`.
 
 ### Cài vào agent: `tl join` (bước cuối), `tl mcp install`, `tl mcp uninstall`
 

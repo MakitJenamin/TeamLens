@@ -18,7 +18,7 @@ Mỗi người **sở hữu trọn một nhóm tính năng từ CLI tới DB t�
 | Mốc 2 · Bảo vệ dữ liệu và chấm điểm đầy đủ | ✅ xong | Người 1 xong M2.1–M2.5 (PR #39–#44). Người 2 xong M2.6–M2.10 (PR #27, #28, #55–#64) |
 | Mốc 3 · Tự chạy nền | ✅ xong | Người 1 xong M3.1–M3.4 (PR #46–#53). Người 2 xong M3.5 (#65), M3.6 (#73, #74, #75), M3.7 (API #66, api_client #67, CLI #69, văn bản đồng ý #70) và M3.8 (#68); phần mời thành viên đã xong ở Mốc 1.5 |
 | Mốc 4 · Báo cáo và minh bạch | ✅ xong | Người 1 xong M4.1 (#77, #78) và M4.2 (#76, #79). Người 2 xong M4.3 (#137–#139), M4.4 (#140–#142), M4.5 (#143, #144), M4.6 (#145–#149). Lỗi sau review đã sửa (#155–#164, xem dưới) |
-| Mốc 5 · Cài đặt và phát hành | ✅ xong | Nghiệm thu SPEC 12.3 đạt 8/8 ngày 2026-11-29 (xem dưới). Người 1 xong M5.1 (#81), M5.2 (#83, #85), M5.3 (#82, #84); đã phát hành `tl` 0.2.0 (#87) đến 0.3.0 (#111), 0.4.0 có `tl mcp`, bản mới nhất 0.5.0 (#212, #213) có bước cài TeamLens MCP vào agent trong `tl join` và `tl mcp install`. Sau nghiệm thu: dựng server bằng `./setup.sh` (#210), README hướng dẫn VPS, thành viên, dev (#211). M5.4 do Người 1 làm thay (#106). M5.5 (#152) và M5.6 (#153) leader làm thay Người 2, contract #151 |
+| Mốc 5 · Cài đặt và phát hành | ✅ xong | Nghiệm thu SPEC 12.3 đạt 8/8 ngày 2026-11-29 (xem dưới). Người 1 xong M5.1 (#81), M5.2 (#83, #85), M5.3 (#82, #84); đã phát hành `tl` 0.2.0 (#87) đến 0.3.0 (#111), 0.4.0 có `tl mcp`, 0.5.0 (#212, #213) có bước cài TeamLens MCP vào agent trong `tl join` và `tl mcp install`, bản mới nhất 0.7.0 (#248) có adapter và MCP cho agent mới. Sau nghiệm thu: dựng server bằng `./setup.sh` (#210), README hướng dẫn VPS, thành viên, dev (#211). M5.4 do Người 1 làm thay (#106). M5.5 (#152) và M5.6 (#153) leader làm thay Người 2, contract #151 |
 | Mốc 6 · Tính năng AI và MCP | ✅ xong | Nghiệm thu M6.17 đạt ngày 2026-11-29 (xem dưới); `get_leaderboard` (#178, #179) leader làm thay Người 3; thêm lựa chọn DeepSeek (#181). Người 1 xong M6.0 (#97, #98), M6.1 (#99, #101), M6.2 (#103, #104), M6.5 + M6.6 (#102). Người 3 xong M6.3 (#112, #113), M6.4 (#115), M6.15 (#117, #118), M6.16 (#120, #121, #122), M6.11 (#124, #125), M6.12 (#127, #128), M6.13 (#130, #131), M6.14 (#133, #134), xong hết phần của Người 3 ở Mốc 6. Người 2 xong M6.7 (#167), M6.8 (#169, #170), M6.9 (#172, #173), M6.10 (#175, #176), xong hết phần của Người 2 ở Mốc 6. Thiết kế: [AI_PLAN.md](AI_PLAN.md) |
 
 **Việc nên làm tiếp theo:** xem "Việc còn mở trước khi nộp" ở mục ngay dưới.
@@ -31,6 +31,10 @@ Mỗi người **sở hữu trọn một nhóm tính năng từ CLI tới DB t�
 | #230–#246, #248 | Bộ đọc thêm Antigravity, Copilot (VS Code, CLI), Hermes, Kilo Code, Kiro; `tl mcp install` cho các agent này; phát hành `tl` 0.7.0 |
 | #247 | Rule nhận lệnh shell của Copilot VS Code (`run_in_terminal`), Antigravity (`run_command`/`CommandLine`), Hermes (`terminal`), Kiro (`execute_pwsh`); trước đó chạy test vẫn bị `no-test-after-edit`. **Sau khi deploy phải bấm Chấm lại** |
 | #251 | Thêm 13 rule chuyển thể từ microsoft/ai-engineering-coach, tổng 37. Bật sẵn `session-drift`, `mcp-tool-bloat`, `low-markdown-ratio`; 10 rule còn lại tắt sẵn ([RULES.md](RULES.md) mục 3.6). **Sau khi deploy phải bấm Chấm lại**; điểm một số người sẽ giảm |
+| #249, #250 | Bảng xếp hạng bỏ ngưỡng 5 session, xếp mọi người có điểm |
+| #252–#259 | Dashboard leader: Tổng quan ưu tiên prompt gần đây (`/projects/{id}/prompts`, tóm tắt prompt bằng AI), biểu đồ toàn project (`/prompt-charts`), xu hướng điểm và top thói quen, chọn giao diện Sáng/Tối/Hệ thống, danh sách session dạng thẻ theo thành viên; trang session có đồng hồ kết quả, lọc dòng thời gian (#254) |
+| #260–#268 | Thư viện skill của project: duyệt catalog không qua AI, bảng `custom_skills` (migration `0012`), leader thêm skill bằng `SKILL.md`/link GitHub, tạo bản nháp bằng AI, gợi ý skill từ thói quen một thành viên; xóa người thì xóa bản nháp dẫn xuất (#265) |
+| #269 | Dashboard gọn: thẻ AI thu gọn mặc định; Tổng quan đưa điểm và thói quen lên đầu, Prompt gần đây gom theo thành viên (điểm tuần, hạng), bộ lọc một hàng; bảng xếp hạng dạng bục; trang Thành viên lưới thẻ, nhắc `tl update` khi máy chạy bản cũ; hồ sơ gọn; Cài đặt AI hiện key đang dùng, bỏ thẻ Token cho agent (API `tlp_` giữ nguyên); bỏ Thêm thành viên ở Quản trị (API giữ nguyên); sửa kẹt cuộn khi mở `#turn-N` |
 
 Đã thử ngày 02/12 trên máy dev: mọi tính năng AI chạy được với LLM thật (DeepSeek, dữ liệu giả); leader tạo project mới, mời thành viên, dữ liệu tách riêng giữa các project.
 
@@ -39,9 +43,9 @@ Mỗi người **sở hữu trọn một nhóm tính năng từ CLI tới DB t�
 | Việc | Chi tiết |
 | --- | --- |
 | AI chép mã nội bộ vào câu chữ | Thấy với DeepSeek ở B1, B2, C3, S3: `m2`, `r1`, `w1`, `correction_loop`... Cần dặn trong prompt và thay mã ở server trước khi lưu |
-| Văn bản đồng ý và README lỗi thời | Vẫn ghi chỉ gửi session Claude Code, Codex trong khi đã có 8 agent. Sửa thì phải tăng `CONSENT_TEXT_VERSION`; nên làm trước khi deploy |
+| Văn bản đồng ý lỗi thời | `consent-text.ts` vẫn ghi chỉ gửi session Claude Code, Codex trong khi đã có 8 agent (README đã sửa). Sửa thì phải tăng `CONSENT_TEXT_VERSION`; nên làm trước khi deploy |
 | `yolo-mode` lệch giữa các agent | Chỉ Claude Code, Codex ghi chế độ bypass, và bắt cả lệnh vô hại. Đề xuất chỉ bắt lệnh nguy hiểm (chưa chốt) |
-| Leader thêm thành viên bằng tay | Theo mã `sync/scan.rs`, máy của họ chưa gửi session project đó cho tới khi chạy `tl join` bằng link mời của project; giao diện chưa báo (chưa thử trên máy thật) |
+| Leader thêm thành viên bằng tay | Đã bỏ nút khỏi Quản trị (#269); API `POST /projects/{id}/members` vẫn còn, máy của người được thêm chưa gửi session project đó cho tới khi chạy `tl join` bằng link mời của project |
 | Tạo project khó tìm | Có ở Quản trị nhưng bị thu gọn; ô chọn project chưa có nút tạo |
 | Tốc độ chấm điểm | Đo được khoảng 0,5 session/giây (272 session mất 9 phút). Chuẩn bị dữ liệu demo sớm |
 

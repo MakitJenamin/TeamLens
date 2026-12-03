@@ -2,13 +2,13 @@
 
 Nền tảng tự host giúp leader đánh giá cách thành viên làm việc với AI coding agent.
 
-TeamLens thu thập session Claude Code và Codex trên máy từng thành viên, chấm điểm theo năm nhóm kỹ năng và hiển thị trên dashboard. Leader đọc lại từng session, thấy thói quen cần sửa và theo dõi tiến bộ theo tuần. Thành viên xem dữ liệu của chính mình để tự cải thiện.
+TeamLens thu thập session của AI coding agent (Claude Code, Codex, GitHub Copilot, Antigravity, Kilo Code, Kiro, Hermes Agent) trên máy từng thành viên, chấm điểm theo năm nhóm kỹ năng và hiển thị trên dashboard. Leader đọc lại từng session, thấy thói quen cần sửa và theo dõi tiến bộ theo tuần. Thành viên xem dữ liệu của chính mình để tự cải thiện.
 
 - **Xem lại session:** prompt, câu trả lời, lệnh agent đã chạy, code đã sửa.
 - **Chấm điểm tự động:** chất lượng prompt, cung cấp context, vòng sửa lỗi, quản lý session, kiểm chứng kết quả.
-- **Tổng quan nhóm:** điểm theo tuần, hồ sơ từng người, bảng xếp hạng.
-- **AI:** tóm tắt session, báo cáo tuần, gợi ý skill. Chạy khi bấm, bằng API key của người bấm.
-- **MCP:** hỏi thẳng Claude Code, Codex về dữ liệu của mình.
+- **Tổng quan nhóm:** prompt gần đây của từng người, điểm theo tuần, hồ sơ từng người, bảng xếp hạng.
+- **AI:** tóm tắt session, báo cáo tuần, tạo và gợi ý skill cho project. Chạy khi bấm, bằng API key của người bấm.
+- **MCP:** hỏi thẳng agent (Claude Code, Codex, Cursor, Copilot, Kiro...) về dữ liệu của mình.
 
 ## Mục lục
 
@@ -35,7 +35,7 @@ Dữ liệu là công việc của thành viên, nên quyền riêng tư đượ
 - Thành viên tạm dừng hoặc rút đồng ý bất cứ lúc nào.
 - Dữ liệu nằm trên server của chính nhóm.
 
-Hiện hỗ trợ Windows 10/11 với Claude Code và Codex. Đặc tả đầy đủ: [docs/SPEC.md](docs/SPEC.md).
+Hiện hỗ trợ Windows 10/11 với Claude Code, Codex, GitHub Copilot (VS Code, CLI), Antigravity, Kilo Code, Kiro và Hermes Agent. Adapter Kilo Code và Kiro viết theo mã nguồn của agent, chưa kiểm trên log thật. Đặc tả đầy đủ: [docs/SPEC.md](docs/SPEC.md).
 
 ## Cài đặt
 
@@ -108,7 +108,7 @@ tl update
 
 ## Sử dụng
 
-Code bằng Claude Code hoặc Codex như thường. Session tự lên dashboard. Hỏi thẳng agent cũng được, vd. "session hôm qua của tôi có lỗi gì?".
+Code bằng agent như thường. Session tự lên dashboard. Hỏi thẳng agent cũng được, vd. "session hôm qua của tôi có lỗi gì?".
 
 ```powershell
 tl open           # mở dashboard
@@ -193,7 +193,7 @@ Danh sách thư viện đầy đủ và phiên bản nằm ở `package.json` c�
 
 **Dùng để phát triển:** đội dùng Claude Code (Anthropic) để viết mã, test và tài liệu. Các commit có sự tham gia của công cụ này ghi `Co-authored-by: Claude` ở cuối nội dung commit. Người trong đội xem lại và chịu trách nhiệm về mã đã merge.
 
-**Dùng trong sản phẩm:** các nút AI (tóm tắt session, báo cáo tuần, đề xuất file hướng dẫn cho agent, Skill Finder, thư viện prompt) gọi mô hình ngôn ngữ qua một lớp duy nhất là `LlmService`.
+**Dùng trong sản phẩm:** các nút AI (tóm tắt session, tóm tắt prompt, báo cáo tuần, đề xuất file hướng dẫn cho agent, Skill Finder, tạo skill, thư viện prompt) gọi mô hình ngôn ngữ qua một lớp duy nhất là `LlmService`.
 
 - **Mỗi người tự nhập API key của mình.** Server không có key chung. Key được mã hóa AES-GCM và không bao giờ trả lại nguyên văn qua API.
 - **Nhà cung cấp hỗ trợ:** Anthropic, và mọi dịch vụ theo chuẩn OpenAI Chat Completions (OpenAI, DeepSeek có sẵn mục chọn, OpenRouter, Ollama, LM Studio).
@@ -202,7 +202,7 @@ Danh sách thư viện đầy đủ và phiên bản nằm ở `package.json` c�
 
 ### Nguồn dữ liệu và dữ liệu cá nhân
 
-- **Dữ liệu của sản phẩm** là session làm việc với Claude Code và Codex do chính thành viên tạo trên máy của họ. Chỉ thu thập sau khi họ **đồng ý rõ ràng** trong `tl join` (đọc văn bản đồng ý, trả lời xong là đồng ý), chỉ lấy session trong repo đã đăng ký, và che bí mật (khóa, token, mật khẩu, chuỗi kết nối) ngay trên máy trước khi gửi. Thành viên có thể tạm dừng (`tl pause`), rút đồng ý (`tl consent revoke`) hoặc gỡ (`tl uninstall`) bất cứ lúc nào, và nhờ leader xóa toàn bộ dữ liệu của mình.
+- **Dữ liệu của sản phẩm** là session làm việc với AI coding agent do chính thành viên tạo trên máy của họ. Chỉ thu thập sau khi họ **đồng ý rõ ràng** trong `tl join` (đọc văn bản đồng ý, trả lời xong là đồng ý), chỉ lấy session trong repo đã đăng ký, và che bí mật (khóa, token, mật khẩu, chuỗi kết nối) ngay trên máy trước khi gửi. Thành viên có thể tạm dừng (`tl pause`), rút đồng ý (`tl consent revoke`) hoặc gỡ (`tl uninstall`) bất cứ lúc nào, và nhờ leader xóa toàn bộ dữ liệu của mình.
 - **Nơi lưu:** server do chính nhóm tự dựng, không gửi về bên thứ ba nào ngoài nhà cung cấp AI mà người dùng chủ động chọn khi bấm nút AI. Thời hạn lưu cấu hình được, có tác vụ xóa tự động.
 - **Dữ liệu mẫu** (`pnpm db:seed`, `packages/schema/examples/`) do đội tự tạo, không lấy từ người dùng thật. Log mẫu dùng cho kiểm thử đã che bí mật, đường dẫn cá nhân và tên máy trước khi đưa vào kho.
 - **Bảo vệ dữ liệu cá nhân:** sản phẩm xử lý nội dung làm việc của thành viên nên chỉ hoạt động khi có sự đồng ý, ghi nhật ký mỗi lần leader xem dữ liệu của người khác, và cho phép xóa. Người triển khai chịu trách nhiệm về tính hợp pháp của dữ liệu trên server của mình.
