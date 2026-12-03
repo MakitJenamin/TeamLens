@@ -38,7 +38,7 @@ function SourceRow({ source, isLeader }: { source: SkillCatalogSource; isLeader:
   const t = useTranslations("skills.catalog");
   const queryClient = useQueryClient();
   const toggleId = useId();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: SOURCES_KEY });
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: SOURCES_KEY }), queryClient.invalidateQueries({ queryKey: ["skill-library-catalog"] })]);
   const toggle = useMutation({
     mutationFn: (enabled: boolean) => api.patch<SkillCatalogSource>(`/skill-catalog-sources/${source.id}`, { enabled }),
     onSuccess: refresh,
@@ -101,7 +101,7 @@ function AddSource() {
     mutationFn: () => api.post<SkillCatalogSource>("/skill-catalog-sources", { url: url.trim() }),
     onSuccess: () => {
       setUrl("");
-      return queryClient.invalidateQueries({ queryKey: SOURCES_KEY });
+      return Promise.all([queryClient.invalidateQueries({ queryKey: SOURCES_KEY }), queryClient.invalidateQueries({ queryKey: ["skill-library-catalog"] })]);
     },
   });
   const code = add.error instanceof ApiError ? add.error.code : "unknown";

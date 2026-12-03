@@ -1,5 +1,11 @@
 # TeamLens — luồng chính
 
+## Skill Finder — thư viện và skill riêng (2026-12-03)
+
+- Trang Skill Finder đọc catalog trực tiếp không qua AI, có tìm kiếm và lọc nguồn. Mỗi nguồn lỗi được báo riêng; các nguồn đọc được vẫn hiển thị. Catalog giữ cache 6 giờ và giới hạn 600 file/nguồn như trước.
+- Leader thêm skill vào project bằng nội dung `SKILL.md` hoặc link GitHub công khai tới file. API kiểm nội dung/dung lượng/secret trước khi lưu vào `custom_skills`; quyền project được kiểm trên mọi thao tác. Member trong project xem/tải, leader xóa với xác nhận. Nhập link là lưu bản sao, không chạy code hay cài skill.
+- Contract `skill-library.yaml` và migration `0012_useful_darkhawk` nằm ở commit riêng trước phần API/web. Kiểm tra API e2e gồm quyền, tách project, tên trùng, nhập GitHub, nguồn catalog lỗi và audit; web kiểm tìm/lọc và thêm bằng link.
+
 ## Tổng quan ưu tiên prompt (2026-12-02)
 
 - Bổ sung hoạt động thành viên dưới AI: API `member-status` làm mới mỗi 30 giây khi tab đang hoạt động, hiện thiết bị đang kết nối (loại thiết bị đã thu hồi), session gần nhất và link hồ sơ. Không suy diễn trạng thái làm việc từ heartbeat. `UsageDetails` khôi phục bảng tuần, thanh token theo agent và bảng model/turn/token/chi phí từ API overview hiện có; chưa có giá hiện nhãn riêng, không thay bằng 0; bảng cuộn ngang trong khối trên mobile.

@@ -73,6 +73,7 @@ export class SkillCatalogService {
     { at: number; entries: CatalogEntry[] }
   >();
   private readonly inflight = new Map<string, Promise<CatalogEntry[]>>();
+  private readonly incompleteSources = new Set<string>();
 
   constructor(
     @Inject(DB) private readonly db: Database,
@@ -86,6 +87,25 @@ export class SkillCatalogService {
       .from(skillCatalogSources)
       .orderBy(asc(skillCatalogSources.createdAt), asc(skillCatalogSources.id));
     return { sources: rows.map(toSource) };
+  }
+
+  async browse() {
+    const { sources } = await this.list();
+    const enabled = sources.filter((source) => source.enabled);
+    const results = await Promise.allSettled(
+      enabled.map((source) => this.entriesOf(source.url)),
+    );
+    const entries: CatalogEntry[] = [];
+    const failedSources: string[] = [];
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') entries.push(...result.value);
+      if (
+        result.status === 'rejected' ||
+        this.incompleteSources.has(enabled[index].url)
+      )
+        failedSources.push(enabled[index].url);
+    });
+    return { entries, failedSources };
   }
 
   async create(actorId: string, url: string): Promise<SkillCatalogSource> {
@@ -231,7 +251,8 @@ export class SkillCatalogService {
     if (!ref) return Promise.reject(new Error('url không hợp lệ'));
     const promise = this.fetchSource(ref)
       .then((entries) => {
-        this.cache.set(url, { at: Date.now(), entries });
+        if (!this.incompleteSources.has(url))
+          this.cache.set(url, { at: Date.now(), entries });
         return entries;
       })
       .finally(() => this.inflight.delete(url));
@@ -256,6 +277,7 @@ export class SkillCatalogService {
     if (!treeRes.ok) throw new Error(`GitHub trả ${treeRes.status}`);
     const tree = (await treeRes.json()) as {
       tree?: { path?: unknown; type?: unknown }[];
+      truncated?: boolean;
     };
     const paths = (tree.tree ?? [])
       .filter(
@@ -273,6 +295,7 @@ export class SkillCatalogService {
       () => null,
     );
     let next = 0;
+    let failed = 0;
     const worker = async () => {
       while (next < paths.length) {
         const index = next++;
@@ -280,12 +303,17 @@ export class SkillCatalogService {
           base,
           sourceUrl,
           paths[index],
-        ).catch(() => null);
+        ).catch(() => {
+          failed += 1;
+          return null;
+        });
       }
     };
     await Promise.all(
       Array.from({ length: Math.min(FETCH_CONCURRENCY, paths.length) }, worker),
     );
+    if (failed > 0 || tree.truncated) this.incompleteSources.add(sourceUrl);
+    else this.incompleteSources.delete(sourceUrl);
     return entries.filter((e): e is CatalogEntry => e !== null);
   }
 
@@ -299,7 +327,7 @@ export class SkillCatalogService {
       headers: { Range: FILE_RANGE, 'User-Agent': USER_AGENT },
       signal: AbortSignal.timeout(FILE_TIMEOUT_MS),
     });
-    if (!res.ok) return null;
+    if (!res.ok) throw new Error(`GitHub trả ${res.status}`);
     const parts = path.split('/');
     const fallback = parts.length > 1 ? parts[parts.length - 2] : '';
     const parsed = parseSkillFrontmatter(await res.text(), fallback);
