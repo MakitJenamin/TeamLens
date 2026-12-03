@@ -37,7 +37,6 @@ describe("ProjectAdmin", () => {
         projects={[{ id: "p1", name: "Nice", slug: "nice" } as never]}
         project={project}
         members={[]}
-        users={[]}
       />,
     );
 

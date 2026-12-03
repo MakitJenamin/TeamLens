@@ -37,11 +37,9 @@
     "title": "Habits to fix",
     "empty": "None found.",
     "count": "{count, plural, one {# time} other {# times}}",
-    "advice": "Advice",
-    "examples": "Examples",
     "noExcerpt": "No excerpt",
     "openSession": "Open session",
-    "turn": "turn {seq}",
+    "turn": "Turn {seq}",
     "severity": {
       "low": "Low",
       "medium": "Medium",

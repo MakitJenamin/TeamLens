@@ -73,7 +73,7 @@ export function AppSidebar({
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader className="gap-3">
         <Link href="/" className="flex h-8 items-center px-2 group-data-[collapsible=icon]:px-0">
           <Logo className="group-data-[collapsible=icon]:[&>span:last-child]:hidden" />
         </Link>

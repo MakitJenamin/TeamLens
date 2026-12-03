@@ -40,5 +40,9 @@
   "deviceLink": {
     "install": "Install tl",
     "join": "Connect this machine"
+  },
+  "aiResult": {
+    "showMore": "Show details",
+    "showLess": "Collapse"
   }
 }

@@ -37,11 +37,9 @@
     "title": "Thói quen cần sửa",
     "empty": "Chưa thấy thói quen cần sửa.",
     "count": "{count} lần",
-    "advice": "Lời khuyên",
-    "examples": "Ví dụ",
     "noExcerpt": "Không có đoạn trích",
     "openSession": "Xem session",
-    "turn": "lượt {seq}",
+    "turn": "Lượt {seq}",
     "severity": {
       "low": "Thấp",
       "medium": "Trung bình",

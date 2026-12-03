@@ -1,7 +1,5 @@
 {
   "search": "Tìm trong prompt",
-  "searchButton": "Tìm",
-  "member": "Thành viên",
   "allMembers": "Tất cả thành viên",
   "range": "Thời gian",
   "today": "Hôm nay",
@@ -36,5 +34,11 @@
   "collapseSession": "Thu gọn session",
   "allRead": "Đã đọc hết prompt trong bộ lọc này.",
   "noUnreadLoaded": "Đã đọc hết phần đang tải.",
-  "loadUnread": "Tìm tiếp prompt chưa đọc"
+  "loadUnread": "Tìm tiếp prompt chưa đọc",
+  "view": "Kiểu xem",
+  "byMember": "Theo người",
+  "byTime": "Theo thời gian",
+  "seeAll": "Xem tất cả",
+  "scoreHint": "Điểm tổng tuần này",
+  "rank": "Hạng {rank}"
 }

@@ -26,7 +26,7 @@
     "generate": "Draft SKILL.md",
     "running": "Running AI…",
     "redo": "Redo: {action}",
-    "privateNote": "Uses your API key. Only you see the result.",
+    "privateNote": "Only you see the result.",
     "addKey": "Add an AI API key",
     "openSettings": "Open AI settings",
     "verdict": {
@@ -58,7 +58,7 @@
   "catalog": {
     "title": "Suggest ready-made skills",
     "run": "Suggest ready-made skills",
-    "privateNote": "Uses your API key. Only cluster labels and the skill list are sent to the AI. Only you see the result.",
+    "privateNote": "Sends AI cluster labels and the skill list.",
     "addKey": "Add an AI API key",
     "nothingFits": "None of the {count} skills checked fits.",
     "picksNote": "Checked {count} skills. This is third-party code, read the SKILL.md before installing.",
@@ -79,7 +79,9 @@
       "invalid_url": "Only public GitHub repo URLs such as https://github.com/owner/repo are accepted.",
       "source_exists": "This source already exists.",
       "unknown": "Could not add the source. Try again later."
-    }
+    },
+    "pickCount": "{count, plural, one {# match} other {# matches}}",
+    "openSkill": "Open skill"
   },
   "machine": "{count} tool-generated clusters"
 }

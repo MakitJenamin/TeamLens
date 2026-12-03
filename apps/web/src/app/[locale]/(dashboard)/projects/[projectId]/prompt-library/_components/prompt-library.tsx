@@ -1,6 +1,6 @@
 "use client";
 
-import { AiButton, AiCard, AiKeyLink, aiSelectClass } from "@/components/ai";
+import { AiButton, AiCard, AiKeyLink, AiList, AiListItem, aiSelectClass } from "@/components/ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AiResult,
@@ -13,6 +13,7 @@ import type {
 import {
   AlertCircleIcon,
   CheckIcon,
+  ChevronRightIcon,
   CopyIcon,
   InboxIcon,
   Loader2Icon,
@@ -197,43 +198,57 @@ function CandidateCard({ projectId, candidate }: { projectId: string; candidate:
   const added = add.isSuccess || alreadyThere;
 
   return (
-    <li className="bg-background flex flex-col gap-2 rounded-md border p-3" data-testid="candidate">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <h3 className="font-semibold break-words">{candidate.title}</h3>
-        <Badge variant="secondary">{t("score", { score: candidate.score })}</Badge>
-        {candidate.workType && <Badge variant="outline">{t(`workType.${candidate.workType}`)}</Badge>}
-      </div>
-      <p className="text-muted-foreground text-xs">
-        {candidate.userName} ·{" "}
-        {format.dateTime(new Date(candidate.startedAt), { dateStyle: "short", timeStyle: "short" })} ·{" "}
-        <Link
-          href={`/projects/${projectId}/sessions/${candidate.sessionId}#turn-${candidate.turnSeq}`}
-          className="underline-offset-4 hover:underline"
-        >
-          {t("openSession")}
-        </Link>
-      </p>
-      <p className="text-sm break-words">{candidate.why}</p>
-      <pre className="bg-muted rounded-md p-3 text-sm break-words whitespace-pre-wrap">{candidate.prompt}</pre>
-      {added ? (
-        <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
-          <CheckIcon className="mr-1 inline size-4" />
-          {alreadyThere ? t("alreadyAdded") : t("added")}
-        </p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor={hideId} className="flex items-center gap-1.5 text-sm">
-            <input id={hideId} type="checkbox" checked={hideAuthor} onChange={(e) => setHideAuthor(e.target.checked)} />
-            {t("hideAuthor")}
-          </label>
-          <Button size="sm" disabled={add.isPending} aria-busy={add.isPending || undefined} onClick={() => add.mutate()}>
-            {add.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PlusIcon data-icon="inline-start" />}
-            {t("addToLibrary")}
-          </Button>
+    <AiListItem data-testid="candidate">
+      <details className="group">
+        <summary className="hover:bg-muted/40 -mx-2 flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-1 [&::-webkit-details-marker]:hidden">
+          <ChevronRightIcon
+            className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-90"
+            aria-hidden
+          />
+          <h3 className="min-w-0 flex-1 truncate text-sm font-medium">{candidate.title}</h3>
+          {added && <CheckIcon className="size-4 shrink-0" aria-label={t("added")} />}
+          <span className="text-muted-foreground shrink-0 text-xs">{candidate.userName}</span>
+        </summary>
+        <div className="flex flex-col gap-2 pt-2 pl-6">
+          <pre className="bg-muted/50 rounded-md px-3 py-2 text-sm break-words whitespace-pre-wrap">{candidate.prompt}</pre>
+          <p className="text-muted-foreground text-xs break-words">{candidate.why}</p>
+          <p className="text-muted-foreground text-xs">
+            {candidate.workType && <>{t(`workType.${candidate.workType}`)} · </>}
+            {format.dateTime(new Date(candidate.startedAt), { dateStyle: "short", timeStyle: "short" })} ·{" "}
+            <Link
+              href={`/projects/${projectId}/sessions/${candidate.sessionId}#turn-${candidate.turnSeq}`}
+              className="underline underline-offset-4"
+            >
+              {t("openSession")}
+            </Link>
+          </p>
+          {added ? (
+            <p className="flex items-center gap-1 text-sm">
+              <CheckIcon className="size-4" aria-hidden />
+              {alreadyThere ? t("alreadyAdded") : t("added")}
+            </p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={add.isPending}
+                aria-busy={add.isPending || undefined}
+                onClick={() => add.mutate()}
+              >
+                {add.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PlusIcon data-icon="inline-start" />}
+                {t("addToLibrary")}
+              </Button>
+              <label htmlFor={hideId} className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                <input id={hideId} type="checkbox" checked={hideAuthor} onChange={(e) => setHideAuthor(e.target.checked)} />
+                {t("hideAuthor")}
+              </label>
+            </div>
+          )}
+          {add.isError && !alreadyThere && <ApiMessage error={add.error} />}
         </div>
-      )}
-      {add.isError && !alreadyThere && <ApiMessage error={add.error} />}
-    </li>
+      </details>
+    </AiListItem>
   );
 }
 
@@ -296,20 +311,32 @@ function Finder({ projectId }: { projectId: string }) {
           <AiKeyLink label={t("addKey")} />
         ))
       }
+      alert={hasKey && run.isError ? <ApiMessage error={run.error} /> : undefined}
+      openSignal={run.data?.id}
+      preview={
+        hasKey && parsed && parsed.candidates.length > 0 ? (
+          <ul className="flex flex-col gap-1 text-sm">
+            {parsed.candidates.map((c) => (
+              <li key={`${c.sessionId}-${c.turnSeq}`} className="flex items-baseline gap-2">
+                <span className="min-w-0 truncate font-medium">{c.title}</span>
+                <span className="text-muted-foreground shrink-0 text-xs">{c.userName}</span>
+              </li>
+            ))}
+          </ul>
+        ) : undefined
+      }
     >
-      {hasKey && run.isError && <ApiMessage error={run.error} />}
       {hasKey &&
         parsed &&
         (parsed.candidates.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("noneWorthy", { count: parsed.considered })}</p>
         ) : (
           <>
-            <p className="text-muted-foreground text-xs">{t("considered", { count: parsed.considered })}</p>
-            <ul className="flex flex-col gap-3">
+            <AiList>
               {parsed.candidates.map((c) => (
                 <CandidateCard key={`${c.sessionId}-${c.turnSeq}`} projectId={projectId} candidate={c} />
               ))}
-            </ul>
+            </AiList>
           </>
         ))}
     </AiCard>

@@ -38,11 +38,20 @@ export function ProjectSwitcher({
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={<SidebarMenuButton size="lg" aria-label={t("selectProject")} />}
+            render={
+              <SidebarMenuButton
+                size="lg"
+                aria-label={t("selectProject")}
+                className="border-sidebar-border bg-sidebar-accent/40 h-11 border group-data-[collapsible=icon]:border-0"
+              />
+            }
             disabled={projects.length === 0}
           >
-            <span className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-              <FolderKanbanIcon className="size-4" />
+            <span
+              aria-hidden
+              className="bg-sidebar-border text-sidebar-foreground flex aspect-square size-7 items-center justify-center rounded-md text-xs font-semibold uppercase"
+            >
+              {current ? current.name.trim().charAt(0) || <FolderKanbanIcon className="size-4" /> : <FolderKanbanIcon className="size-4" />}
             </span>
             <span className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-medium">
@@ -52,7 +61,7 @@ export function ProjectSwitcher({
                 {current ? roleLabel(current) : t("project")}
               </span>
             </span>
-            <ChevronsUpDownIcon className="ml-auto" />
+            <ChevronsUpDownIcon className="text-muted-foreground ml-auto" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="min-w-56"

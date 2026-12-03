@@ -60,7 +60,7 @@ Tool: `draft_rule`, `test_rule`, `save_rule`, `set_rule_enabled`, `add_session_n
 
 ## Thử thủ công
 
-Lấy token: member dùng device token (`tld_…`, seed in ra console), leader tạo token `tlp_…` ở trang "Cài đặt AI" hoặc `POST /api/v1/me/agent-tokens`. Client MCP của SDK chạy được trực tiếp:
+Lấy token: member dùng device token (`tld_…`, seed in ra console), leader gắn máy bằng link `tl join <server>/d/<mã>` rồi dùng device token đó, hoặc tạo token `tlp_…` qua `POST /api/v1/me/agent-tokens` (dashboard đã bỏ thẻ Token). Client MCP của SDK chạy được trực tiếp:
 
 ```ts
 const client = new Client({ name: 'thu', version: '1.0.0' });

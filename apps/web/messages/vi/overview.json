@@ -96,5 +96,13 @@
     "week": "Tuần {week}",
     "compare": "So với tuần {week}",
     "since": "Điểm tuần mới nhất, so với tuần {week}"
-  }
+  },
+  "categoryHints": {
+    "prompt_quality": "Prompt nói rõ cần làm gì, ở file nào, khi nào là xong. Bị trừ khi prompt mơ hồ hoặc quá ngắn.",
+    "context": "Agent có đủ bối cảnh để làm đúng. Bị trừ khi repo thiếu file hướng dẫn hoặc file quá dài.",
+    "correction_loop": "Agent làm đúng ngay, ít phải bảo làm lại. Bị trừ khi phải sửa đi sửa lại hoặc ngắt agent liên tục.",
+    "session_management": "Mỗi session gọn, đúng một việc. Bị trừ khi session quá dài, lạc đề hoặc bỏ dở.",
+    "verification": "Sửa code xong có kiểm tra lại. Bị trừ khi không chạy test hoặc nhận thay đổi lớn mà chưa xem."
+  },
+  "categoryHelp": "{label} là gì?"
 }

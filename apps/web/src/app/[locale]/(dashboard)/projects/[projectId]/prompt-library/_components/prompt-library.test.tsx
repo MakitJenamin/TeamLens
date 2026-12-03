@@ -7,7 +7,7 @@ import type {
   PromptLibraryItem,
 } from "@teamlens/schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, renderWithProviders } from "@/test/utils";
+import { expandAiCard, jsonResponse, renderWithProviders } from "@/test/utils";
 import { PromptLibrary } from "./prompt-library";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -184,10 +184,8 @@ describe("PromptLibrary: góc nhìn của leader", () => {
 
     const card = await screen.findByTestId("candidate");
     expect(within(card).getByText("Thêm trang cài đặt có test")).toBeInTheDocument();
-    expect(within(card).getByText("Điểm 88")).toBeInTheDocument();
     expect(within(card).getByText("Nêu rõ phạm vi và yêu cầu test.")).toBeInTheDocument();
     expect(within(card).getByRole("link", { name: "Mở session" })).toHaveAttribute("href", "/projects/p-1/sessions/s-9#turn-1");
-    expect(screen.getByText("Đã xét 3 session đạt điều kiện.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tìm lại" })).toBeInTheDocument();
 
     const post = requests.find((r) => r.method === "POST");
@@ -212,8 +210,9 @@ describe("PromptLibrary: góc nhìn của leader", () => {
       },
     });
     renderWithProviders(<PromptLibrary projectId="p-1" isLeader />);
+    await expandAiCard();
     const card = await screen.findByTestId("candidate");
-    await userEvent.click(within(card).getByLabelText("Ẩn tên tác giả với thành viên"));
+    await userEvent.click(within(card).getByLabelText("Ẩn tên tác giả"));
     await userEvent.click(within(card).getByRole("button", { name: "Thêm vào thư viện" }));
 
     expect(await within(card).findByText("Đã thêm vào thư viện")).toBeInTheDocument();
@@ -229,6 +228,7 @@ describe("PromptLibrary: góc nhìn của leader", () => {
         method === "POST" && path === LIBRARY ? jsonResponse({ error: "already_in_library", message: "x" }, 409) : undefined,
     });
     renderWithProviders(<PromptLibrary projectId="p-1" isLeader />);
+    await expandAiCard();
     await userEvent.click(await screen.findByRole("button", { name: "Thêm vào thư viện" }));
     expect(await screen.findByText("Đã có trong thư viện")).toBeInTheDocument();
   });
@@ -260,6 +260,7 @@ describe("PromptLibrary: góc nhìn của leader", () => {
       },
     });
     renderWithProviders(<PromptLibrary projectId="p-1" isLeader />);
+    await expandAiCard();
     expect(await screen.findByText("<script>alert(1)</script>")).toBeInTheDocument();
     expect(screen.getByText("<b>đậm</b>")).toBeInTheDocument();
     expect(document.querySelector("img")).toBeNull();

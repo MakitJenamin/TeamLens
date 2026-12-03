@@ -1,12 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircleIcon, InboxIcon } from "lucide-react";
+import { AlertCircleIcon, ChevronRightIcon, InboxIcon, LightbulbIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Fragment, useId, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -20,13 +20,13 @@ import {
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api/client";
 import type { SessionPage } from "@/lib/api/types";
-import { sessionDuration, totalTokens } from "../../../sessions/_components/format";
+import { sessionDuration } from "../../../sessions/_components/format";
 import { rangeFrom, RANGE_WEEKS } from "../../../overview/_components/overview-range";
 import { SCORE_CATEGORIES } from "../../../overview/_components/overview-types";
 import { ScoreCards } from "../../../overview/_components/score-cards";
 import { VIZ_VARS } from "../../../overview/_components/viz-colors";
 import { ScoresChart } from "../../../overview/_components/weekly-charts";
-import { type MemberProfile, PROFILE_DEFAULT_WEEKS, RECENT_SESSIONS } from "./profile-types";
+import { type MemberProfile, type ProfilePattern, PROFILE_DEFAULT_WEEKS, RECENT_SESSIONS } from "./profile-types";
 import { WeeklyReportCard } from "./weekly-report";
 import { displayExcerpt } from "@/lib/excerpt";
 import { useRuleName } from "@/lib/use-rule-name";
@@ -34,12 +34,9 @@ import { useRuleName } from "@/lib/use-rule-name";
 const selectClass =
   "border-input bg-background dark:bg-input/30 h-8 rounded-lg border px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
-const SEVERITY_VARIANT = { low: "outline", medium: "secondary", high: "destructive" } as const;
-
 /** Hồ sơ thành viên (M2.10). Một request `GET /users/{id}/profile`, thêm 5 session gần nhất từ API session. */
 export function ProfileDashboard({ projectId, userId }: { projectId: string; userId: string }) {
   const t = useTranslations("profile");
-  const ruleName = useRuleName();
   const format = useFormatter();
   const [weeks, setWeeks] = useState<number>(PROFILE_DEFAULT_WEEKS);
   // Cố định thời điểm mở trang để query key và `from` không đổi theo từng lần render.
@@ -64,12 +61,28 @@ export function ProfileDashboard({ projectId, userId }: { projectId: string; use
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <label htmlFor={rangeId} className="text-muted-foreground text-xs font-medium">
-          {t("range.label")}
-        </label>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {profile && hasData ? (
+          <p className="text-muted-foreground flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+            <span>
+              <span className="text-foreground text-lg font-semibold tabular-nums">
+                {format.number(profile.totals.sessions)}
+              </span>{" "}
+              {t("totals.sessions")}
+            </span>
+            <span>
+              <span className="text-foreground text-lg font-semibold tabular-nums">
+                {compact(profile.totals.tokens)}
+              </span>{" "}
+              {t("totals.tokens")}
+            </span>
+          </p>
+        ) : (
+          <span />
+        )}
         <select
           id={rangeId}
+          aria-label={t("range.label")}
           className={`${selectClass} w-fit`}
           value={weeks}
           onChange={(e) => setWeeks(Number(e.target.value))}
@@ -103,14 +116,6 @@ export function ProfileDashboard({ projectId, userId }: { projectId: string; use
 
       {profile && hasData && (
         <div className={`flex flex-col gap-6 ${VIZ_VARS}`}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <StatCard
-              label={t("totals.sessions")}
-              value={format.number(profile.totals.sessions)}
-            />
-            <StatCard label={t("totals.tokens")} value={compact(profile.totals.tokens)} />
-          </div>
-
           {hasScores ? (
             <ScoreCards
               items={SCORE_CATEGORIES.map((key) => {
@@ -130,91 +135,112 @@ export function ProfileDashboard({ projectId, userId }: { projectId: string; use
             <p className="text-muted-foreground text-sm">{t("radar.noScore")}</p>
           )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("patterns.title")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {profile.patterns.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{t("patterns.empty")}</p>
-              ) : (
-                <ol className="flex flex-col divide-y">
-                  {profile.patterns.map((pattern) => (
-                    <li key={pattern.ruleKey} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-sm font-medium">{ruleName(pattern.ruleKey)}</span>
-                          <span className="text-muted-foreground text-xs">{t(`categories.${pattern.category}`)}</span>
-                        </div>
-                        <div className="flex items-center gap-3 text-sm">
-                          <Badge variant={SEVERITY_VARIANT[pattern.severity]}>
-                            {t(`patterns.severity.${pattern.severity}`)}
-                          </Badge>
-                          <span className="tabular-nums">{t("patterns.count", { count: pattern.count })}</span>
-                        </div>
-                      </div>
-                      {pattern.advice && (
-                        <p className="text-sm">
-                          <span className="font-medium">{t("patterns.advice")}:</span> {pattern.advice}
-                        </p>
-                      )}
-                      {pattern.examples.length > 0 && (
-                        <div className="flex flex-col gap-1">
-                          <span className="text-muted-foreground text-xs font-medium">{t("patterns.examples")}</span>
-                          <ul className="flex flex-col gap-1.5">
-                            {pattern.examples.map((example) => (
-                              <li
-                                key={`${example.sessionId}-${example.turnSeq ?? "session"}`}
-                                className="bg-muted/50 flex flex-wrap items-baseline justify-between gap-2 rounded-lg px-3 py-2 text-sm"
-                              >
-                                <span className="flex min-w-0 flex-col gap-0.5">
-                                  {example.excerpt ? (
-                                    <q className="font-mono text-xs break-words">{displayExcerpt(example.excerpt)}</q>
-                                  ) : (
-                                    <span className="text-muted-foreground text-xs italic">{t("patterns.noExcerpt")}</span>
-                                  )}
-                                  {example.message && (
-                                    <span className="text-muted-foreground text-xs">{example.message}</span>
-                                  )}
-                                </span>
-                                <Link
-                                  href={`/projects/${projectId}/sessions/${example.sessionId}`}
-                                  className="text-xs font-medium underline-offset-4 hover:underline"
-                                >
-                                  {t("patterns.openSession")}
-                                  {example.turnSeq !== null && ` (${t("patterns.turn", { seq: example.turnSeq })})`}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </CardContent>
-          </Card>
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <PatternList projectId={projectId} patterns={profile.patterns} />
+            <div className="flex min-w-0 flex-col gap-6">
+              <WeeklyReportCard projectId={projectId} userId={userId} weeks={profile.weeks} />
+              <RecentSessions projectId={projectId} userId={userId} />
+            </div>
+          </div>
 
           <TrendBlock profile={profile} weekLabel={weekLabel} compact={compact} />
-
-          <WeeklyReportCard projectId={projectId} userId={userId} weeks={profile.weeks} />
-
         </div>
       )}
 
-      <RecentSessions projectId={projectId} userId={userId} />
+      {/* Chưa có dữ liệu hồ sơ thì vẫn cho xem session gần nhất. */}
+      {profile && !hasData && <RecentSessions projectId={projectId} userId={userId} />}
     </div>
   );
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
+/** Màu chấm mức độ: cao đỏ, trung bình vàng, thấp xám. */
+const SEVERITY_DOT = { low: "bg-muted-foreground", medium: "bg-warning", high: "bg-destructive" } as const;
+
+/**
+ * Thói quen cần sửa: mỗi thói quen một dòng (mức độ, tên, nhóm điểm, số lần); mở ra mới thấy lời
+ * khuyên và ví dụ, mỗi ví dụ một dòng dẫn thẳng tới lượt trong session.
+ */
+function PatternList({ projectId, patterns }: { projectId: string; patterns: ProfilePattern[] }) {
+  const t = useTranslations("profile");
+  const ruleName = useRuleName();
   return (
-    <Card size="sm">
+    <Card>
       <CardHeader>
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl tabular-nums group-data-[size=sm]/card:text-2xl">{value}</CardTitle>
+        <CardTitle>{t("patterns.title")}</CardTitle>
       </CardHeader>
+      <CardContent>
+        {patterns.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t("patterns.empty")}</p>
+        ) : (
+          <ol className="-mx-2 flex flex-col">
+            {patterns.map((pattern) => (
+              <li key={pattern.ruleKey}>
+                <details className="group rounded-lg open:bg-muted/40">
+                  <summary className="hover:bg-muted/50 flex cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-2 [&::-webkit-details-marker]:hidden">
+                    <ChevronRightIcon
+                      className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-90"
+                      aria-hidden
+                    />
+                    <span
+                      className={`size-2 shrink-0 rounded-full ${SEVERITY_DOT[pattern.severity]}`}
+                      title={t(`patterns.severity.${pattern.severity}`)}
+                      aria-hidden
+                    />
+                    <span className="sr-only">{t(`patterns.severity.${pattern.severity}`)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{ruleName(pattern.ruleKey)}</span>
+                      <span className="text-muted-foreground block truncate text-xs">
+                        {t(`categories.${pattern.category}`)}
+                      </span>
+                    </span>
+                    <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                      {t("patterns.count", { count: pattern.count })}
+                    </span>
+                  </summary>
+                  <div className="flex flex-col gap-2 px-2 pb-3 pl-10">
+                    {pattern.advice && (
+                      <p className="flex items-start gap-1.5 text-sm">
+                        <LightbulbIcon className="text-warning mt-0.5 size-3.5 shrink-0" aria-hidden />
+                        {pattern.advice}
+                      </p>
+                    )}
+                    {pattern.examples.length > 0 && (
+                      <ul className="flex flex-col">
+                        {pattern.examples.map((example) => (
+                          <li key={`${example.sessionId}-${example.turnSeq ?? "session"}`}>
+                            <Link
+                              href={`/projects/${projectId}/sessions/${example.sessionId}${example.turnSeq !== null ? `#turn-${example.turnSeq}` : ""}`}
+                              className="hover:bg-background flex min-w-0 items-baseline gap-3 rounded-md px-2 py-1.5"
+                            >
+                              <span className="min-w-0 flex-1">
+                                {example.excerpt ? (
+                                  <q className="block truncate font-mono text-xs">{displayExcerpt(example.excerpt)}</q>
+                                ) : (
+                                  <span className="text-muted-foreground block text-xs italic">
+                                    {t("patterns.noExcerpt")}
+                                  </span>
+                                )}
+                                {example.message && (
+                                  <span className="text-muted-foreground block truncate text-xs">{example.message}</span>
+                                )}
+                              </span>
+                              <span className="text-muted-foreground shrink-0 text-xs underline-offset-4 group-hover:underline">
+                                {example.turnSeq !== null
+                                  ? t("patterns.turn", { seq: example.turnSeq })
+                                  : t("patterns.openSession")}
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ol>
+        )}
+      </CardContent>
     </Card>
   );
 }
@@ -347,45 +373,38 @@ function RecentSessions({ projectId, userId }: { projectId: string; userId: stri
         {query.isError && <p className="text-muted-foreground text-sm">{t("recent.error")}</p>}
         {query.data && items.length === 0 && <p className="text-muted-foreground text-sm">{t("recent.empty")}</p>}
         {items.length > 0 && (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("recent.columns.startedAt")}</TableHead>
-                <TableHead>{t("recent.columns.agent")}</TableHead>
-                <TableHead>{t("recent.columns.title")}</TableHead>
-                <TableHead className="hidden md:table-cell">{tSessions("list.columns.workType")}</TableHead>
-                <TableHead className="hidden md:table-cell">{tSessions("list.columns.duration")}</TableHead>
-                <TableHead className="hidden text-right sm:table-cell">{tSessions("list.columns.tokens")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((session) => (
-                <TableRow key={session.id}>
-                  <TableCell className="whitespace-nowrap">
-                    <Link
-                      href={`/projects/${projectId}/sessions/${session.id}`}
-                      className="underline-offset-4 hover:underline"
-                    >
+          <ul className="-mx-2 flex flex-col">
+            {items.map((session) => (
+              <li key={session.id}>
+                <Link
+                  href={`/projects/${projectId}/sessions/${session.id}`}
+                  className="hover:bg-muted/50 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">
+                      {session.title ?? tSessions("list.untitled")}
+                    </span>
+                    <span className="text-muted-foreground block truncate text-xs">
                       {format.dateTime(new Date(session.startedAt), { dateStyle: "short", timeStyle: "short" })}
-                    </Link>
-                  </TableCell>
-                  <TableCell>{tSessions(`agents.${session.agent}`)}</TableCell>
-                  <TableCell className="max-w-xs truncate">{session.title ?? tSessions("list.untitled")}</TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {session.workType ? tSessions(`workTypes.${session.workType}`) : "—"}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">{durationText(session)}</TableCell>
-                  <TableCell className="hidden text-right tabular-nums sm:table-cell">
-                    {format.number(totalTokens(session.usage), { notation: "compact" })}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                      {" · "}
+                      {tSessions(`agents.${session.agent}`)}
+                      {" · "}
+                      {durationText(session)}
+                    </span>
+                  </span>
+                  {session.workType && (
+                    <Badge variant="secondary" className="shrink-0">
+                      {tSessions(`workTypes.${session.workType}`)}
+                    </Badge>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
         <Link
           href={`/projects/${projectId}/sessions`}
-          className="text-sm font-medium underline-offset-4 hover:underline"
+          className="text-muted-foreground hover:text-foreground w-fit text-xs font-medium underline-offset-4 hover:underline"
         >
           {t("recent.viewAll")}
         </Link>
@@ -397,11 +416,7 @@ function RecentSessions({ projectId, userId }: { projectId: string; userId: stri
 function ProfileSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true">
-      <div className="grid gap-4 sm:grid-cols-2">
-        {Array.from({ length: 2 }, (_, i) => (
-          <Skeleton key={i} className="h-24 rounded-xl" />
-        ))}
-      </div>
+      <Skeleton className="h-28 rounded-xl" />
       <Skeleton className="h-96 rounded-xl" />
     </div>
   );

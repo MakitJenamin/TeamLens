@@ -1,6 +1,6 @@
 "use client";
 
-import { AiButton, AiKeyLink } from "@/components/ai";
+import { AiButton, AiCard, AiFooter, AiKeyLink } from "@/components/ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AiResult,
@@ -11,10 +11,8 @@ import type {
   SessionSummaryResult,
 } from "@teamlens/schema";
 import { AlertCircleIcon, LightbulbIcon, SparklesIcon } from "lucide-react";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { OutcomeGauge } from "./outcome-gauge";
 import { api, ApiError } from "@/lib/api/client";
@@ -127,15 +125,7 @@ function TurnLinks({ refs }: { refs: TurnRef[] }) {
 /** Ghi chú cuối kết quả: chỉ người xem thấy, model và thời điểm tạo. */
 function ResultFooter({ result }: { result: AiResult }) {
   const t = useTranslations("sessions.ai");
-  const format = useFormatter();
-  return (
-    <p className="text-muted-foreground text-xs">
-      {t("privateNote")} · {result.model} ·{" "}
-      <time dateTime={result.createdAt}>
-        {format.dateTime(new Date(result.createdAt), { dateStyle: "short", timeStyle: "short" })}
-      </time>
-    </p>
-  );
+  return <AiFooter label={t("privateNote")} model={result.model} createdAt={result.createdAt} />;
 }
 
 function RunButton({
@@ -166,63 +156,40 @@ function RunButton({
   );
 }
 
+/** Bản gọn: tiêu đề và 2 dòng đầu của tóm tắt. */
+function SummaryPreview({ result }: { result: AiResult }) {
+  const r = result.result as unknown as SessionSummaryResult;
+  return (
+    <div className="flex flex-col gap-1" data-testid="ai-summary-preview">
+      <p className="font-medium break-words">{r.title}</p>
+      <p className="text-muted-foreground line-clamp-2 text-sm break-words">{r.summary}</p>
+    </div>
+  );
+}
+
 function SummaryView({ result }: { result: AiResult }) {
   const t = useTranslations("sessions.ai");
   const r = result.result as unknown as SessionSummaryResult;
   return (
     <div className="flex flex-col gap-3" data-testid="ai-summary">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-semibold break-words">{r.title}</h3>
-        <Badge variant="outline">{t(`workType.${r.workType}`)}</Badge>
-      </div>
+      <p className="font-medium break-words">{r.title}</p>
       <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{r.summary}</p>
       {r.outcome && (
         <p className="text-sm break-words">
-          <span className="text-muted-foreground">{t("outcomeLabel")}: </span>
+          <span className="text-muted-foreground">{t("outcomeLabel")} </span>
           {r.outcome}
         </p>
       )}
       {r.filesTouched.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <span className="text-muted-foreground text-xs">{t("filesTouched")}</span>
-          <ul className="flex flex-wrap gap-1">
-            {r.filesTouched.map((file) => (
-              <li key={file}>
-                <code className="bg-muted rounded px-1.5 py-0.5 text-xs break-all">{file}</code>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul className="flex flex-wrap gap-1.5" aria-label={t("filesTouched")}>
+          {r.filesTouched.map((file) => (
+            <li key={file}>
+              <code className="bg-muted rounded px-1.5 py-0.5 font-mono text-xs break-all">{file}</code>
+            </li>
+          ))}
+        </ul>
       )}
-      {r.keyTurns.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <span className="text-muted-foreground text-xs">{t("keyTurns")}</span>
-          <TurnLinks refs={r.keyTurns} />
-        </div>
-      )}
-      <ResultFooter result={result} />
-    </div>
-  );
-}
-
-function OutcomeView({ result }: { result: AiResult | null }) {
-  const t = useTranslations("sessions.ai");
-  const r = result ? (result.result as unknown as SessionOutcomeResult) : null;
-  return (
-    <div className="flex flex-col gap-4" data-testid="ai-outcome">
-      <OutcomeGauge status={r?.status ?? null} />
-      {result && r && (
-        <>
-          <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{r.explanation}</p>
-          {r.evidence.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <span className="text-muted-foreground text-xs">{t("evidence")}</span>
-              <TurnLinks refs={r.evidence} />
-            </div>
-          )}
-          <ResultFooter result={result} />
-        </>
-      )}
+      {r.keyTurns.length > 0 && <TurnLinks refs={r.keyTurns} />}
     </div>
   );
 }
@@ -289,34 +256,50 @@ export function SessionSummaryPanel({ ai }: { ai: SessionAiActions }) {
   const t = useTranslations("sessions.ai");
   const { result, run } = ai.summary;
   if (!ai.hasKey || (!result && !run.isError)) return null;
+  const r = result ? (result.result as unknown as SessionSummaryResult) : null;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("summaryTitle")}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {run.isError && <AiError error={run.error} />}
-        {result && <SummaryView result={result} />}
-      </CardContent>
-    </Card>
+    <AiCard
+      data-testid="session-summary"
+      title={t("summaryTitle")}
+      note={r ? t(`workType.${r.workType}`) : undefined}
+      alert={run.isError ? <AiError error={run.error} /> : undefined}
+      preview={result ? <SummaryPreview result={result} /> : undefined}
+      openSignal={run.data?.id}
+      footer={result ? <ResultFooter result={result} /> : undefined}
+    >
+      {result && <SummaryView result={result} />}
+    </AiCard>
   );
 }
 
-/** Thẻ kết quả (A5): đồng hồ 4 nấc, giải thích và bằng chứng. Nút chấm nằm ở thanh AI. */
+/** Thẻ kết quả (A5): đồng hồ 4 nấc luôn hiện; giải thích gọn 3 dòng, mở ra thì có bằng chứng. */
 export function SessionOutcomePanel({ ai }: { ai: SessionAiActions }) {
   const t = useTranslations("sessions.ai");
   if (!hasOutcomePanel(ai)) return null;
   const { result, run } = ai.outcome;
+  const r = result ? (result.result as unknown as SessionOutcomeResult) : null;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("outcomeTitle")}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <OutcomeView result={result} />
-        {run.isError && <AiError error={run.error} />}
-      </CardContent>
-    </Card>
+    <AiCard
+      data-testid="session-outcome"
+      title={t("outcomeTitle")}
+      alert={run.isError ? <AiError error={run.error} /> : undefined}
+      preview={
+        <div className="flex flex-col gap-3" data-testid="ai-outcome">
+          <OutcomeGauge status={r?.status ?? null} />
+          {r && <p className="text-muted-foreground line-clamp-3 text-sm break-words">{r.explanation}</p>}
+        </div>
+      }
+      openSignal={run.data?.id}
+      footer={result ? <ResultFooter result={result} /> : undefined}
+    >
+      {r && (
+        <div className="flex flex-col gap-3" data-testid="ai-outcome">
+          <OutcomeGauge status={r.status} />
+          <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{r.explanation}</p>
+          {r.evidence.length > 0 && <TurnLinks refs={r.evidence} />}
+        </div>
+      )}
+    </AiCard>
   );
 }
 
@@ -360,7 +343,7 @@ export function FindingExplain({ sessionId, findingId }: { sessionId: string; fi
         </div>
       )}
       {result && r && (
-        <div className="bg-muted/40 flex w-full flex-col gap-2 rounded-md border p-3" data-testid="ai-explain">
+        <div className="border-border flex w-full flex-col gap-2 border-l-2 py-1 pl-3" data-testid="ai-explain">
           <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{r.why}</p>
           <p className="flex gap-2 text-sm break-words">
             <LightbulbIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" />

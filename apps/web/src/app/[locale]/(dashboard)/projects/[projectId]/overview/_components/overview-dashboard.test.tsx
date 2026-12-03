@@ -94,6 +94,8 @@ function mockApi(
 }
 beforeEach(() => {
   localStorage.clear();
+  // Các test dưới đây xem dòng thời gian; bảng theo người có test riêng ở cuối.
+  localStorage.setItem("teamlens:prompt-view", "list");
   sessionStorage.clear();
   window.history.replaceState(null, "", "/");
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
@@ -114,9 +116,6 @@ describe("Tổng quan prompt", () => {
     const chip = screen.getByRole("button", { name: "Lọc prompt của An" });
     await user.click(chip);
     expect(chip).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("combobox", { name: "Thành viên" })).toHaveValue(
-      "m1",
-    );
     expect(window.location.search).toContain("member=m1");
     await waitFor(() =>
       expect(
@@ -144,15 +143,11 @@ describe("Tổng quan prompt", () => {
       <OverviewDashboard projectId="p1" viewerId="leader1" />,
     );
     await screen.findByText(prompt.text);
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Thành viên" }),
-      "m1",
-    );
+    await user.click(screen.getByRole("button", { name: "Lọc prompt của An" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Tìm trong prompt" }),
-      "bộ lọc",
+      screen.getByRole("searchbox", { name: "Tìm trong prompt" }),
+      "bộ lọc{Enter}",
     );
-    await user.click(screen.getByRole("button", { name: "Tìm" }));
     await waitFor(() =>
       expect(
         fetch.mock.calls.some(
@@ -334,5 +329,54 @@ describe("Tổng quan prompt", () => {
     expect(
       screen.getByRole("button", { name: "Summarize prompts" }),
     ).toBeDisabled();
+  });
+  it("bảng theo người gom prompt gần nhất của từng người vào một thẻ, bấm tên thì lọc", async () => {
+    localStorage.removeItem("teamlens:prompt-view");
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.pathname.endsWith("llm-key")) return jsonResponse({ key: null });
+      if (url.pathname.endsWith("prompt-summary")) return jsonResponse({ result: null });
+      if (url.pathname.endsWith("/leaderboard"))
+        return jsonResponse({
+          entries: [{ rank: 1, userId: "m1", name: "An", isSelf: false, sessions: 3, overall: 91.6, scores: {} }],
+        });
+      const members = [
+        { id: "m1", name: "An" },
+        { id: "m2", name: "Bình" },
+      ];
+      const userId = url.searchParams.get("userId");
+      return jsonResponse({
+        items:
+          userId === "m2"
+            ? []
+            : [prompt, { ...prompt, turnSeq: 40, text: "Prompt trước đó" }],
+        nextCursor: userId === "m1" ? "next" : null,
+        members,
+      });
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<OverviewDashboard projectId="p1" viewerId="leader1" />);
+    const latest = await screen.findByRole("link", { name: new RegExp(prompt.text) });
+    expect(latest).toHaveAttribute("href", "/projects/p1/sessions/s1#turn-52");
+    expect(await screen.findByText("—")).toBeInTheDocument();
+    expect(
+      fetch.mock.calls.some(([url]) => String(url).includes("userId=m2") && String(url).includes("limit=5")),
+    ).toBe(true);
+    const profile = screen.getByRole("link", { name: "Xem hồ sơ của An" });
+    expect(profile).toHaveAttribute("href", "/projects/p1/members/m1");
+    expect(await screen.findByText("92")).toBeInTheDocument();
+    expect(screen.getByText("Hạng 1")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Theo người" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("link", { name: /Prompt trước đó/ })).toHaveAttribute(
+      "href",
+      "/projects/p1/sessions/s1#turn-40",
+    );
+    expect(screen.getByRole("button", { name: "Xem tất cả" })).toBeInTheDocument();
+    await user.click(latest);
+    await user.click(screen.getByRole("link", { name: /Prompt trước đó/ }));
+    expect(screen.queryByLabelText("Chưa đọc")).not.toBeInTheDocument();
+    await user.click(screen.getAllByRole("button", { name: "Lọc prompt của Bình" }).at(-1)!);
+    expect(window.location.search).toContain("member=m2");
+    expect(screen.queryByRole("radio", { name: "Theo người" })).not.toBeInTheDocument();
   });
 });

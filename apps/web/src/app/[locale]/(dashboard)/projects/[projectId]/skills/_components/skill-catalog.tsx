@@ -1,6 +1,6 @@
 "use client";
 
-import { AiCard, AiKeyLink } from "@/components/ai";
+import { AiCard, AiKeyLink, AiList, AiListItem } from "@/components/ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AiResult,
@@ -9,7 +9,7 @@ import type {
   SkillCatalogSource,
   SkillCatalogSourceList,
 } from "@teamlens/schema";
-import { ExternalLinkIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ChevronRightIcon, ExternalLinkIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -165,6 +165,20 @@ function Sources({ isLeader }: { isLeader: boolean }) {
   );
 }
 
+function PicksPreview({ result }: { result: AiResult }) {
+  const t = useTranslations("skills.catalog");
+  const r = result.result as unknown as SkillCatalogPicksResult;
+  if (r.picks.length === 0) {
+    return <p className="text-muted-foreground text-sm">{t("nothingFits", { count: r.candidatesConsidered })}</p>;
+  }
+  return (
+    <p className="truncate text-sm">
+      <span className="text-muted-foreground">{t("pickCount", { count: r.picks.length })} · </span>
+      {r.picks.map((p) => p.name).join(" · ")}
+    </p>
+  );
+}
+
 function Picks({ result }: { result: AiResult }) {
   const t = useTranslations("skills.catalog");
   const r = result.result as unknown as SkillCatalogPicksResult;
@@ -173,26 +187,35 @@ function Picks({ result }: { result: AiResult }) {
       {r.picks.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("nothingFits", { count: r.candidatesConsidered })}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <AiList>
           {r.picks.map((pick) => (
-            <li key={pick.skillUrl} className="bg-background flex flex-col gap-1 rounded-md border p-3">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <a
-                  href={pick.skillUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-sm font-semibold break-all underline-offset-4 hover:underline"
-                >
-                  {pick.name}
-                  <ExternalLinkIcon className="size-3.5 shrink-0" />
-                </a>
-                <span className="text-muted-foreground text-xs break-all">{repoName(pick.sourceUrl)}</span>
-              </div>
-              <p className="text-muted-foreground text-sm break-words">{pick.description}</p>
-              <p className="text-sm break-words">{pick.reason}</p>
-            </li>
+            <AiListItem key={pick.skillUrl} data-testid="catalog-pick">
+              <details className="group">
+                <summary className="hover:bg-muted/40 -mx-2 flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-1 [&::-webkit-details-marker]:hidden">
+                  <ChevronRightIcon
+                    className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-90"
+                    aria-hidden
+                  />
+                  <span className="min-w-0 truncate text-sm font-medium">{pick.name}</span>
+                  <span className="text-muted-foreground ml-auto shrink-0 text-xs">{repoName(pick.sourceUrl)}</span>
+                </summary>
+                <div className="flex flex-col gap-1.5 pt-2 pl-6">
+                  <p className="text-sm break-words">{pick.reason}</p>
+                  <p className="text-muted-foreground line-clamp-2 text-xs break-words">{pick.description}</p>
+                  <a
+                    href={pick.skillUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 self-start text-xs underline-offset-4 hover:underline"
+                  >
+                    {t("openSkill")}
+                    <ExternalLinkIcon className="size-3.5 shrink-0" />
+                  </a>
+                </div>
+              </details>
+            </AiListItem>
           ))}
-        </ul>
+        </AiList>
       )}
       <p className="text-muted-foreground text-xs">{t("picksNote", { count: r.candidatesConsidered })}</p>
     </div>
@@ -246,9 +269,10 @@ export function CatalogSection({
           <AiKeyLink label={t("addKey")} />
         ))
       }
-    >
-      {hasKey && run.isError && <AiError error={run.error} />}
-      {hasKey && result && <Picks result={result} />}
+      alert={hasKey && run.isError ? <AiError error={run.error} /> : undefined}
+      openSignal={run.data?.id}
+      preview={hasKey && result ? <PicksPreview result={result} /> : undefined}
+      footer={
       <div className="flex flex-col gap-3">
         <div>
           <Button
@@ -267,6 +291,9 @@ export function CatalogSection({
           </div>
         )}
       </div>
+      }
+    >
+      {hasKey && result && <Picks result={result} />}
     </AiCard>
   );
 }

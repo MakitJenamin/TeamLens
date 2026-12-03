@@ -2,7 +2,7 @@
   "title": "Cài đặt AI",
   "llmKey": {
     "title": "API key của tôi",
-    "hint": "Key được mã hóa và không hiện lại. Leader cũng không thấy key.",
+    "hint": "Key được mã hóa, không ai xem lại được, kể cả leader.",
     "loadError": "Không tải được cấu hình key.",
     "provider": "Nhà cung cấp",
     "providers": {
@@ -21,7 +21,7 @@
       "deepseek": "vd. deepseek-flash"
     },
     "apiKey": "API key",
-    "apiKeySaved": "Để trống để giữ key cũ.",
+    "apiKeySaved": "Để trống để giữ key đang dùng.",
     "apiKeyOptional": "Để trống nếu server không cần key (vd. Ollama).",
     "apiKeyRequired": "Cần nhập API key.",
     "test": "Kiểm tra key",
@@ -30,7 +30,6 @@
     "save": "Lưu key",
     "saving": "Đang lưu...",
     "saved": "Đã lưu cấu hình key.",
-    "savedAt": "Cập nhật lần cuối {date}.",
     "delete": "Xóa key",
     "deleted": "Đã xóa key.",
     "confirmDeleteTitle": "Xóa API key?",
@@ -38,28 +37,10 @@
     "confirmDelete": "Xóa key",
     "dataSent": "Khi bạn bấm nút AI, nội dung session đã che secret được gửi tới nhà cung cấp này.",
     "statusNone": "Chưa có key",
-    "statusUsing": "Đang dùng {model}"
-  },
-  "tokens": {
-    "title": "Token cho agent",
-    "hint": "Token có đủ quyền của tài khoản bạn.",
-    "name": "Tên token",
-    "namePlaceholder": "vd. Claude Code trên laptop",
-    "create": "Tạo token",
-    "creating": "Đang tạo...",
-    "createdTitle": "Token \"{name}\" đã tạo",
-    "onlyOnce": "Token chỉ hiện một lần.",
-    "secret": "Token",
-    "command": "Thêm vào Claude Code",
-    "dismiss": "Tôi đã sao chép",
-    "loadError": "Không tải được danh sách token.",
-    "lastUsedAt": "Dùng lần cuối {date}",
-    "neverUsed": "Chưa dùng",
-    "revoke": "Thu hồi",
-    "revoked": "Đã thu hồi token.",
-    "confirmRevokeTitle": "Thu hồi token \"{name}\"?",
-    "confirmRevokeBody": "Agent đang dùng token này sẽ không gọi được MCP nữa. Không thể hoàn tác.",
-    "confirmRevoke": "Thu hồi"
+    "active": "Key đang dùng",
+    "inUse": "Đang dùng",
+    "maskedKey": "Key đã che",
+    "noApiKey": "Không dùng key"
   },
   "errors": {
     "llm_key_missing": "Chưa có API key. Hãy nhập key.",

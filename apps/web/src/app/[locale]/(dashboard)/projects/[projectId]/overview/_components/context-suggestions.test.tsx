@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AiResult, ContextSuggestionsResult, ContextSuggestionsSaved } from "@teamlens/schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, renderWithProviders } from "@/test/utils";
+import { expandAiCard, jsonResponse, renderWithProviders } from "@/test/utils";
 import { ContextSuggestionsCard } from "./context-suggestions";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -119,6 +119,7 @@ describe("ContextSuggestionsCard (C3)", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     renderCard();
+    await expandAiCard();
     const [first] = await screen.findAllByTestId("context-suggestion");
     await userEvent.click(within(first).getByRole("button", { name: "Sao chép đoạn này" }));
     expect(writeText).toHaveBeenCalledWith(result.suggestions[0].text);
@@ -128,6 +129,7 @@ describe("ContextSuggestionsCard (C3)", () => {
   it("hiện kết quả đã lưu; không có đề xuất nào thì nói rõ", async () => {
     mockApi({ saved: { result: aiResult({ ...result, suggestions: [], examples: [] }) } });
     renderCard();
+    await expandAiCard();
     expect(await screen.findByText("AI không thấy đoạn nào đáng thêm vào file hướng dẫn.")).toBeInTheDocument();
     expect(screen.queryByText("Bằng chứng đã gửi cho AI")).not.toBeInTheDocument();
   });
@@ -156,6 +158,7 @@ describe("ContextSuggestionsCard (C3)", () => {
       },
     });
     renderCard();
+    await expandAiCard();
     expect(await screen.findByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
     expect(screen.getByText("<b>đậm</b>")).toBeInTheDocument();
     expect(screen.getByText("<script>alert(1)</script>")).toBeInTheDocument();

@@ -5,7 +5,7 @@
   "suggest": "Đề xuất file hướng dẫn",
   "redo": "Đề xuất lại",
   "running": "Đang chạy AI…",
-  "privateNote": "Dùng API key của bạn. AI nhận số liệu lỗi và vài đoạn prompt của thành viên.",
+  "privateNote": "Gửi AI số liệu lỗi và vài đoạn prompt.",
   "addKey": "Thêm API key AI",
   "openSettings": "Mở Cài đặt AI",
   "coverage": "{withFile}/{sessions} session có file hướng dẫn.",
@@ -32,5 +32,6 @@
     "not_found": "Không tìm thấy dữ liệu.",
     "network_error": "Không kết nối được tới máy chủ.",
     "unknown": "Có lỗi khi chạy AI. Thử lại sau."
-  }
+  },
+  "suggestionCount": "{count} đề xuất"
 }

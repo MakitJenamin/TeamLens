@@ -25,6 +25,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { groupPrompts, promptKey } from "./reading-state";
 import { useReadingState } from "./use-reading-state";
 import { MemberAvatar, memberBorder } from "./member-avatar";
+import { MemberPromptBoard } from "./member-prompt-board";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -353,6 +354,10 @@ function PromptSummary({
 }
 
 /** Tổng quan dành phần lớn diện tích cho prompt, cùng bộ lọc cho danh sách và AI. */
+/** Chip lọc: cùng cỡ, đang chọn thì tô màu chính. */
+const chipClass =
+  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border text-sm font-medium transition-colors aria-pressed:border-primary/30 aria-pressed:bg-primary/10 aria-pressed:text-primary border-border text-muted-foreground hover:bg-muted hover:text-foreground";
+
 function ReadingDashboard({
   projectId,
   viewerId,
@@ -366,6 +371,21 @@ function ReadingDashboard({
   const { days, member, q, unread } = reading.filters;
   const [search, setSearch] = useState(q);
   const [today] = useState(() => new Date());
+  const [view, setView] = useState<"board" | "list">(() => {
+    try {
+      return localStorage.getItem(viewKey) === "list" ? "list" : "board";
+    } catch {
+      return "board";
+    }
+  });
+  const changeView = (next: "board" | "list") => {
+    setView(next);
+    try {
+      localStorage.setItem(viewKey, next);
+    } catch {
+      // Không lưu được thì chỉ nhớ trong lần xem này.
+    }
+  };
   const end = new Date(today);
   end.setHours(24, 0, 0, 0);
   const start = new Date(end.getTime() - days * 86_400_000);
@@ -397,6 +417,9 @@ function ReadingDashboard({
     ? []
     : (feed.data?.pages.flatMap((page) => page.items) ?? []);
   const members = feed.data?.pages[0]?.members ?? [];
+  // Bảng theo người chỉ dùng khi chưa lọc; lọc người, tìm hay chưa đọc thì xem dòng thời gian.
+  const board =
+    view === "board" && !member && !q && !unread && members.length > 0;
   const groups = groupPrompts(prompts).filter(
     (group) =>
       !unread || group.items.some((prompt) => !reading.read[promptKey(prompt)]),
@@ -436,16 +459,18 @@ function ReadingDashboard({
   ]);
   return (
     <div className="flex w-full min-w-0 flex-col gap-5" onClickCapture={save}>
-      <form
-        className="flex flex-wrap items-center gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          reading.changeFilters({ q: search.trim() });
-        }}
-      >
-        <div className="relative min-w-48 flex-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <form
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            reading.changeFilters({ q: search.trim() });
+          }}
+          className="relative w-full sm:w-56 sm:shrink-0"
+        >
           <SearchIcon className="text-muted-foreground pointer-events-none absolute top-2.5 left-3 size-4" />
           <Input
+            type="search"
             aria-label={t("search")}
             placeholder={t("search")}
             className="pl-9"
@@ -453,81 +478,66 @@ function ReadingDashboard({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-        </div>
-        <Button type="submit" variant="outline" size="sm">
-          {t("searchButton")}
-        </Button>
-        <select
-          aria-label={t("member")}
-          className={selectClass}
-          value={member}
-          onChange={(event) =>
-            reading.changeFilters({ member: event.target.value })
-          }
-        >
-          <option value="">{t("allMembers")}</option>
-          {members.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label={t("range")}
-          className={selectClass}
-          value={days}
-          onChange={(event) =>
-            reading.changeFilters({ days: Number(event.target.value) })
-          }
-        >
-          {[1, 7, 30, 90].map((count) => (
-            <option key={count} value={count}>
-              {count === 1 ? t("today") : t("days", { count })}
-            </option>
-          ))}
-        </select>
-        <Button
-          type="button"
-          variant={unread ? "secondary" : "ghost"}
-          size="sm"
-          aria-pressed={unread}
-          onClick={() => reading.changeFilters({ unread: !unread })}
-        >
-          {t("unread")}
-        </Button>
-      </form>
-      {members.length > 0 && (
-        <nav
-          aria-label={t("quickMembers")}
-          className="-mt-2 flex min-w-0 gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          <button
-            type="button"
-            aria-pressed={!member}
-            onClick={() => reading.changeFilters({ member: "" })}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium ${!member ? "border-primary/25 bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-muted"}`}
-          >
-            {t("allMembers")}
-          </button>
-          {members
-            .filter((person, index) => index < 6 || person.id === member)
-            .map((person) => (
+        </form>
+          {members.length > 0 && (
+            <nav
+              aria-label={t("quickMembers")}
+              className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
               <button
-                key={person.id}
                 type="button"
-                aria-label={t("filterMember", { name: person.name })}
-                aria-pressed={member === person.id}
-                onClick={() => reading.changeFilters({ member: person.id })}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-xl border py-2 pr-4 pl-2 text-sm font-semibold ${member === person.id ? "border-primary/25 bg-primary/10 text-primary" : "border-border bg-card hover:bg-muted"}`}
+                aria-pressed={!member}
+                onClick={() => reading.changeFilters({ member: "" })}
+                className={`${chipClass} px-3`}
               >
-                <MemberAvatar id={person.id} name={person.name} small />
-                <span className="max-w-40 truncate" title={person.name}>
-                  {person.name}
-                </span>
+                {t("allMembers")}
               </button>
-            ))}
-        </nav>
-      )}
+              {members.map((person) => (
+                <button
+                  key={person.id}
+                  type="button"
+                  aria-label={t("filterMember", { name: person.name })}
+                  aria-pressed={member === person.id}
+                  onClick={() =>
+                    reading.changeFilters({
+                      member: member === person.id ? "" : person.id,
+                    })
+                  }
+                  className={`${chipClass} pr-3 pl-1`}
+                >
+                  <MemberAvatar id={person.id} name={person.name} small />
+                  <span className="max-w-36 truncate" title={person.name}>
+                    {person.name}
+                  </span>
+                </button>
+              ))}
+            </nav>
+          )}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <select
+              aria-label={t("range")}
+              className={selectClass}
+              value={days}
+              onChange={(event) =>
+                reading.changeFilters({ days: Number(event.target.value) })
+              }
+            >
+              {[1, 7, 30, 90].map((count) => (
+                <option key={count} value={count}>
+                  {count === 1 ? t("today") : t("days", { count })}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              aria-pressed={unread}
+              onClick={() => reading.changeFilters({ unread: !unread })}
+              className={`${chipClass} px-3`}
+            >
+              {t("unread")}
+            </button>
+          </div>
+      </div>
       {!unread && (
         <PromptSummary
           key={JSON.stringify(filter)}
@@ -537,7 +547,46 @@ function ReadingDashboard({
         />
       )}
       <section aria-label={t("recent")}>
-        <h2 className="mb-4 text-sm font-semibold">{t("recent")}</h2>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">{t("recent")}</h2>
+          {!member && !q && !unread && (
+            <div
+              role="radiogroup"
+              aria-label={t("view")}
+              className="bg-muted inline-flex rounded-lg p-0.5"
+            >
+              {(["board", "list"] as const).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  role="radio"
+                  aria-checked={view === item}
+                  onClick={() => changeView(item)}
+                  className="text-muted-foreground aria-checked:bg-background aria-checked:text-foreground rounded-md px-3 py-1 text-xs font-medium aria-checked:shadow-sm"
+                >
+                  {t(item === "board" ? "byMember" : "byTime")}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {board && (
+          <MemberPromptBoard
+            projectId={projectId}
+            viewerId={viewerId}
+            members={members}
+            from={filter.from}
+            to={filter.to}
+            read={reading.read}
+            onOpen={(prompt) => {
+              reading.markRead([prompt]);
+              reading.save();
+            }}
+            onMember={(id) => reading.changeFilters({ member: id })}
+          />
+        )}
+        {!board && (
+        <>
         {(feed.isPending || feed.isPlaceholderData) && (
           <div aria-busy="true" aria-label={t("loading")} className="space-y-8">
             {[1, 2, 3].map((i) => (
@@ -614,11 +663,14 @@ function ReadingDashboard({
                 : t("loadMore")}
           </Button>
         )}
+        </>
+        )}
       </section>
     </div>
   );
 }
 
+const viewKey = "teamlens:prompt-view";
 const subscribeHydration = () => () => {};
 /** Lưu trữ trình duyệt chỉ được đọc sau hydration, tách theo tài khoản và project. */
 export function OverviewDashboard({

@@ -14,12 +14,12 @@ export const OUTCOME_STEPS: { status: Status; color: string; Icon: typeof Circle
   { status: "completed", color: "var(--success)", Icon: CircleCheckIcon },
 ];
 
-const WIDTH = 240;
-const HEIGHT = 128;
+const WIDTH = 200;
+const HEIGHT = 108;
 const CX = WIDTH / 2;
-const CY = 120;
-const INNER = 80;
-const OUTER = 110;
+const CY = 100;
+const INNER = 66;
+const OUTER = 92;
 const STEP_DEGREES = 180 / OUTCOME_STEPS.length;
 
 /** Đầu kim (toạ độ SVG) khi chỉ vào nấc `index`. */
@@ -42,7 +42,7 @@ function arcPath(index: number): string {
 
 /**
  * Đồng hồ nửa vòng cho kết quả đánh giá: 4 nấc, kim chỉ vào nấc hiện tại.
- * `status` null là chưa đánh giá: các nấc xám, không kim.
+ * `status` null là chưa đánh giá: các nấc xám, không kim. Tên từng nấc hiện khi rê chuột.
  */
 export function OutcomeGauge({ status }: { status: Status | null }) {
   const t = useTranslations("sessions.ai");
@@ -52,44 +52,38 @@ export function OutcomeGauge({ status }: { status: Status | null }) {
   const tip = active ? needleTip(index) : null;
 
   return (
-    <div className="flex flex-col items-center gap-3" data-testid="outcome-gauge">
+    <div className="flex flex-col items-center gap-2" data-testid="outcome-gauge">
       <div
         className="relative"
         style={{ width: WIDTH, height: HEIGHT }}
         role="img"
         aria-label={active ? label(active.status) : t("outcomeTitle")}
       >
-        <svg width={WIDTH} height={HEIGHT} aria-hidden>
+        <svg width={WIDTH} height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden>
           {OUTCOME_STEPS.map((step, i) => (
             <path
               key={step.status}
               d={arcPath(i)}
               fill={active ? step.color : "var(--muted-foreground)"}
               fillOpacity={active && i === index ? 1 : 0.18}
-            />
+            >
+              <title>{label(step.status)}</title>
+            </path>
           ))}
         </svg>
         {tip && (
-          <svg width={WIDTH} height={HEIGHT} className="pointer-events-none absolute inset-0" aria-hidden>
+          <svg width={WIDTH} height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="pointer-events-none absolute inset-0" aria-hidden>
             <line x1={CX} y1={CY} x2={tip.x} y2={tip.y} stroke="var(--foreground)" strokeWidth={3} strokeLinecap="round" />
             <circle cx={CX} cy={CY} r={6} fill="var(--foreground)" />
           </svg>
         )}
       </div>
       {active ? (
-        <p className="flex items-center gap-2 text-lg font-semibold" style={{ color: active.color }}>
+        <p className="flex items-center gap-2 text-base font-semibold" style={{ color: active.color }}>
           <active.Icon className="size-5" aria-hidden />
           {label(active.status)}
         </p>
       ) : null}
-      <ul aria-hidden className="text-muted-foreground flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
-        {OUTCOME_STEPS.map((step) => (
-          <li key={step.status} className={`flex items-center gap-1.5 ${step.status === status ? "text-foreground font-medium" : ""}`}>
-            <span className="size-2.5 rounded-full" style={{ background: step.color }} aria-hidden />
-            {label(step.status)}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

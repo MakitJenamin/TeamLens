@@ -37,5 +37,6 @@
     "offlineDays": "Ngoại tuyến {count} ngày"
   },
   "actions": "Thao tác",
-  "outdated": "tl bản cũ"
+  "outdated": "tl bản cũ",
+  "outdatedSummary": "{count} máy đang dùng tl cũ hơn {version}. Chạy tl update trên máy đó."
 }

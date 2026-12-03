@@ -5,7 +5,7 @@
   "write": "Write the weekly report",
   "redo": "Write again",
   "running": "Running AI…",
-  "privateNote": "Uses your API key. The AI only gets anonymous numbers, no prompts or names.",
+  "privateNote": "Sends AI anonymous stats, no prompts or names.",
   "addKey": "Add an AI API key",
   "openSettings": "Open AI settings",
   "vsLastWeek": "Compared with last week",

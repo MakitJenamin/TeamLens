@@ -150,6 +150,16 @@ describe("MembersPanel", () => {
     expect(within(lanCard).queryByRole("button", { name: "Gộp vào…" })).toBeNull();
   });
 
+  it("gom máy dùng tl cũ thành một dòng cảnh báo, máy đã thu hồi không tính", () => {
+    const newer: MemberStatus = { ...leader, devices: [device({ id: "d-new", name: "LAN-1", cliVersion: "0.5.0" })] };
+    renderWithProviders(
+      <MembersPanel projectId="p1" currentUserId="l1" initialData={{ items: [binh, an, newer] }} users={users} />,
+    );
+    // An: 3 máy còn hiệu lực (AN-REV đã thu hồi), Bình: 2 máy.
+    expect(screen.getByText("5 máy đang dùng tl cũ hơn 0.5.0. Chạy tl update trên máy đó.")).toBeInTheDocument();
+    expect(within(screen.getByRole("listitem", { name: "AN-ON" })).getByTitle("tl bản cũ")).toHaveTextContent("tl 0.1.0");
+  });
+
   it("thu hồi thiết bị sau khi xác nhận rồi tải lại danh sách", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")

@@ -41,7 +41,8 @@ src/app/[locale]/(dashboard)/        # layout có sidebar + các màn hình
 - **Điều hướng:** dùng `Link`, `redirect`, `useRouter`, `usePathname` từ `@/i18n/navigation` để giữ locale. Không dùng `useRouter`/`redirect` của `next/navigation` hay tự ghép prefix locale. Với `?next=` (đã chứa prefix locale do proxy tạo) dùng `resolveNextPath(next)` để lấy `{ href, locale }` rồi truyền cho router/redirect của `@/i18n/navigation`. `localizePath` chỉ dùng trong `proxy.ts`.
 - **Sidebar:** link theo vai trò khai báo ở `src/components/dashboard/nav-items.ts`. Trang mới thì thêm vào đó, kèm vai trò được xem.
 - **Xác nhận thao tác nguy hiểm:** dùng `ConfirmDialog` ở `src/components/confirm-dialog.tsx`, không dùng `window.confirm`.
-- Dark mode theo hệ thống (`next-themes`, class `.dark`); giao diện phải dùng được ở màn hình hẹp.
+- Dark mode bằng `next-themes` (class `.dark`): mặc định theo hệ thống, người dùng chọn Sáng/Tối/Hệ thống ở header (`src/components/theme-switcher.tsx`), lưu trong trình duyệt. Giao diện phải dùng được ở màn hình hẹp.
+- **Thẻ kết quả AI:** thu gọn mặc định (tiêu đề và vài dòng), mở ra mới có chi tiết; vừa chạy AI thì tự mở. Không lồng khung, không badge màu. Theo cùng kiểu khi thêm nút AI mới.
 
 ## Chữ trên UI
 

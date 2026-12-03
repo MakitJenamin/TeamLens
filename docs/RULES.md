@@ -203,7 +203,7 @@ Giữ định dạng JSON của spec 9.2, bổ sung:
 
 ## 6. Nguyên tắc công bằng
 
-- Rule `user_week` chỉ chạy khi đủ `min_sample`; leaderboard vẫn giữ điều kiện tối thiểu 5 session (spec 10).
+- Rule `user_week` chỉ chạy khi đủ `min_sample`. Leaderboard xếp mọi người có điểm trong kỳ (bỏ ngưỡng 5 session ở #249) và hiện số session cạnh điểm để người xem tự cân nhắc.
 - Mỗi finding phải có bằng chứng: số thứ tự turn và đoạn trích ngắn, để người bị chấm kiểm tra được.
 - Không có rule nào dựa trên giờ làm việc, ngày trong tuần hay cảm xúc trong câu chữ.
 - Ngưỡng ở trên là điểm khởi đầu; chỉnh sau khi chạy trên log thật của team (spec 12.2).

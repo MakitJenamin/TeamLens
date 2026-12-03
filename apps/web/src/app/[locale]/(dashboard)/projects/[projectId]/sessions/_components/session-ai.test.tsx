@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AiResult, SessionAiResults } from "@teamlens/schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, renderWithProviders } from "@/test/utils";
+import { expandAiCard, jsonResponse, renderWithProviders } from "@/test/utils";
 import { LlmKeyCard } from "../../../../settings/ai/_components/llm-key-card";
 import { FindingExplain, SessionAiSection } from "./session-ai";
 
@@ -82,8 +82,13 @@ describe("SessionAiCard", () => {
     });
     renderWithProviders(<SessionAiCard sessionId="s-1" />);
 
+    // Thu gọn: tiêu đề, loại việc và đoạn đầu tóm tắt; file và lượt chỉ hiện khi mở.
     expect(await screen.findByText("Sửa lỗi đăng nhập")).toBeInTheDocument();
     expect(screen.getByText("Sửa lỗi")).toBeInTheDocument();
+    expect(screen.getByText("Agent sửa hàm login.")).toBeInTheDocument();
+    expect(screen.queryByText("src/login.ts")).not.toBeInTheDocument();
+    expect(screen.getByText(/Chỉ bạn thấy kết quả này · qwen2.5:3b/)).toBeInTheDocument();
+    await expandAiCard();
     expect(screen.getByText("src/login.ts")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Lượt 3" })).toHaveAttribute("href", "#turn-3");
     expect(screen.getByText(/Chỉ bạn thấy kết quả này · qwen2.5:3b/)).toBeInTheDocument();
@@ -146,7 +151,6 @@ describe("SessionAiCard", () => {
     mockFetch((url) => {
       if (url.endsWith("/me/llm-key")) return jsonResponse(KEY);
       if (url.includes("/sessions/s-1/ai?")) return jsonResponse(EMPTY);
-      if (url.endsWith("/me/agent-tokens")) return jsonResponse([]);
     });
     renderWithProviders(
       <>
@@ -232,6 +236,28 @@ describe("OutcomeGauge", () => {
 
     expect(await screen.findByRole("img", { name: label })).toBeInTheDocument();
     expect(screen.getByText("Giải thích.")).toBeInTheDocument();
+  });
+
+  it("kết quả đã lưu: đồng hồ và giải thích gọn, bằng chứng chỉ hiện khi mở", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/me/llm-key")) return jsonResponse(KEY);
+      if (url.endsWith("/sessions/s-1/ai?locale=vi"))
+        return jsonResponse({
+          ...EMPTY,
+          outcome: aiResult("session_outcome", {
+            status: "completed",
+            explanation: "Đã xong theo yêu cầu.",
+            evidence: [{ seq: 7, note: "người dùng xác nhận" }],
+          }),
+        });
+    });
+    renderWithProviders(<SessionAiCard sessionId="s-1" />);
+
+    expect(await screen.findByRole("img", { name: "Hoàn thành" })).toBeInTheDocument();
+    expect(screen.getByText("Đã xong theo yêu cầu.")).toBeInTheDocument();
+    expect(screen.queryByText("người dùng xác nhận")).not.toBeInTheDocument();
+    await expandAiCard();
+    expect(screen.getByRole("link", { name: "Lượt 7" })).toHaveAttribute("href", "#turn-7");
   });
 
   it("chưa đánh giá: đồng hồ trống và nút Chấm kết quả", async () => {

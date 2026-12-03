@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AiResult, TeamReportResult, TeamReportSaved } from "@teamlens/schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, renderWithProviders } from "@/test/utils";
+import { expandAiCard, jsonResponse, renderWithProviders } from "@/test/utils";
 import type { OverviewWeek } from "./overview-types";
 import { TeamReportCard } from "./team-report";
 
@@ -125,6 +125,7 @@ describe("TeamReportCard (B2)", () => {
   it("không có người tiến bộ thì không hiện mục đó; change null thì không hiện điểm", async () => {
     mockApi({ saved: { result: aiResult({ ...report, improved: [] }) } });
     const first = renderCard();
+    await expandAiCard();
     expect(await screen.findByTestId("team-report")).toBeInTheDocument();
     expect(screen.queryByText("Tiến bộ trong tuần")).not.toBeInTheDocument();
     first.unmount();
@@ -139,6 +140,7 @@ describe("TeamReportCard (B2)", () => {
   it("hiện báo cáo đã lưu và tải lại khi đổi tuần", async () => {
     const requests = mockApi({ saved: { result: aiResult() } });
     renderCard();
+    await expandAiCard();
     expect(await screen.findByTestId("team-report")).toBeInTheDocument();
     expect(requests.find((r) => r.method === "GET" && r.path === PATH)?.search).toContain("week=2026-11-23");
     await userEvent.selectOptions(screen.getByLabelText("Tuần"), "2026-11-09");
@@ -168,6 +170,7 @@ describe("TeamReportCard (B2)", () => {
       },
     });
     renderCard();
+    await expandAiCard();
     expect(await screen.findByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
     expect(screen.getByText("<b>Tên</b>")).toBeInTheDocument();
     expect(screen.getByText("<script>alert(1)</script>")).toBeInTheDocument();

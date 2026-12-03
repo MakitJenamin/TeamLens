@@ -119,14 +119,14 @@ describe("ProfileDashboard", () => {
     expect(screen.getByText("4 lần")).toBeInTheDocument();
     expect(screen.getByText("Bổ sung mục tiêu và ngữ cảnh.")).toBeInTheDocument();
     expect(screen.getByText("fix")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Xem session (lượt 3)" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Lượt 3$/ })).toHaveAttribute(
       "href",
-      "/projects/p-1/sessions/s-1",
+      "/projects/p-1/sessions/s-1#turn-3",
     );
     // Ví dụ không có đoạn trích (turn không có văn bản hoặc đã hết hạn lưu): vẫn còn nhận xét và link.
     expect(screen.getByText(/Không có đoạn trích/)).toBeInTheDocument();
     expect(screen.getByText("Session quá dài.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Xem session" })).toHaveAttribute("href", "/projects/p-1/sessions/s-2");
+    expect(screen.getByRole("link", { name: /quá dài.*Xem session$/ })).toHaveAttribute("href", "/projects/p-1/sessions/s-2");
     expect(screen.getByText("Cao")).toBeInTheDocument();
 
     // 5 session gần nhất lấy từ API session theo userId.

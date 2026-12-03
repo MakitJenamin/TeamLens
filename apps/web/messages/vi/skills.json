@@ -26,7 +26,7 @@
     "generate": "Soạn SKILL.md",
     "running": "Đang chạy AI…",
     "redo": "Làm lại: {action}",
-    "privateNote": "Dùng API key của bạn. Chỉ bạn thấy kết quả.",
+    "privateNote": "Chỉ bạn thấy kết quả.",
     "addKey": "Thêm API key AI",
     "openSettings": "Mở Cài đặt AI",
     "verdict": {
@@ -58,7 +58,7 @@
   "catalog": {
     "title": "Gợi ý skill có sẵn",
     "run": "Gợi ý skill có sẵn",
-    "privateNote": "Dùng API key của bạn. Chỉ gửi cho AI nhãn cụm và danh sách skill. Chỉ bạn thấy kết quả.",
+    "privateNote": "Gửi AI nhãn cụm và danh sách skill.",
     "addKey": "Thêm API key AI",
     "nothingFits": "Không skill nào hợp trong {count} skill đã xét.",
     "picksNote": "Đã xét {count} skill. Đây là mã của bên thứ ba, đọc kỹ SKILL.md trước khi cài.",
@@ -79,7 +79,9 @@
       "invalid_url": "Chỉ nhận URL repo GitHub công khai dạng https://github.com/chủ-sở-hữu/repo.",
       "source_exists": "Nguồn này đã có.",
       "unknown": "Không thêm được nguồn. Thử lại sau."
-    }
+    },
+    "pickCount": "{count} skill hợp",
+    "openSkill": "Mở skill"
   },
   "machine": "{count} cụm do công cụ tự sinh"
 }

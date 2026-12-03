@@ -1,7 +1,5 @@
 {
   "search": "Search prompts",
-  "searchButton": "Search",
-  "member": "Member",
   "allMembers": "All members",
   "range": "Time range",
   "today": "Today",
@@ -36,5 +34,11 @@
   "collapseSession": "Collapse session",
   "allRead": "All prompts in these filters have been read.",
   "noUnreadLoaded": "All loaded prompts have been read.",
-  "loadUnread": "Find more unread prompts"
+  "loadUnread": "Find more unread prompts",
+  "view": "View",
+  "byMember": "By member",
+  "byTime": "By time",
+  "seeAll": "See all",
+  "scoreHint": "Overall score this week",
+  "rank": "Rank {rank}"
 }

@@ -116,6 +116,9 @@ export function SessionDetailView({
   const counts = countKinds(session.turns, flagged, noted);
   const visibleTurns = filterTurns(session.turns, filter, flagged, noted);
   const seqs = visibleTurns.map((turn) => turn.seq);
+  // Effect `#turn-N` phụ thuộc vào chuỗi này, không phụ thuộc mảng `seqs` (mảng mới mỗi lần render làm
+  // effect chạy lại, đặt lệnh cuộn mới và render không dừng, trang không cuộn được).
+  const seqKey = seqs.join(",");
   const pages = useTimelinePage(seqs, initialPage);
   const pageTurns = visibleTurns.slice((pages.page - 1) * TURNS_PER_PAGE, pages.page * TURNS_PER_PAGE);
   const changePage = (next: number) => pages.goTo(next, "timeline-heading");
@@ -128,7 +131,7 @@ export function SessionDetailView({
   // Link `#turn-N` tới lượt đang bị lọc ẩn: bỏ lọc để lượt hiện ra.
   useEffect(() => {
     const all = new Set(session.turns.map((turn) => turn.seq));
-    const visible = new Set(seqs);
+    const visible = new Set(seqKey ? seqKey.split(",").map(Number) : []);
     const reveal = () => {
       const match = /^#turn-(\d+)$/.exec(window.location.hash);
       const seq = match ? Number(match[1]) : null;
@@ -143,7 +146,7 @@ export function SessionDetailView({
       window.clearTimeout(first);
       window.removeEventListener("hashchange", reveal);
     };
-  }, [session.turns, seqs]);
+  }, [session.turns, seqKey]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -167,16 +170,18 @@ export function SessionDetailView({
       </div>
 
       <div className={`grid items-start gap-6 ${hasOutcomePanel(ai) ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
-        <SessionSummaryStrip
-          session={session}
-          findingCount={findings?.length ?? null}
-          flagged={new Set(findingsByTurn.keys())}
-          actions={<AiActions ai={ai} />}
-        />
+        {/* Cột trái: thông tin session rồi tóm tắt AI; cột phải: đồng hồ kết quả. */}
+        <div className="flex min-w-0 flex-col gap-6">
+          <SessionSummaryStrip
+            session={session}
+            findingCount={findings?.length ?? null}
+            flagged={new Set(findingsByTurn.keys())}
+            actions={<AiActions ai={ai} />}
+          />
+          <SessionSummaryPanel ai={ai} />
+        </div>
         <SessionOutcomePanel ai={ai} />
       </div>
-
-      <SessionSummaryPanel ai={ai} />
 
       {findings && <FindingsPanel sessionId={session.id} findings={findings} />}
 

@@ -1,5 +1,14 @@
 # TeamLens — luồng chính
 
+## Dashboard gọn (2026-12-03, #269)
+
+- Tổng quan sắp lại từ trên xuống: `OverviewInsights` (điểm 5 nhóm tuần mới nhất, nút ? giải thích từng nhóm, `CoachingCharts`) → `OverviewAi` (báo cáo tuần B2, đề xuất file hướng dẫn C3) → `OverviewDashboard` (Prompt gần đây) → `OverviewCharts` → `OverviewUsage` (số liệu theo tuần, agent, model). Đều dùng API có sẵn, không thêm endpoint.
+- Prompt gần đây mặc định là `MemberPromptBoard`: mỗi thành viên một thẻ gồm 5 prompt mới nhất (thời gian tương đối, chấm chưa đọc), điểm tổng tuần, hạng và link hồ sơ; bấm prompt mở đúng lượt, bấm tên lọc theo người; vẫn chuyển được sang xem theo thời gian. Khối Hoạt động thành viên cũ gộp vào đây. Bộ lọc một hàng: ô tìm (Enter), chip thành viên (bấm lại để bỏ lọc), khoảng thời gian, Chưa đọc.
+- Thẻ kết quả AI (session, hồ sơ, Tổng quan, Skill Finder) thu gọn mặc định, vừa chạy AI thì tự mở; bỏ khung lồng và badge màu. Trang session: Tóm tắt (A1) nằm dưới thông tin session, Kết quả (A5) giữ đồng hồ nhỏ.
+- Mở session từ `#turn-N` không còn kẹt cuộn: `writeUrl` không ghi khi URL không đổi, mỗi hash chỉ mở một lần.
+- Bảng xếp hạng: `Podium` (top 3, có cúp), người còn lại mỗi người một dòng, bảng chi tiết thu gọn. Trang Thành viên: lưới thẻ, mỗi máy một dòng có trạng thái, phiên bản `tl` (vàng nếu cũ) và nút Thu hồi; một dòng nhắc `tl update` ở đầu. Hồ sơ thành viên: thói quen cần sửa mỗi cái một dòng, mở ra thấy lời khuyên và ví dụ.
+- Cài đặt AI chỉ còn `LlmKeyCard`, có khung key đang dùng (nhà cung cấp, model, 4 ký tự cuối, lúc cập nhật). Bỏ thẻ Token cho agent: leader gắn máy bằng `tl join <server>/d/<mã>` rồi dùng `tl mcp`; API `tlp_` và guard MCP giữ nguyên. Quản trị bỏ Thêm thành viên (bỏ qua bước đồng ý); API giữ nguyên.
+
 ## Skill Finder — thư viện và skill riêng (2026-12-03)
 
 - Từ thói quen thành viên: chọn đúng một người và 7/30/90 ngày, bấm phân tích để nhận tối đa 3 gợi ý kèm session dẫn chứng. Chỉ đọc prompt của người đó trong project hiện tại; tạo draft từ kết quả riêng của người bấm, không trộn prompt cả team. Đổi người/khoảng thời gian xóa gợi ý và draft; chọn gợi ý rồi tạo, chỉnh và lưu qua luồng custom skill hiện có.
@@ -34,7 +43,7 @@
 - `PromptFeedService` trong `stats/` kiểm quyền qua `AccessService`, ghi `session.view` cho từng session của người khác (kèm `ownerId`). Không đổi pipeline thu thập hay schema DB. Contract riêng ở `openapi/overview-prompts.yaml`.
 - Nút **Tóm tắt prompt** gọi `POST /projects/{projectId}/ai/prompt-summary`, dùng cùng bộ lọc. `PromptDigestService` gửi tối đa 100 prompt mới nhất, tối đa 1.500 ký tự mỗi prompt qua `LlmService`, ghi `session.ai`. AI trả tối đa ba câu ngắn cùng mã nguồn; server kiểm nguồn, tự điền tên và link. Chỉ mô tả yêu cầu trong prompt, không kết luận công việc đã xong hoặc chấm năng lực.
 - Kết quả `prompt_summary` lưu riêng theo người bấm, project và locale; GET chỉ trả khi khớp bộ lọc đã băm. Ghi đè khi bấm lại. Lưu id mọi chủ dữ liệu đầu vào để xóa người dùng cũng xóa tóm tắt, kể cả người không được trích trong đầu ra. Dashboard có thông báo dữ liệu gửi AI và nhãn giới hạn khi có hơn 100 prompt.
-- Tổng quan bỏ các thẻ chi phí, token, điểm, biểu đồ và báo cáo tuần dài. API thống kê/báo cáo tuần cũ vẫn phục vụ các nơi dùng khác. Công cụ AI phụ có liên kết gọn tới Skill Finder và thư viện prompt.
+- (Đã thay) Bản 2026-12-02 đầu tiên bỏ các thẻ chi phí, token, điểm, biểu đồ và báo cáo tuần; các mục ngay trên đã đưa chúng trở lại, thứ tự hiện tại ở mục "Dashboard gọn" đầu file.
 - Kiểm thử: `prompt-feed.e2e-spec.ts` kiểm quyền, audit, phân trang, lọc, nguồn AI, tách kết quả theo người và xóa dữ liệu; `prompt-feed.spec.ts` kiểm bộ lọc/cursor/nguồn; `overview-dashboard.test.tsx` kiểm đọc prompt, bộ lọc chung, tải thêm, thiếu key và tiếng Anh. AI kiểm thử bằng adapter giả.
 
 Bản đồ đường đi của một session từ máy thành viên tới dashboard. Mỗi khúc ghi: làm gì, code nằm ở đâu, ai sở hữu, mốc nào làm (mã task ở [TASKS.md](TASKS.md)). **Kết thúc mỗi mốc, người sở hữu khúc đó cập nhật mục "Ghi chú của người làm"** (đã làm thế nào, chỗ nào khó, cách debug) rồi giải thích cho những người còn lại.
