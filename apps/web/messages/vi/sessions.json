@@ -107,6 +107,7 @@
     "toolError": "Lỗi",
     "showDetails": "Xem chi tiết",
     "hideDetails": "Thu gọn",
+    "showMore": "Xem thêm",
     "input": "Input",
     "output": "Output",
     "truncated": "Output đã bị cắt bớt phần giữa",
@@ -136,7 +137,6 @@
       "page": "Trang {page}",
       "range": "Lượt {from}–{to} / {total}"
     },
-    "turnTokens": "{tokens} token",
     "technical": "Thông tin kỹ thuật",
     "findingCount": "Số vấn đề",
     "prompts": "Prompt",
@@ -145,6 +145,7 @@
       "search": "Tìm trong lượt",
       "clear": "Xóa lọc",
       "matching": "{shown} / {total} lượt",
+      "all": "Tất cả",
       "kinds": {
         "prompt": "Prompt",
         "reply": "Trả lời",
@@ -186,12 +187,13 @@
     "deleteFailed": "Không xóa được ghi chú"
   },
   "ai": {
-    "title": "AI",
+    "label": "AI",
+    "summaryTitle": "Tóm tắt",
     "addKey": "Thêm API key AI",
     "openSettings": "Mở Cài đặt AI",
     "summarize": "Tóm tắt session",
     "evaluate": "Chấm kết quả",
-    "explain": "Giải thích vấn đề",
+    "explain": "Giải thích",
     "running": "Đang chạy…",
     "redo": "Làm lại: {action}",
     "privateNote": "Chỉ bạn thấy kết quả này",

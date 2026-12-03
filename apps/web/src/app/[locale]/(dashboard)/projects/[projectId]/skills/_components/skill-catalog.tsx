@@ -1,5 +1,6 @@
 "use client";
 
+import { AiCard, AiKeyLink } from "@/components/ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AiResult,
@@ -8,13 +9,11 @@ import type {
   SkillCatalogSource,
   SkillCatalogSourceList,
 } from "@teamlens/schema";
-import { ExternalLinkIcon, PackageSearchIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ExternalLinkIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Link } from "@/i18n/navigation";
 import { api, ApiError } from "@/lib/api/client";
 import { useLlmKeyStatus } from "../../sessions/_components/session-ai";
 import { AiError, type AiLocale, type ClusterFilters, RunButton, runBody } from "./skill-ai";
@@ -235,55 +234,39 @@ export function CatalogSection({
   const result = saved.data?.result ?? null;
 
   return (
-    <Card data-testid="catalog-section">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <PackageSearchIcon className="size-4" />
-          {t("title")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {keyStatus.data &&
-          (hasKey ? (
-            <div className="flex flex-col gap-3">
-              <div>
-                <RunButton
-                  pending={run.isPending}
-                  hasResult={result !== null}
-                  label={t("run")}
-                  onClick={() => run.mutate()}
-                />
-              </div>
-              <p className="text-muted-foreground text-xs">{t("privateNote")}</p>
-              {run.isError && <AiError error={run.error} />}
-              {result && <Picks result={result} />}
-            </div>
-          ) : (
-            <p className="text-muted-foreground text-sm">
-              <Link href="/settings/ai" className="text-primary underline underline-offset-4">
-                {t("addKey")}
-              </Link>
-            </p>
-          ))}
-        <div className="flex flex-col gap-3">
-          <div>
-            <Button
-              variant="outline"
-              size="sm"
-              aria-expanded={showSources}
-              aria-controls={sourcesPanelId}
-              onClick={() => setShowSources((v) => !v)}
-            >
-              {showSources ? t("hideSources") : t("showSources")}
-            </Button>
-          </div>
-          {showSources && (
-            <div id={sourcesPanelId}>
-              <Sources isLeader={isLeader} />
-            </div>
-          )}
+    <AiCard
+      data-testid="catalog-section"
+      title={t("title")}
+      note={hasKey ? t("privateNote") : undefined}
+      actions={
+        keyStatus.data &&
+        (hasKey ? (
+          <RunButton pending={run.isPending} hasResult={result !== null} label={t("run")} onClick={() => run.mutate()} />
+        ) : (
+          <AiKeyLink label={t("addKey")} />
+        ))
+      }
+    >
+      {hasKey && run.isError && <AiError error={run.error} />}
+      {hasKey && result && <Picks result={result} />}
+      <div className="flex flex-col gap-3">
+        <div>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-expanded={showSources}
+            aria-controls={sourcesPanelId}
+            onClick={() => setShowSources((v) => !v)}
+          >
+            {showSources ? t("hideSources") : t("showSources")}
+          </Button>
         </div>
-      </CardContent>
-    </Card>
+        {showSources && (
+          <div id={sourcesPanelId}>
+            <Sources isLeader={isLeader} />
+          </div>
+        )}
+      </div>
+    </AiCard>
   );
 }

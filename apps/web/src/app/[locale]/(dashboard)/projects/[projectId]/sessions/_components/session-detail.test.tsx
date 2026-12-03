@@ -167,7 +167,7 @@ describe("SessionDetailView", () => {
     expect(screen.getAllByText("Có vấn đề").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Chạy ở chế độ bypass")).toHaveLength(2);
   });
-  it("lọc theo loại lượt và xóa lọc", async () => {
+  it("lọc theo một loại lượt rồi về Tất cả", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => jsonResponse({ error: "not_found", message: "x" }, 404));
     renderWithProviders(<SessionDetailView session={session} />);
 
@@ -176,7 +176,7 @@ describe("SessionDetailView", () => {
     expect(screen.getByText("pnpm test")).toBeInTheDocument();
     expect(screen.getByText("1 / 4 lượt")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Tất cả/ }));
     expect(screen.getByText("Mình sẽ làm")).toBeInTheDocument();
   });
 
@@ -187,6 +187,40 @@ describe("SessionDetailView", () => {
     await userEvent.type(screen.getByRole("searchbox", { name: "Tìm trong lượt" }), "src/a.ts");
     expect(screen.queryByText("Mình sẽ làm")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /src\/a\.ts/ })).toBeInTheDocument();
+  });
+
+  it("trả lời dài thu gọn, kết quả tool gộp vào dòng gọi tool", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => jsonResponse({ error: "not_found", message: "x" }, 404));
+    const long = Array.from({ length: 8 }, (_, i) => `Dòng trả lời ${i}`).join("\n");
+    renderWithProviders(
+      <SessionDetailView
+        session={{
+          ...session,
+          turns: [
+            turn(0, { role: "user", kind: "prompt", text: "Làm đi" }),
+            turn(1, { kind: "reply", text: long }),
+            turn(2, { kind: "tool_call", tool: { name: "Bash", input: { command: "ls" }, status: "ok" } }),
+            turn(3, {
+              role: "user",
+              kind: "tool_result",
+              tool: { name: "Bash", input: null, status: "error" },
+              output: { text: "không có file", truncated: false, originalBytes: null },
+            }),
+          ],
+        }}
+      />,
+    );
+
+    const more = screen.getByRole("button", { name: "Xem thêm" });
+    await userEvent.click(more);
+    expect(more).toHaveTextContent("Thu gọn");
+
+    // Lượt 3 không còn khối riêng, nhưng link #turn-3 vẫn có chỗ cuộn tới, nằm trong dòng gọi tool.
+    expect(document.getElementById("turn-2")).toContainElement(document.getElementById("turn-3"));
+    expect(screen.queryByText("Kết quả tool")).not.toBeInTheDocument();
+    expect(within(document.getElementById("turn-2")!).getByText("Lỗi")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Bash/ }));
+    expect(screen.getByText("không có file")).toBeInTheDocument();
   });
 
   it("dải prompt dẫn tới đúng lượt", () => {

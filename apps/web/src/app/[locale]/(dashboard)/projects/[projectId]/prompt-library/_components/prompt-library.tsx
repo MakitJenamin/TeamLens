@@ -1,5 +1,6 @@
 "use client";
 
+import { AiButton, AiCard, AiKeyLink, aiSelectClass } from "@/components/ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AiResult,
@@ -16,16 +17,14 @@ import {
   InboxIcon,
   Loader2Icon,
   PlusIcon,
-  RotateCcwIcon,
-  SparklesIcon,
   Trash2Icon,
 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
 import { api, ApiError } from "@/lib/api/client";
@@ -36,8 +35,6 @@ const RANGE_DAYS = [7, 30, 90] as const;
 const DEFAULT_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const selectClass =
-  "border-input bg-background dark:bg-input/30 h-8 rounded-lg border px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 const libraryKey = (projectId: string) => ["prompt-library", projectId] as const;
 
@@ -269,73 +266,53 @@ function Finder({ projectId }: { projectId: string }) {
   const parsed = result ? (result.result as unknown as PromptCandidatesResult) : null;
 
   return (
-    <Card data-testid="candidate-finder">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <SparklesIcon className="size-4" />
-          {t("finderTitle")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {keyStatus.data &&
-          (hasKey ? (
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={rangeId} className="text-muted-foreground text-xs font-medium">
-                    {t("range")}
-                  </label>
-                  <select id={rangeId} className={selectClass} value={days} onChange={(e) => setDays(Number(e.target.value))}>
-                    {RANGE_DAYS.map((d) => (
-                      <option key={d} value={d}>
-                        {t("days", { days: d })}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <Button
-                  variant={result ? "outline" : "default"}
-                  size="sm"
-                  disabled={run.isPending}
-                  aria-busy={run.isPending || undefined}
-                  onClick={() => run.mutate()}
-                >
-                  {run.isPending ? (
-                    <Loader2Icon data-icon="inline-start" className="animate-spin" />
-                  ) : result ? (
-                    <RotateCcwIcon data-icon="inline-start" />
-                  ) : (
-                    <SparklesIcon data-icon="inline-start" />
-                  )}
-                  {run.isPending ? t("running") : result ? t("redo") : t("find")}
-                </Button>
-              </div>
-              <p className="text-muted-foreground text-xs">{t("privateNote")}</p>
-              {run.isError && <ApiMessage error={run.error} />}
-              {parsed &&
-                (parsed.candidates.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">{t("noneWorthy", { count: parsed.considered })}</p>
-                ) : (
-                  <>
-                    <p className="text-muted-foreground text-xs">{t("considered", { count: parsed.considered })}</p>
-                    <ul className="flex flex-col gap-3">
-                      {parsed.candidates.map((c) => (
-                        <CandidateCard key={`${c.sessionId}-${c.turnSeq}`} projectId={projectId} candidate={c} />
-                      ))}
-                    </ul>
-                  </>
-                ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-start gap-3">
-              <p className="text-muted-foreground text-sm">{t("needKey")}</p>
-              <Link href="/settings/ai" className={buttonVariants()}>
-                {t("addKey")}
-              </Link>
-            </div>
-          ))}
-      </CardContent>
-    </Card>
+    <AiCard
+      data-testid="candidate-finder"
+      title={t("finderTitle")}
+      note={hasKey ? t("privateNote") : undefined}
+      actions={
+        keyStatus.data &&
+        (hasKey ? (
+          <>
+            <label htmlFor={rangeId} className="sr-only">
+              {t("range")}
+            </label>
+            <select id={rangeId} className={aiSelectClass} value={days} onChange={(e) => setDays(Number(e.target.value))}>
+              {RANGE_DAYS.map((d) => (
+                <option key={d} value={d}>
+                  {t("days", { days: d })}
+                </option>
+              ))}
+            </select>
+            <AiButton
+              pending={run.isPending}
+              done={result !== null}
+              label={result ? t("redo") : t("find")}
+              pendingLabel={t("running")}
+              onClick={() => run.mutate()}
+            />
+          </>
+        ) : (
+          <AiKeyLink label={t("addKey")} />
+        ))
+      }
+    >
+      {hasKey && run.isError && <ApiMessage error={run.error} />}
+      {hasKey &&
+        parsed &&
+        (parsed.candidates.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t("noneWorthy", { count: parsed.considered })}</p>
+        ) : (
+          <>
+            <p className="text-muted-foreground text-xs">{t("considered", { count: parsed.considered })}</p>
+            <ul className="flex flex-col gap-3">
+              {parsed.candidates.map((c) => (
+                <CandidateCard key={`${c.sessionId}-${c.turnSeq}`} projectId={projectId} candidate={c} />
+              ))}
+            </ul>
+          </>
+        ))}
+    </AiCard>
   );
 }
 

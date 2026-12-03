@@ -1,5 +1,6 @@
 "use client";
 
+import { AiButton, AiKeyLink } from "@/components/ai";
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -17,9 +18,7 @@ import type {
 } from "@teamlens/schema";
 import {
   ArrowUpRightIcon,
-  Loader2Icon,
   SearchIcon,
-  SparklesIcon,
 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -284,32 +283,16 @@ function PromptSummary({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           {key.data?.hasKey === false ? (
-            <Button
-              variant="outline"
-              size="sm"
-              render={<Link href="/settings/ai" />}
-            >
-              <SparklesIcon className="size-4" />
-              {t("addKey")}
-            </Button>
+            <AiKeyLink label={t("addKey")} />
           ) : (
-            <Button
-              size="sm"
+            <AiButton
+              pending={run.isPending}
+              done={Boolean(result)}
+              disabled={!hasPrompts || !key.data?.hasKey}
+              label={result ? t("summarizeAgain") : t("summarize")}
+              pendingLabel={t("summarizing")}
               onClick={() => run.mutate()}
-              disabled={!hasPrompts || !key.data?.hasKey || run.isPending}
-              aria-busy={run.isPending}
-            >
-              {run.isPending ? (
-                <Loader2Icon className="size-4 animate-spin" />
-              ) : (
-                <SparklesIcon className="size-4" />
-              )}
-              {run.isPending
-                ? t("summarizing")
-                : result
-                  ? t("summarizeAgain")
-                  : t("summarize")}
-            </Button>
+            />
           )}
           <span className="text-muted-foreground text-xs">
             {t("disclosure")}

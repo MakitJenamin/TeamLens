@@ -49,6 +49,5 @@
     "not_found": "Data not found.",
     "network_error": "Could not reach the server.",
     "unknown": "Something went wrong. Try again later."
-  },
-  "needKey": "Add an API key so AI can pick good prompts from your team sessions."
+  }
 }

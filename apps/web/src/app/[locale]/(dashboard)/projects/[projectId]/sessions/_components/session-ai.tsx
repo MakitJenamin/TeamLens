@@ -1,5 +1,6 @@
 "use client";
 
+import { AiButton, AiKeyLink } from "@/components/ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AiResult,
@@ -9,11 +10,10 @@ import type {
   SessionOutcomeResult,
   SessionSummaryResult,
 } from "@teamlens/schema";
-import { AlertCircleIcon, LightbulbIcon, Loader2Icon, RotateCcwIcon, SparklesIcon } from "lucide-react";
+import { AlertCircleIcon, LightbulbIcon, SparklesIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { OutcomeGauge } from "./outcome-gauge";
@@ -113,7 +113,7 @@ function TurnLinks({ refs }: { refs: TurnRef[] }) {
         <li key={`${ref.seq}-${i}`} className="flex gap-2 text-sm">
           <a
             href={`#turn-${ref.seq}`}
-            className="text-primary shrink-0 font-mono text-xs leading-5 underline-offset-4 hover:underline"
+            className="text-muted-foreground hover:text-foreground shrink-0 font-mono text-xs leading-5 underline underline-offset-4"
           >
             {t("turn", { seq: ref.seq })}
           </a>
@@ -143,30 +143,26 @@ function RunButton({
   hasResult,
   label,
   onClick,
+  compact = false,
 }: {
   pending: boolean;
   hasResult: boolean;
   label: string;
   onClick: () => void;
+  /** Nút nhỏ nằm cùng dòng (danh sách vấn đề). */
+  compact?: boolean;
 }) {
   const t = useTranslations("sessions.ai");
   return (
-    <Button
-      variant={hasResult ? "outline" : "default"}
-      size="sm"
-      disabled={pending}
-      aria-busy={pending || undefined}
+    <AiButton
+      pending={pending}
+      done={hasResult}
+      compact={compact}
+      label={label}
+      pendingLabel={t("running")}
+      ariaLabel={hasResult ? t("redo", { action: label }) : undefined}
       onClick={onClick}
-    >
-      {pending ? (
-        <Loader2Icon data-icon="inline-start" className="animate-spin" />
-      ) : hasResult ? (
-        <RotateCcwIcon data-icon="inline-start" />
-      ) : (
-        <SparklesIcon data-icon="inline-start" />
-      )}
-      {pending ? t("running") : hasResult ? t("redo", { action: label }) : label}
-    </Button>
+    />
   );
 }
 
@@ -231,28 +227,74 @@ function OutcomeView({ result }: { result: AiResult | null }) {
   );
 }
 
-/** Thẻ tóm tắt session (A1), bằng key của chính người xem. Chưa có key thì ẩn (thẻ kết quả đã có nút thêm key). */
-export function SessionSummaryCard({ sessionId }: { sessionId: string }) {
-  const t = useTranslations("sessions.ai");
+/**
+ * Trạng thái AI của một session cho người xem: key, kết quả đã lưu, và hai thao tác tóm tắt (A1)
+ * và chấm kết quả (A5). Trang dùng một lần rồi chia cho thanh nút và các thẻ kết quả.
+ */
+export function useSessionAiActions(sessionId: string) {
   const keyStatus = useLlmKeyStatus();
   const hasKey = keyStatus.data?.hasKey === true;
   const results = useSessionAi(sessionId, hasKey);
-  const run = useRunAi(sessionId, { kind: "summary" });
-  if (!hasKey) return null;
-  const result = results.data?.summary ?? null;
+  const summaryRun = useRunAi(sessionId, { kind: "summary" });
+  const outcomeRun = useRunAi(sessionId, { kind: "outcome" });
+  return {
+    /** Đã biết người xem có key hay không (lỗi khi hỏi key thì ẩn mọi thứ AI). */
+    ready: Boolean(keyStatus.data),
+    hasKey,
+    summary: { result: results.data?.summary ?? null, run: summaryRun },
+    outcome: { result: results.data?.outcome ?? null, run: outcomeRun },
+  };
+}
 
+export type SessionAiActions = ReturnType<typeof useSessionAiActions>;
+
+/** Thẻ kết quả (đồng hồ) luôn hiện khi đã biết trạng thái key; chưa chấm thì đồng hồ trống. */
+export function hasOutcomePanel(ai: SessionAiActions): boolean {
+  return ai.ready;
+}
+
+/** Thanh nút AI của session: nhãn "AI" rồi các nút chính. Chưa có key thì một nút tới Cài đặt AI. */
+export function AiActions({ ai }: { ai: SessionAiActions }) {
+  const t = useTranslations("sessions.ai");
+  if (!ai.ready) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("label")}>
+      <span className="text-muted-foreground mr-1 flex items-center gap-1.5 text-xs font-medium">
+        <SparklesIcon className="size-3.5" aria-hidden />
+        {t("label")}
+      </span>
+      {ai.hasKey ? (
+        <>
+          <RunButton
+            pending={ai.summary.run.isPending}
+            hasResult={ai.summary.result !== null}
+            label={t("summarize")}
+            onClick={() => ai.summary.run.mutate()}
+          />
+          <RunButton
+            pending={ai.outcome.run.isPending}
+            hasResult={ai.outcome.result !== null}
+            label={t("evaluate")}
+            onClick={() => ai.outcome.run.mutate()}
+          />
+        </>
+      ) : (
+        <AiKeyLink label={t("addKey")} />
+      )}
+    </div>
+  );
+}
+
+export function SessionSummaryPanel({ ai }: { ai: SessionAiActions }) {
+  const t = useTranslations("sessions.ai");
+  const { result, run } = ai.summary;
+  if (!ai.hasKey || (!result && !run.isError)) return null;
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <SparklesIcon className="size-4" />
-          {t("title")}
-        </CardTitle>
+        <CardTitle>{t("summaryTitle")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <div>
-          <RunButton pending={run.isPending} hasResult={result !== null} label={t("summarize")} onClick={() => run.mutate()} />
-        </div>
         {run.isError && <AiError error={run.error} />}
         {result && <SummaryView result={result} />}
       </CardContent>
@@ -260,16 +302,11 @@ export function SessionSummaryCard({ sessionId }: { sessionId: string }) {
   );
 }
 
-/** Thẻ kết quả (A5): đồng hồ 4 nấc, giải thích và bằng chứng. Chưa có key thì hiện nút thêm key. */
-export function SessionOutcomeCard({ sessionId }: { sessionId: string }) {
+/** Thẻ kết quả (A5): đồng hồ 4 nấc, giải thích và bằng chứng. Nút chấm nằm ở thanh AI. */
+export function SessionOutcomePanel({ ai }: { ai: SessionAiActions }) {
   const t = useTranslations("sessions.ai");
-  const keyStatus = useLlmKeyStatus();
-  const hasKey = keyStatus.data?.hasKey === true;
-  const results = useSessionAi(sessionId, hasKey);
-  const run = useRunAi(sessionId, { kind: "outcome" });
-  if (!keyStatus.data) return null;
-  const result = results.data?.outcome ?? null;
-
+  if (!hasOutcomePanel(ai)) return null;
+  const { result, run } = ai.outcome;
   return (
     <Card>
       <CardHeader>
@@ -278,19 +315,23 @@ export function SessionOutcomeCard({ sessionId }: { sessionId: string }) {
       <CardContent className="flex flex-col gap-4">
         <OutcomeView result={result} />
         {run.isError && <AiError error={run.error} />}
-        <div className="flex justify-center">
-          {hasKey ? (
-            <RunButton pending={run.isPending} hasResult={result !== null} label={t("evaluate")} onClick={() => run.mutate()} />
-          ) : (
-            <Link href="/settings/ai" className="text-primary text-sm underline underline-offset-4">
-              {t("addKey")}
-            </Link>
-          )}
-        </div>
       </CardContent>
     </Card>
   );
 }
+
+/** Thanh nút và các thẻ kết quả đặt liền nhau (dùng khi không cần tách chỗ). */
+export function SessionAiSection({ sessionId }: { sessionId: string }) {
+  const ai = useSessionAiActions(sessionId);
+  return (
+    <>
+      <AiActions ai={ai} />
+      <SessionSummaryPanel ai={ai} />
+      <SessionOutcomePanel ai={ai} />
+    </>
+  );
+}
+
 
 /** Nút "Giải thích" (A4) cho một finding và kết quả ngay bên dưới. Ẩn khi người xem chưa có key. */
 export function FindingExplain({ sessionId, findingId }: { sessionId: string; findingId: string }) {
@@ -304,16 +345,25 @@ export function FindingExplain({ sessionId, findingId }: { sessionId: string; fi
   const r = result ? (result.result as unknown as FindingExplainResult) : null;
 
   return (
-    <div className="flex w-full flex-col gap-2">
-      <div>
-        <RunButton pending={run.isPending} hasResult={result !== null} label={t("explain")} onClick={() => run.mutate()} />
-      </div>
-      {run.isError && <AiError error={run.error} />}
+    // `contents`: nút nằm cuối dòng vấn đề, kết quả xuống một dòng riêng bên dưới.
+    <div className="contents">
+      <RunButton
+        compact
+        pending={run.isPending}
+        hasResult={result !== null}
+        label={t("explain")}
+        onClick={() => run.mutate()}
+      />
+      {run.isError && (
+        <div className="w-full">
+          <AiError error={run.error} />
+        </div>
+      )}
       {result && r && (
-        <div className="bg-muted/40 flex flex-col gap-2 rounded-md border p-3" data-testid="ai-explain">
+        <div className="bg-muted/40 flex w-full flex-col gap-2 rounded-md border p-3" data-testid="ai-explain">
           <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{r.why}</p>
           <p className="flex gap-2 text-sm break-words">
-            <LightbulbIcon className="mt-0.5 size-4 shrink-0 text-amber-500" />
+            <LightbulbIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
             <span className="min-w-0 whitespace-pre-wrap">{r.advice}</span>
           </p>
           <TurnLinks refs={r.turns} />

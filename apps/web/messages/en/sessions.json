@@ -107,6 +107,7 @@
     "toolError": "Error",
     "showDetails": "Show details",
     "hideDetails": "Collapse",
+    "showMore": "Show more",
     "input": "Input",
     "output": "Output",
     "truncated": "Output was cut in the middle",
@@ -136,7 +137,6 @@
       "page": "Page {page}",
       "range": "Turns {from}–{to} / {total}"
     },
-    "turnTokens": "{tokens} token",
     "technical": "Technical details",
     "findingCount": "Findings",
     "prompts": "Prompts",
@@ -145,6 +145,7 @@
       "search": "Search turns",
       "clear": "Clear filter",
       "matching": "{shown} / {total} turns",
+      "all": "All",
       "kinds": {
         "prompt": "Prompts",
         "reply": "Replies",
@@ -186,12 +187,13 @@
     "deleteFailed": "Could not delete the note"
   },
   "ai": {
-    "title": "AI",
+    "label": "AI",
+    "summaryTitle": "Summary",
     "addKey": "Add an AI API key",
     "openSettings": "Open AI settings",
     "summarize": "Summarize session",
     "evaluate": "Evaluate outcome",
-    "explain": "Explain issue",
+    "explain": "Explain",
     "running": "Running…",
     "redo": "Redo: {action}",
     "privateNote": "Only you can see this result",

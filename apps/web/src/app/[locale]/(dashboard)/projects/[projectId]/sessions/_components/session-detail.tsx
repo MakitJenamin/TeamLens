@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
@@ -22,7 +21,14 @@ import { api } from "@/lib/api/client";
 import type { SessionDetail, SessionTurn } from "@/lib/api/types";
 import { placeChildSessions } from "./child-sessions";
 import { DiffView } from "./diff-view";
-import { FindingExplain, SessionOutcomeCard, SessionSummaryCard } from "./session-ai";
+import {
+  FindingExplain,
+  AiActions,
+  hasOutcomePanel,
+  SessionOutcomePanel,
+  SessionSummaryPanel,
+  useSessionAiActions,
+} from "./session-ai";
 import { parseFindings, sessionDuration, summarizeToolInput, type SessionFinding, totalTokens } from "./format";
 import { groupNotes, type NoteViewer, TurnNotes, useSessionNotes } from "./session-notes";
 import { SessionRhythm } from "./session-rhythm";
@@ -89,6 +95,7 @@ export function SessionDetailView({
 }) {
   const t = useTranslations("sessions");
   const findings = useSessionFindings(session.id).data ?? null;
+  const ai = useSessionAiActions(session.id);
   const findingsByTurn = new Map<number, SessionFinding[]>();
   for (const f of findings ?? []) {
     if (f.turnSeq === null) continue;
@@ -159,12 +166,17 @@ export function SessionDetailView({
         </h1>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <SessionSummaryStrip session={session} findingCount={findings?.length ?? null} flagged={new Set(findingsByTurn.keys())} />
-        <SessionOutcomeCard sessionId={session.id} />
+      <div className={`grid items-start gap-6 ${hasOutcomePanel(ai) ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
+        <SessionSummaryStrip
+          session={session}
+          findingCount={findings?.length ?? null}
+          flagged={new Set(findingsByTurn.keys())}
+          actions={<AiActions ai={ai} />}
+        />
+        <SessionOutcomePanel ai={ai} />
       </div>
 
-      <SessionSummaryCard sessionId={session.id} />
+      <SessionSummaryPanel ai={ai} />
 
       {findings && <FindingsPanel sessionId={session.id} findings={findings} />}
 
@@ -239,10 +251,13 @@ function SessionSummaryStrip({
   session,
   findingCount,
   flagged,
+  actions,
 }: {
   session: SessionDetail;
   findingCount: number | null;
   flagged: ReadonlySet<number>;
+  /** Thanh nút AI, nằm cuối thẻ. */
+  actions?: React.ReactNode;
 }) {
   const t = useTranslations("sessions");
   const format = useFormatter();
@@ -265,12 +280,12 @@ function SessionSummaryStrip({
           </MetaRow>
           {findingCount !== null && (
             <MetaRow label={t("detail.findingCount")}>
-              <span className={findingCount > 0 ? "text-warning font-semibold" : ""}>{findingCount}</span>
+              <span className={findingCount > 0 ? "text-destructive font-semibold" : ""}>{findingCount}</span>
             </MetaRow>
           )}
           {session.permissionMode === "bypass" && (
             <MetaRow label={t("detail.meta.permissionMode")}>
-              <Badge variant="destructive">{t("permissionModes.bypass")}</Badge>
+              <span className="text-destructive font-medium">{t("permissionModes.bypass")}</span>
             </MetaRow>
           )}
         </dl>
@@ -281,6 +296,7 @@ function SessionSummaryStrip({
             <SessionMeta session={session} />
           </div>
         </details>
+        {actions && <div className="border-t pt-4 empty:hidden">{actions}</div>}
       </CardContent>
     </Card>
   );
@@ -325,9 +341,9 @@ function SessionMeta({ session }: { session: SessionDetail }) {
           {session.device && <MetaRow label={t("detail.meta.device")}>{session.device.name}</MetaRow>}
           {session.permissionMode && (
             <MetaRow label={t("detail.meta.permissionMode")}>
-              <Badge variant={session.permissionMode === "bypass" ? "destructive" : "secondary"}>
+              <span className={session.permissionMode === "bypass" ? "text-destructive font-medium" : ""}>
                 {t(`permissionModes.${session.permissionMode}`)}
-              </Badge>
+              </span>
             </MetaRow>
           )}
           {session.instructionFiles && (
@@ -350,7 +366,7 @@ function SessionMeta({ session }: { session: SessionDetail }) {
             <MetaRow label={t("detail.meta.parent")}>
               <Link
                 href={`/projects/${session.projectId}/sessions/${session.parentSessionId}`}
-                className="text-primary underline-offset-4 hover:underline"
+                className="underline underline-offset-4"
               >
                 {t("detail.openParent")}
               </Link>
@@ -363,7 +379,7 @@ function SessionMeta({ session }: { session: SessionDetail }) {
                   <li key={id}>
                     <Link
                       href={`/projects/${session.projectId}/sessions/${id}`}
-                      className="text-primary underline-offset-4 hover:underline"
+                      className="underline underline-offset-4"
                     >
                       {t("detail.openChild", { index: index + 1 })}
                     </Link>
@@ -376,11 +392,16 @@ function SessionMeta({ session }: { session: SessionDetail }) {
   );
 }
 
-function SeverityBadge({ severity }: { severity: string }) {
+/** Mức độ dạng chữ: nặng thì đỏ, còn lại xám. */
+function SeverityLabel({ severity }: { severity: string }) {
   const t = useTranslations("sessions.findings");
   const key = `severity.${severity}`;
   const danger = severity === "high" || severity === "critical";
-  return <Badge variant={danger ? "destructive" : "outline"}>{t.has(key) ? t(key) : severity}</Badge>;
+  return (
+    <span className={`shrink-0 font-medium ${danger ? "text-destructive" : "text-foreground"}`}>
+      {t.has(key) ? t(key) : severity}
+    </span>
+  );
 }
 
 function FindingsPanel({ sessionId, findings }: { sessionId: string; findings: SessionFinding[] }) {
@@ -395,14 +416,17 @@ function FindingsPanel({ sessionId, findings }: { sessionId: string; findings: S
         {findings.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("empty")}</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-2.5">
             {findings.map((f) => (
-              <li key={f.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <SeverityBadge severity={f.severity} />
-                <span className="text-xs font-medium">{ruleName(f.ruleId)}</span>
-                <span className="min-w-0 flex-1 break-words">{f.message}</span>
+              <li key={f.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+                <SeverityLabel severity={f.severity} />
+                <span className="font-medium">{ruleName(f.ruleId)}</span>
+                <span className="text-muted-foreground min-w-0 flex-1 break-words">{f.message}</span>
                 {f.turnSeq !== null && (
-                  <a href={`#turn-${f.turnSeq}`} className="text-primary text-xs underline-offset-4 hover:underline">
+                  <a
+                    href={`#turn-${f.turnSeq}`}
+                    className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4"
+                  >
                     {t("turn", { seq: f.turnSeq })}
                   </a>
                 )}
@@ -441,39 +465,72 @@ function OutputBlock({ output }: { output: NonNullable<SessionTurn["output"]> })
   );
 }
 
-/** Tool call / tool result: thu gọn mặc định, hiện tên tool + tóm tắt input. */
-function ToolTurnBody({ turn }: { turn: SessionTurn }) {
+/** Trả lời dài của agent: chỉ hiện vài dòng đầu, bấm để mở hết. */
+function ClampedText({ text }: { text: string }) {
+  const t = useTranslations("sessions.detail");
+  const [open, setOpen] = useState(false);
+  const long = text.length > 320 || text.split("\n").length > 4;
+  return (
+    <div className="flex flex-col items-start gap-0.5">
+      <div
+        className={`text-sm leading-relaxed break-words whitespace-pre-wrap ${long && !open ? "line-clamp-3" : ""}`}
+      >
+        {text}
+      </div>
+      {long && (
+        <button
+          type="button"
+          className="text-muted-foreground hover:text-foreground text-xs underline-offset-4 hover:underline"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? t("hideDetails") : t("showMore")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Tool call (kèm tool result ghép ngay sau nó): một dòng gọn gồm tên tool và tóm tắt input,
+ * bấm để xem input/output.
+ */
+function ToolTurnBody({ turn, result, badges }: { turn: SessionTurn; result?: SessionTurn; badges?: React.ReactNode }) {
   const t = useTranslations("sessions.detail");
   const [open, setOpen] = useState(false);
   const contentId = useId();
   const tool = turn.tool;
   const summary = summarizeToolInput(tool?.input ?? null);
-  const hasDetails = Boolean(tool?.input || turn.output || turn.text);
+  const hasDetails = Boolean(tool?.input || turn.output || turn.text || result?.output || result?.text);
+  const failed = tool?.status === "error" || result?.tool?.status === "error";
+  const truncated = turn.output?.truncated || result?.output?.truncated;
+  const outputs = [turn.output, result?.output].filter((o): o is NonNullable<SessionTurn["output"]> => Boolean(o));
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-1.5">
+      <div className="flex min-w-0 items-center gap-2">
         {hasDetails ? (
           <button
             type="button"
-            className="hover:bg-muted -ml-1 flex min-w-0 items-center gap-1 rounded px-1 text-left"
+            className="hover:bg-muted -ml-1 flex shrink-0 items-center gap-1 rounded px-1 text-left"
             aria-expanded={open}
             aria-controls={contentId}
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? <ChevronDownIcon className="size-4 shrink-0" /> : <ChevronRightIcon className="size-4 shrink-0" />}
-            <span className="font-mono text-sm font-medium">{tool?.name ?? "?"}</span>
+            {open ? <ChevronDownIcon className="size-3.5 shrink-0" /> : <ChevronRightIcon className="size-3.5 shrink-0" />}
+            <span className="font-mono text-xs font-medium">{tool?.name ?? "?"}</span>
             <span className="sr-only">{open ? t("hideDetails") : t("showDetails")}</span>
           </button>
         ) : (
-          <span className="font-mono text-sm font-medium">{tool?.name ?? "?"}</span>
+          <span className="shrink-0 font-mono text-xs font-medium">{tool?.name ?? "?"}</span>
         )}
-        {summary && <span className="text-muted-foreground min-w-0 truncate font-mono text-xs">{summary}</span>}
-        {tool?.status === "error" && <Badge variant="destructive">{t("toolError")}</Badge>}
-        {turn.output?.truncated && !open && <ScissorsIcon className="text-muted-foreground size-3.5" aria-label={t("truncated")} />}
+        {summary && <span className="min-w-0 truncate font-mono text-xs opacity-70">{summary}</span>}
+        {failed && <span className="text-destructive text-xs font-medium">{t("toolError")}</span>}
+        {truncated && !open && <ScissorsIcon className="size-3.5 shrink-0" aria-label={t("truncated")} />}
+        {badges}
       </div>
       {open && (
-        <div id={contentId} className="flex flex-col gap-2">
+        <div id={contentId} className="text-foreground flex flex-col gap-2">
           {turn.text && <PlainText text={turn.text} />}
           {tool?.input && (
             <div className="flex flex-col gap-1">
@@ -483,15 +540,17 @@ function ToolTurnBody({ turn }: { turn: SessionTurn }) {
               </pre>
             </div>
           )}
-          {turn.output && (
-            <div className="flex flex-col gap-1">
+          {result?.text && <PlainText text={result.text} />}
+          {outputs.map((output, i) => (
+            <div key={i} className="flex flex-col gap-1">
               <span className="text-muted-foreground text-xs font-medium">{t("output")}</span>
-              <OutputBlock output={turn.output} />
+              <OutputBlock output={output} />
             </div>
-          )}
+          ))}
         </div>
       )}
       {turn.diff && <DiffView diff={turn.diff} />}
+      {result?.diff && <DiffView diff={result.diff} />}
     </div>
   );
 }
@@ -511,25 +570,21 @@ function TurnTimeline({
   notes: NotesContext | null;
 }) {
   return (
-    <ol className="flex flex-col gap-3">
+    <ol className="flex flex-col gap-1">
       {pairToolResults(turns).map(({ turn, result }) => (
-        <li key={turn.seq}>
+        <li key={turn.seq} className={isPrompt(turn) ? "mt-4 mb-1 first:mt-0" : ""}>
           <TurnItem
             turn={turn}
-            findings={findingsByTurn?.get(turn.seq) ?? []}
+            result={result}
+            findings={[
+              ...(findingsByTurn?.get(turn.seq) ?? []),
+              ...(result ? (findingsByTurn?.get(result.seq) ?? []) : []),
+            ]}
             footer={
               <>
-                {footerOf(turn)}
-                {result && (
-                  <div className="mt-2 border-t pt-2">
-                    <TurnItem
-                      turn={result}
-                      nested
-                      findings={findingsByTurn?.get(result.seq) ?? []}
-                      footer={footerOf(result)}
-                    />
-                  </div>
-                )}
+                {footerOf(turn, true)}
+                {/* Kết quả tool gộp vào dòng gọi tool; chỉ hiện ghi chú của nó khi đã có. */}
+                {result && footerOf(result, false)}
               </>
             }
           />
@@ -538,19 +593,15 @@ function TurnTimeline({
     </ol>
   );
 
-  function footerOf(turn: SessionTurn) {
+  function footerOf(turn: SessionTurn, canAdd: boolean) {
+    const turnNotes = notes?.byTurn.get(turn.seq) ?? [];
     return (
       <>
         {(childrenByTurn.get(turn.seq) ?? []).map((child) => (
           <ChildSessionBlock key={child.id} child={child} projectId={projectId} />
         ))}
-        {notes && (
-          <TurnNotes
-            sessionId={notes.sessionId}
-            turnSeq={turn.seq}
-            notes={notes.byTurn.get(turn.seq) ?? []}
-            viewer={notes.viewer}
-          />
+        {notes && (canAdd || turnNotes.length > 0) && (
+          <TurnNotes sessionId={notes.sessionId} turnSeq={turn.seq} notes={turnNotes} viewer={notes.viewer} />
         )}
       </>
     );
@@ -584,7 +635,7 @@ export function ChildSessionBlock({ child, projectId }: { child: SessionChild; p
   const placement = detail.data ? placeChildSessions(detail.data.turns, detail.data.children) : null;
 
   return (
-    <div className="mt-2 rounded-lg border border-violet-500/30 bg-violet-500/5" data-testid="child-session">
+    <div className="bg-muted/30 text-foreground mt-2 rounded-lg border" data-testid="child-session">
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
         <button
           type="button"
@@ -594,21 +645,21 @@ export function ChildSessionBlock({ child, projectId }: { child: SessionChild; p
           onClick={() => setOpen((v) => !v)}
         >
           {open ? <ChevronDownIcon className="size-4 shrink-0" /> : <ChevronRightIcon className="size-4 shrink-0" />}
-          <BotIcon className="size-4 shrink-0 text-violet-600 dark:text-violet-400" aria-hidden />
+          <BotIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
           <span className="shrink-0 text-xs font-medium">{t("childLabel")}</span>
           <span className="min-w-0 truncate text-sm">{child.title ?? t("untitled")}</span>
         </button>
         <span className="text-muted-foreground text-xs">{t("childTurns", { count: child.turnCount })}</span>
         <Link
           href={`/projects/${projectId}/sessions/${child.id}`}
-          className="text-primary flex items-center gap-1 text-xs underline-offset-4 hover:underline"
+          className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs underline underline-offset-4"
         >
           {t("openChildPage")}
           <ExternalLinkIcon className="size-3" aria-hidden />
         </Link>
       </div>
       {open && (
-        <div id={contentId} className="border-t border-violet-500/20 p-2 sm:p-3">
+        <div id={contentId} className="border-t p-2 sm:p-3">
           {detail.isPending ? (
             <p className="text-muted-foreground text-sm">{t("childLoading")}</p>
           ) : detail.isError || !detail.data || !placement ? (
@@ -629,7 +680,7 @@ export function ChildSessionBlock({ child, projectId }: { child: SessionChild; p
                   {t("childMore", { count: detail.data.turns.length - TURNS_PER_PAGE })}
                   <Link
                     href={`/projects/${projectId}/sessions/${child.id}`}
-                    className="text-primary flex items-center gap-1 underline-offset-4 hover:underline"
+                    className="text-foreground flex items-center gap-1 underline underline-offset-4"
                   >
                     {t("openChildPage")}
                     <ExternalLinkIcon className="size-3" aria-hidden />
@@ -644,99 +695,139 @@ export function ChildSessionBlock({ child, projectId }: { child: SessionChild; p
   );
 }
 
+function isPrompt(turn: SessionTurn): boolean {
+  return turn.role === "user" && turn.kind === "prompt";
+}
+
+/**
+ * Một lượt. Prompt của người dùng là khối nổi bật; trả lời, tool, hệ thống của agent hiện nhạt và gọn
+ * (thụt vào, chữ mờ, không khung). Model, token, giờ của agent nằm trong tooltip.
+ */
 export function TurnItem({
   turn,
+  result,
   findings = [],
   footer,
-  nested = false,
 }: {
   turn: SessionTurn;
+  /** Kết quả tool ghép vào lượt gọi tool này. */
+  result?: SessionTurn;
   findings?: SessionFinding[];
   footer?: React.ReactNode;
-  /** Kết quả tool nằm trong khối của lượt gọi: không vẽ khung riêng. */
-  nested?: boolean;
 }) {
   const t = useTranslations("sessions");
   const format = useFormatter();
   const isTool = turn.kind === "tool_call" || turn.kind === "tool_result";
-  const isUserPrompt = turn.role === "user" && turn.kind === "prompt";
-  const redacted = turn.redactions.reduce((n, r) => n + r.count, 0);
+  const prompt = isPrompt(turn);
+  const redacted = [turn, result].reduce((n, x) => n + (x?.redactions.reduce((m, r) => m + r.count, 0) ?? 0), 0);
   const attached = turn.attachments.reduce((n, a) => n + a.count, 0);
+  const time = format.dateTime(new Date(turn.ts), { timeStyle: "medium" });
+  const details = [
+    `#${turn.seq}`,
+    time,
+    turn.model,
+    turn.usage &&
+      t("list.tokensDetail", {
+        input: format.number(turn.usage.input),
+        output: format.number(turn.usage.output),
+        cacheRead: format.number(turn.usage.cacheRead),
+        cacheWrite: format.number(turn.usage.cacheWrite),
+      }),
+    turn.reasoningEffort && t("detail.reasoningEffort", { effort: turn.reasoningEffort }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  // Nhãn chỉ là chữ nhỏ, không nền; màu chỉ dùng cho lỗi/vấn đề.
+  const badges = (
+    <>
+      {turn.interrupted && (
+        <span className="flex items-center gap-1 text-xs">
+          <ZapOffIcon className="size-3" aria-hidden />
+          {t("detail.interrupted")}
+        </span>
+      )}
+      {redacted > 0 && <span className="text-xs">{t("detail.redactions", { count: redacted })}</span>}
+      {attached > 0 && <span className="text-xs">{t("detail.attachments", { count: attached })}</span>}
+      {findings.length > 0 && (
+        <span className="text-destructive flex items-center gap-1 text-xs font-medium">
+          <FlagIcon className="size-3" aria-hidden />
+          {t("findings.flagged")}
+        </span>
+      )}
+    </>
+  );
+
+  const findingList = findings.length > 0 && (
+    <ul className="mt-1.5 flex flex-col gap-1">
+      {findings.map((f) => (
+        <li key={f.id} className="text-muted-foreground flex flex-wrap items-baseline gap-2 text-xs">
+          <SeverityLabel severity={f.severity} />
+          <span className="break-words">{f.message}</span>
+        </li>
+      ))}
+    </ul>
+  );
+
+  if (prompt) {
+    return (
+      <article
+        id={`turn-${turn.seq}`}
+        data-interrupted={turn.interrupted || undefined}
+        className={[
+          "group/turn bg-muted/40 relative scroll-mt-16 rounded-lg border p-3 sm:p-4",
+          findings.length > 0 ? "border-destructive/40" : "",
+        ].join(" ")}
+      >
+        <header className="text-muted-foreground mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <span className="text-foreground font-medium">{t("detail.roles.user")}</span>
+          <time dateTime={turn.ts} title={`#${turn.seq}`}>
+            {time}
+          </time>
+          {badges}
+        </header>
+        <div className="text-foreground text-[15px] leading-relaxed font-medium break-words whitespace-pre-wrap">
+          {turn.text}
+        </div>
+        {turn.output && <OutputBlock output={turn.output} />}
+        {turn.diff && <DiffView diff={turn.diff} />}
+        {findingList}
+        {footer}
+      </article>
+    );
+  }
 
   return (
     <article
       id={`turn-${turn.seq}`}
       data-interrupted={turn.interrupted || undefined}
+      title={details}
       className={[
-        "group/turn relative scroll-mt-16",
-        nested ? "" : "rounded-lg border p-3 sm:p-4",
-        isUserPrompt ? "bg-primary/5 border-primary/20 border-l-4 border-l-primary" : "",
-        isTool && !nested ? "bg-muted/30 py-2 sm:py-2" : "",
-        turn.interrupted ? "border-l-4 border-l-amber-500" : "",
-        findings.length > 0 ? "ring-destructive/40 ring-2" : "",
+        "group/turn text-muted-foreground relative ml-3 scroll-mt-16 border-l py-0.5 pl-3 sm:ml-5 sm:pr-28",
+        findings.length > 0 ? "border-l-destructive" : "border-l-border",
       ].join(" ")}
     >
-      <header className="text-muted-foreground mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-        <span className="font-mono">#{turn.seq}</span>
-        {/* Kết quả tool được ghi với vai "user" trong log; hiện vai đó dễ hiểu nhầm là người gõ. */}
-        {turn.kind === "tool_result" ? (
-          <span className="text-foreground font-medium">{t(`detail.kinds.${turn.kind}`)}</span>
-        ) : (
-          <>
-            <span className="text-foreground font-medium">{t(`detail.roles.${turn.role}`)}</span>
-            <span>· {t(`detail.kinds.${turn.kind}`)}</span>
-          </>
-        )}
-        <time dateTime={turn.ts}>· {format.dateTime(new Date(turn.ts), { timeStyle: "medium" })}</time>
-        {turn.model && !isTool && <span className="font-mono">· {turn.model}</span>}
-        {turn.usage && (
-          <span
-            className="tabular-nums"
-            title={t("list.tokensDetail", {
-              input: format.number(turn.usage.input),
-              output: format.number(turn.usage.output),
-              cacheRead: format.number(turn.usage.cacheRead),
-              cacheWrite: format.number(turn.usage.cacheWrite),
-            })}
-          >
-            · {t("detail.turnTokens", { tokens: format.number(totalTokens(turn.usage), { notation: "compact" }) })}
-          </span>
-        )}
-        {turn.reasoningEffort && <span>· {t("detail.reasoningEffort", { effort: turn.reasoningEffort })}</span>}
-        {turn.interrupted && (
-          <Badge variant="outline" className="border-amber-500 text-amber-700 dark:text-amber-400">
-            <ZapOffIcon />
-            {t("detail.interrupted")}
-          </Badge>
-        )}
-        {redacted > 0 && <Badge variant="outline">{t("detail.redactions", { count: redacted })}</Badge>}
-        {attached > 0 && <Badge variant="outline">{t("detail.attachments", { count: attached })}</Badge>}
-        {findings.length > 0 && (
-          <Badge variant="destructive">
-            <FlagIcon />
-            {t("findings.flagged")}
-          </Badge>
-        )}
-      </header>
+      {/* Mốc cuộn cho link `#turn-N` tới kết quả tool đã gộp vào dòng này. */}
+      {result && <span id={`turn-${result.seq}`} className="absolute top-0 scroll-mt-16" aria-hidden />}
       {isTool ? (
-        <ToolTurnBody turn={turn} />
+        <ToolTurnBody turn={turn} result={result} badges={badges} />
       ) : (
-        <div className="flex flex-col gap-2">
-          {turn.text && <PlainText text={turn.text} />}
+        <div className="flex flex-col gap-1">
+          {turn.kind !== "reply" && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span>{t(`detail.kinds.${turn.kind}`)}</span>
+              {badges}
+            </div>
+          )}
+          {turn.kind === "reply" && (
+            <div className="flex flex-wrap items-center gap-2 empty:hidden">{badges}</div>
+          )}
+          {turn.text && <ClampedText text={turn.text} />}
           {turn.output && <OutputBlock output={turn.output} />}
           {turn.diff && <DiffView diff={turn.diff} />}
         </div>
       )}
-      {findings.length > 0 && (
-        <ul className="mt-2 flex flex-col gap-1">
-          {findings.map((f) => (
-            <li key={f.id} className="flex flex-wrap items-center gap-2 text-xs">
-              <SeverityBadge severity={f.severity} />
-              <span className="break-words">{f.message}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {findingList}
       {footer}
     </article>
   );
