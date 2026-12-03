@@ -35,7 +35,7 @@ export default async function ProjectSkillsPage({ params }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-      <SkillLibrary projectId={projectId} isLeader={members !== null} />
+      <SkillLibrary projectId={projectId} isLeader={members !== null} members={members ?? []} />
       <SkillFinder projectId={projectId} members={members} />
     </div>
   );

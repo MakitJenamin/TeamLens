@@ -87,13 +87,11 @@ beforeAll(async () => {
     "INSERT INTO turns(session_id,seq,role,kind,ts,text) VALUES ($1,1,'user','prompt',now(),'TEAM_REFERENCE_MARKER Review API permissions and tests')",
     [session.id],
   );
-  await app
-    .get(LlmKeyService)
-    .saveKey(leaderId, {
-      provider: 'anthropic',
-      model: 'fake-test',
-      apiKey: 'fake-test-key',
-    });
+  await app.get(LlmKeyService).saveKey(leaderId, {
+    provider: 'anthropic',
+    model: 'fake-test',
+    apiKey: 'fake-test-key',
+  });
 });
 beforeEach(() => {
   fake.reset();
@@ -166,6 +164,100 @@ it('từ chối đầu ra AI sai schema', async () => {
   expect(result.body.error).toBe('llm_bad_output');
 });
 
+it('phân tích chỉ đúng người và project, kiểm tra dẫn chứng và tạo bản nháp riêng', async () => {
+  const leader = await login('leader@draft.test');
+  const endpoint = `/api/v1/projects/${project}/custom-skills/habits`;
+  const insufficient = await leader
+    .post(endpoint)
+    .send({ userId: memberId })
+    .expect(409);
+  expect(insufficient.body.error).toBe('insufficient_habit_data');
+  expect(fake.calls).toHaveLength(0);
+  const ids: string[] = [];
+  for (const [owner, target, marker] of [
+    [memberId, project, 'SELECTED_MEMBER_ONLY'],
+    [leaderId, project, 'OTHER_MEMBER_EXCLUDED'],
+    [memberId, emptyProject, 'OTHER_PROJECT_EXCLUDED'],
+  ]) {
+    const [session] = await querySql<{ id: string }>(
+      "INSERT INTO sessions (user_id,project_id,source_id,agent,repo_remote,started_at,turn_count) VALUES ($1,$2,$3,'claude_code','example.org/test',now(),2) RETURNING id",
+      [owner, target, marker],
+    );
+    if (owner === memberId && target === project) ids.push(session.id);
+    for (const seq of [1, 2])
+      await querySql(
+        "INSERT INTO turns(session_id,seq,role,kind,ts,text) VALUES ($1,$2,'user','prompt',now(),$3)",
+        [session.id, seq, `${marker} Review API permissions and tests`],
+      );
+  }
+  const [first] = await querySql<{ id: string }>(
+    "SELECT id FROM sessions WHERE source_id='draft-fixture'",
+  );
+  ids.push(first.id);
+  const suggestion = {
+    name: 'API review',
+    reason: 'Repeated permission checks',
+    requirement: 'Create a reusable API review workflow',
+    sessionIds: ids,
+  };
+  fake.fallback = { suggestions: [suggestion] };
+  const result = (
+    await leader.post(endpoint).send({ userId: memberId, days: 30 }).expect(200)
+  ).body;
+  expect(result.suggestions).toHaveLength(1);
+  const sent = JSON.stringify(fake.calls);
+  expect(sent).toContain('SELECTED_MEMBER_ONLY');
+  expect(sent).not.toContain('OTHER_MEMBER_EXCLUDED');
+  expect(sent).not.toContain('OTHER_PROJECT_EXCLUDED');
+  const source = {
+    userId: memberId,
+    analysisId: result.analysisId,
+    suggestionIndex: 0,
+  };
+  fake.reset();
+  fake.fallback = valid;
+  await leader
+    .post(url())
+    .send({
+      requirement: suggestion.requirement,
+      habitSource: source,
+      useTeamPrompts: true,
+    })
+    .expect(400);
+  await leader
+    .post(url())
+    .send({ requirement: suggestion.requirement, habitSource: source })
+    .expect(200);
+  expect(JSON.stringify(fake.calls)).toContain('selected_member_workflow');
+  expect(JSON.stringify(fake.calls)).not.toContain('OTHER_MEMBER_EXCLUDED');
+  const noKey = await login('nokey@draft.test');
+  await noKey
+    .post(url())
+    .send({ requirement: suggestion.requirement, habitSource: source })
+    .expect(409);
+  fake.fallback = {
+    suggestions: [{ ...suggestion, sessionIds: [ids[0], emptyProject] }],
+  };
+  const invalid = await leader
+    .post(endpoint)
+    .send({ userId: memberId })
+    .expect(502);
+  expect(invalid.body.error).toBe('llm_bad_output');
+  fake.fallback = { suggestions: [suggestion] };
+  await leader.post(endpoint).send({ userId: memberId }).expect(200);
+  await leader
+    .post(url())
+    .send({ requirement: suggestion.requirement, habitSource: source })
+    .expect(409);
+  const member = await login('member@draft.test');
+  await member.post(endpoint).send({ userId: memberId }).expect(403);
+  await leader.post(endpoint).send({ userId: memberId, days: 365 }).expect(400);
+  await leader
+    .post(`/api/v1/projects/${emptyProject}/custom-skills/habits`)
+    .send({ userId: memberId })
+    .expect(403);
+});
+
 it('chỉ gửi prompt khi bật, ghi audit và xóa draft khi xóa chủ prompt', async () => {
   const leader = await login('leader@draft.test');
   const result = (
@@ -174,7 +266,7 @@ it('chỉ gửi prompt khi bật, ghi audit và xóa draft khi xóa chủ prompt
       .send({ requirement: 'Create an API review skill', useTeamPrompts: true })
       .expect(200)
   ).body;
-  expect(result.promptsUsed).toBe(1);
+  expect(result.promptsUsed).toBeGreaterThan(0);
   expect(JSON.stringify(fake.calls)).toContain('TEAM_REFERENCE_MARKER');
   expect(
     await querySql(
@@ -182,17 +274,15 @@ it('chỉ gửi prompt khi bật, ghi audit và xóa draft khi xóa chủ prompt
       [leaderId],
     ),
   ).toHaveLength(1);
-  await app
-    .get(UserEraseService)
-    .erase(
-      {
-        id: leaderId,
-        role: 'leader',
-        email: 'leader@draft.test',
-        name: 'Leader',
-      },
-      memberId,
-    );
+  await app.get(UserEraseService).erase(
+    {
+      id: leaderId,
+      role: 'leader',
+      email: 'leader@draft.test',
+      name: 'Leader',
+    },
+    memberId,
+  );
   expect(
     await querySql(
       "SELECT id FROM ai_results WHERE kind='skill_content' AND subject_id=$1",

@@ -2,23 +2,75 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { RequestBody, ResponseBody } from "@teamlens/schema";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { AiButton, AiKeyLink } from "@/components/ai";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api/client";
 import { useLlmKeyStatus } from "../../sessions/_components/session-ai";
 import { AiError } from "./skill-ai";
+import { MemberSkillHabits } from "./member-skill-habits";
 
 type Draft = ResponseBody<"generateCustomSkillDraft", 200>;
-export function CustomSkillDraft({
-  projectId,
-  onSaved,
-  onCancel,
-}: {
+type HabitSource = RequestBody<"generateCustomSkillDraft">["habitSource"];
+type Props = {
   projectId: string;
   onSaved: () => void;
   onCancel: () => void;
+  members?: { id: string; name: string }[];
+};
+export function CustomSkillDraft(props: Props) {
+  const t = useTranslations("skillDraft");
+  const [mode, setMode] = useState<"request" | "habits">("request");
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-1" role="group" aria-label={t("mode")}>
+        {(["request", "habits"] as const).map((value) => (
+          <Button
+            key={value}
+            size="sm"
+            variant={mode === value ? "secondary" : "ghost"}
+            aria-pressed={mode === value}
+            disabled={busy}
+            onClick={() => setMode(value)}
+          >
+            {t(value === "request" ? "requestMode" : "habitMode")}
+          </Button>
+        ))}
+      </div>
+      {mode === "request" ? (
+        <CustomSkillDraftForm {...props} onBusyChange={setBusy} />
+      ) : (
+        <MemberSkillHabits
+          {...props}
+          members={props.members ?? []}
+          onBusyChange={setBusy}
+          renderDraft={(requirement, source, onDraftBusy) => (
+            <CustomSkillDraftForm
+              {...props}
+              initialRequirement={requirement}
+              habitSource={source}
+              onBusyChange={onDraftBusy}
+            />
+          )}
+        />
+      )}
+    </div>
+  );
+}
+
+function CustomSkillDraftForm({
+  projectId,
+  onSaved,
+  onCancel,
+  initialRequirement = "",
+  habitSource,
+  onBusyChange,
+}: Props & {
+  initialRequirement?: string;
+  habitSource?: HabitSource;
+  onBusyChange: (busy: boolean) => void;
 }) {
   const t = useTranslations("skillDraft");
   const library = useTranslations("skillLibrary");
@@ -26,7 +78,7 @@ export function CustomSkillDraft({
   const client = useQueryClient();
   const id = useId();
   const key = useLlmKeyStatus();
-  const [requirement, setRequirement] = useState("");
+  const [requirement, setRequirement] = useState(initialRequirement);
   const [useTeamPrompts, setUseTeamPrompts] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [markdown, setMarkdown] = useState("");
@@ -51,6 +103,9 @@ export function CustomSkillDraft({
     },
   });
   const busy = generate.isPending || save.isPending;
+  useEffect(() => {
+    onBusyChange(busy);
+  }, [busy, onBusyChange]);
   const saveCode = save.error instanceof ApiError ? save.error.code : "unknown";
   const noPrompts =
     generate.error instanceof ApiError &&
@@ -74,24 +129,32 @@ export function CustomSkillDraft({
           placeholder={t("placeholder")}
           className="w-full rounded-lg border bg-background p-3 text-sm"
         />
-        <label className="flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
-            checked={useTeamPrompts}
-            disabled={busy}
-            onChange={(event) => {
-              setUseTeamPrompts(event.target.checked);
-              setDraft(null);
-              setMarkdown("");
-              setRevision("");
-              generate.reset();
-              save.reset();
-            }}
-          />
-          {t("team")}
-        </label>
+        {!habitSource && (
+          <label className="flex items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={useTeamPrompts}
+              disabled={busy}
+              onChange={(event) => {
+                setUseTeamPrompts(event.target.checked);
+                setDraft(null);
+                setMarkdown("");
+                setRevision("");
+                generate.reset();
+                save.reset();
+              }}
+            />
+            {t("team")}
+          </label>
+        )}
         <p className="text-xs text-muted-foreground">
-          {t(useTeamPrompts ? "teamDisclosure" : "requestDisclosure")}
+          {t(
+            habitSource
+              ? "habitDraftDisclosure"
+              : useTeamPrompts
+                ? "teamDisclosure"
+                : "requestDisclosure",
+          )}
         </p>
       </div>
       {draft && (
@@ -101,9 +164,11 @@ export function CustomSkillDraft({
               {t("preview")}
             </label>
             <span className="text-xs text-muted-foreground">
-              {draft.promptsUsed > 0
-                ? t("usedPrompts", { count: draft.promptsUsed })
-                : t("requestOnly")}
+              {habitSource
+                ? t("habitMode")
+                : draft.promptsUsed > 0
+                  ? t("usedPrompts", { count: draft.promptsUsed })
+                  : t("requestOnly")}
             </span>
           </div>
           <textarea
@@ -135,7 +200,12 @@ export function CustomSkillDraft({
         </div>
       )}
       {generate.isError &&
-        (noPrompts ? (
+        (generate.error instanceof ApiError &&
+        generate.error.code === "habit_analysis_expired" ? (
+          <p role="alert" className="text-xs text-destructive">
+            {t("expired")}
+          </p>
+        ) : noPrompts ? (
           <p role="alert" className="text-xs text-destructive">
             {t("noPrompts")}
           </p>
@@ -179,7 +249,8 @@ export function CustomSkillDraft({
                 requirement:
                   requirement.trim() +
                   (revision.trim() ? `\n${revision.trim()}` : ""),
-                useTeamPrompts,
+                useTeamPrompts: habitSource ? false : useTeamPrompts,
+                ...(habitSource ? { habitSource } : {}),
                 locale,
                 ...(draft ? { previousMarkdown: markdown } : {}),
               })

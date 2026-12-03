@@ -16,13 +16,23 @@ import type { UntrustedBlock } from '../llm/llm.types.js';
 import { redactSecrets } from '../mcp/mcp-redact.js';
 import { SkillsService } from './skills.service.js';
 import { normalizeContent } from './skills-ai-prompts.js';
+import {
+  habitSource,
+  MemberSkillHabitsService,
+} from './member-skill-habits.service.js';
 
-export const draftInput = z.strictObject({
-  requirement: z.string().trim().min(10).max(4000),
-  useTeamPrompts: z.boolean().default(false),
-  previousMarkdown: z.string().max(65536).optional(),
-  locale: z.enum(['vi', 'en']).default('vi'),
-});
+export const draftInput = z
+  .strictObject({
+    requirement: z.string().trim().min(10).max(4000),
+    useTeamPrompts: z.boolean().default(false),
+    previousMarkdown: z.string().max(65536).optional(),
+    habitSource: habitSource.optional(),
+    locale: z.enum(['vi', 'en']).default('vi'),
+  })
+  .refine(
+    (input) => !(input.habitSource && input.useTeamPrompts),
+    'Không trộn prompt team với thói quen cá nhân',
+  );
 const outputSchema = z
   .object({
     name: z.string().min(1).max(60),
@@ -47,6 +57,8 @@ export class CustomSkillDraftService {
     @Inject(AccessService) private readonly access: AccessService,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(LlmService) private readonly llm: LlmService,
+    @Inject(MemberSkillHabitsService)
+    private readonly habits: MemberSkillHabitsService,
   ) {}
 
   async generate(
@@ -66,7 +78,20 @@ export class CustomSkillDraftService {
       });
     let promptsUsed = 0;
     const sourceUserIds: string[] = [];
-    if (input.previousMarkdown) {
+    if (input.habitSource) {
+      const selected = await this.habits.resolve(
+        viewer,
+        projectId,
+        input.habitSource,
+        input.locale,
+      );
+      blocks.push({
+        label: 'selected_member_workflow',
+        content: redactSecrets(JSON.stringify(selected)),
+      });
+      sourceUserIds.push(input.habitSource.userId);
+    }
+    if (input.previousMarkdown && !input.habitSource) {
       const previous = await this.llm.findResults(viewer.id, {
         kind: 'skill_content',
         subjectType: 'project',
@@ -126,6 +151,7 @@ export class CustomSkillDraftService {
       kind: 'skill_content',
       subjectType: 'project',
       subjectId: projectId,
+      subjectUserId: input.habitSource?.userId,
       locale: input.locale,
       promptVersion: 'custom_skill_draft@1',
       system: SYSTEM,

@@ -2,6 +2,10 @@
 
 ## Thư viện skill và skill riêng
 
+- `POST custom-skills/habits`: leader chọn một thành viên thuộc project và 7/30/90 ngày (mặc định 30). Chỉ đọc prompt user của session gốc của đúng người đó trong project, tối đa 24 prompt đã che secret, 800 ký tự/prompt, tối đa 3 prompt/session. Cần ít nhất 3 prompt trong 2 session; không đủ trả `insufficient_habit_data` trước khi gọi AI.
+- Trả tối đa 3 gợi ý tên/lý do/yêu cầu và 2–4 session dẫn chứng. Zod kiểm tra session thuộc tập đã gửi và không trùng; không có mẫu lặp rõ thì danh sách rỗng. Lưu riêng bằng `skill_triage`, subject UUID theo project/người và `subjectUserId` để xóa theo thành viên. Phân tích lại thay `analysisId`.
+- Tạo draft từ gợi ý gửi `habitSource` (userId, analysisId, suggestionIndex), chỉ đọc kết quả của chính người bấm, kiểm tra lại chủ/project của dẫn chứng. Không cho bật `useTeamPrompts` cùng nguồn cá nhân. Đổi bộ lọc hoặc chế độ xóa state bản nháp; chỉ lưu khi bấm. Test e2e kiểm tra cách ly người/project, dẫn chứng sai, gợi ý cũ và quyền truy cập; test web kiểm tra đổi người xóa gợi ý và bản nháp.
+
 - `POST /api/v1/projects/{projectId}/custom-skills/draft`: leader nhập yêu cầu (10–4000 ký tự), tùy chọn bản nháp trước để chỉnh sửa và `useTeamPrompts` (mặc định false). Gọi qua `LlmService`, key của người bấm; không tự xuất bản.
 - Khi bật tham khảo team: chọn tối đa 8 prompt gốc trong 30 ngày, ưu tiên khớp từ khóa yêu cầu, tối đa 600 ký tự/prompt, bỏ slash command và che secret lại trước khi gửi. Thiếu key được chặn trước truy vấn prompt; không có prompt trả `no_team_prompts`. Ghi audit `custom_skill.ai` với số lượng, không ghi nội dung.
 - Đầu ra ép JSON và kiểm schema/secret, chuẩn hóa thành `SKILL.md`; lưu riêng trong `ai_results` với kind `skill_content`, subject `project`, prompt version `custom_skill_draft@1`. Mã chủ prompt được lưu để xóa bản nháp khi xóa dữ liệu thành viên. Chỉnh sửa giữ lại mã nguồn của bản nháp trước. Khi leader bấm lưu mới gọi API custom skill có sẵn, chia sẻ nội dung đã duyệt với project.
