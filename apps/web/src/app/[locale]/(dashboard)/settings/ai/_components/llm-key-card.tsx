@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2Icon, XCircleIcon } from "lucide-react";
+import { CheckCircle2Icon, KeyRoundIcon, XCircleIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { toast } from "sonner";
@@ -95,13 +95,10 @@ export function LlmKeyCard() {
         </CardTitle>
         <CardDescription>{t("hint")}</CardDescription>
         <CardDescription>{t("dataSent")}</CardDescription>
-        {key.isSuccess && (
-          <p className={cn("text-sm font-medium", key.data ? "text-success" : "text-warning")}>
-            {key.data ? t("statusUsing", { model: key.data.model }) : t("statusNone")}
-          </p>
-        )}
+        {key.isSuccess && !key.data && <p className="text-warning text-sm font-medium">{t("statusNone")}</p>}
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-5">
+        {key.data && <ActiveKey saved={key.data} />}
         {key.isPending ? (
           <div className="space-y-3" aria-busy="true">
             <Skeleton className="h-9 w-full" />
@@ -121,11 +118,48 @@ export function LlmKeyCard() {
   );
 }
 
+/** 4 ký tự cuối của key từ `keyHint` dạng "…a1B2" (rỗng nếu không dùng key). */
+const keyTail = (hint: string) => hint.replace(/^[.…]+/u, "");
+const maskKey = (hint: string) => `••••••••${keyTail(hint)}`;
+
+/** Khung "Key đang dùng": nhà cung cấp, model và key che (chỉ 4 ký tự cuối, server không trả nguyên key). */
+function ActiveKey({ saved }: { saved: LlmKey }) {
+  const t = useTranslations("aiSettings.llmKey");
+  const format = useFormatter();
+  const tail = keyTail(saved.keyHint);
+  return (
+    <section
+      aria-label={t("active")}
+      className="border-success/40 bg-success/5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border p-3"
+    >
+      <KeyRoundIcon className="text-success size-5 shrink-0" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
+          {t(`providers.${presetOf(saved)}`)}
+          <span className="text-muted-foreground">·</span>
+          <span className="break-all">{saved.model}</span>
+        </p>
+        <p className="text-muted-foreground mt-0.5 font-mono text-sm" aria-label={t("maskedKey")}>
+          {tail ? maskKey(saved.keyHint) : t("noApiKey")}
+        </p>
+      </div>
+      <div className="flex flex-col items-end gap-0.5 text-xs">
+        <span className="text-success inline-flex items-center gap-1.5 font-medium">
+          <span className="bg-success size-1.5 rounded-full" aria-hidden />
+          {t("inUse")}
+        </span>
+        <span className="text-muted-foreground">
+          {format.dateTime(new Date(saved.updatedAt), { dateStyle: "short", timeStyle: "short" })}
+        </span>
+      </div>
+    </section>
+  );
+}
+
 type Status = { kind: "ok"; message: string } | { kind: "error"; message: string } | null;
 
 function LlmKeyForm({ saved }: { saved: LlmKey | null }) {
   const t = useTranslations("aiSettings.llmKey");
-  const format = useFormatter();
   const errorMessage = useErrorMessage();
   const id = useId();
   const savedPreset = presetOf(saved);
@@ -288,7 +322,7 @@ function LlmKeyForm({ saved }: { saved: LlmKey | null }) {
             name="apiKey"
             type="password"
             autoComplete="off"
-            placeholder={saved?.keyHint || undefined}
+            placeholder={saved?.keyHint ? maskKey(saved.keyHint) : undefined}
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
           />
@@ -332,13 +366,6 @@ function LlmKeyForm({ saved }: { saved: LlmKey | null }) {
           </Button>
         )}
       </div>
-      {saved && (
-        <p className="text-xs text-muted-foreground">
-          {t("savedAt", {
-            date: format.dateTime(new Date(saved.updatedAt), { dateStyle: "short", timeStyle: "short" }),
-          })}
-        </p>
-      )}
 
       <ConfirmDialog
         open={confirmOpen}

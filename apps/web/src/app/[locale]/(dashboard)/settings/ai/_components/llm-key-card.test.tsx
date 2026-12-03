@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse, renderWithProviders } from "@/test/utils";
@@ -96,8 +96,14 @@ describe("LlmKeyCard", () => {
     });
     renderWithProviders(<LlmKeyCard />);
 
-    expect(await screen.findByText("Để trống để giữ key cũ.")).toBeInTheDocument();
-    expect(screen.getByLabelText(/^API key/)).toHaveAttribute("placeholder", "…a1B2");
+    expect(await screen.findByText("Để trống để giữ key đang dùng.")).toBeInTheDocument();
+    // Khung "Key đang dùng": nhà cung cấp, model và key che, không có nguyên key.
+    const active = screen.getByRole("region", { name: "Key đang dùng" });
+    expect(active).toHaveTextContent("OpenAI-compatible");
+    expect(active).toHaveTextContent(savedKey.model);
+    expect(within(active).getByLabelText("Key đã che")).toHaveTextContent("••••••••a1B2");
+    expect(active).toHaveTextContent("Đang dùng");
+    expect(screen.getByLabelText(/^API key/)).toHaveAttribute("placeholder", "••••••••a1B2");
     expect(screen.getByLabelText(/Base URL/)).toHaveValue("http://localhost:11434/v1");
     expect(screen.getByLabelText(/^API key/)).toHaveValue("");
 

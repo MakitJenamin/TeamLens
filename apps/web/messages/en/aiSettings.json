@@ -21,7 +21,7 @@
       "deepseek": "e.g. deepseek-flash"
     },
     "apiKey": "API key",
-    "apiKeySaved": "Leave empty to keep the saved key.",
+    "apiKeySaved": "Leave empty to keep the key in use.",
     "apiKeyOptional": "Leave empty if the server needs no key (e.g. Ollama).",
     "apiKeyRequired": "Enter an API key.",
     "test": "Test key",
@@ -30,7 +30,6 @@
     "save": "Save key",
     "saving": "Saving...",
     "saved": "Key settings saved.",
-    "savedAt": "Last updated {date}.",
     "delete": "Delete key",
     "deleted": "Key deleted.",
     "confirmDeleteTitle": "Delete API key?",
@@ -38,7 +37,10 @@
     "confirmDelete": "Delete key",
     "dataSent": "When you press an AI button, redacted session content is sent to this provider.",
     "statusNone": "No key yet",
-    "statusUsing": "Using {model}"
+    "active": "Key in use",
+    "inUse": "In use",
+    "maskedKey": "Masked API key",
+    "noApiKey": "No key"
   },
   "tokens": {
     "title": "Agent tokens",
