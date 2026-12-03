@@ -1,0 +1,138 @@
+paths:
+  /api/v1/skill-catalog:
+    get:
+      operationId: browseSkillCatalog
+      tags: [skills]
+      summary: Browse skills from all enabled catalogs without AI
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Catalog entries and individual source failures
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, failedSources]
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, description, sourceUrl, skillUrl]
+                      properties:
+                        name: { type: string }
+                        description: { type: string }
+                        sourceUrl: { type: string, format: uri }
+                        skillUrl: { type: string, format: uri }
+                  failedSources:
+                    type: array
+                    items: { type: string, format: uri }
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+  /api/v1/projects/{projectId}/custom-skills:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/ProjectId'
+    get:
+      operationId: listCustomSkills
+      tags: [skills]
+      summary: List project skills shared by its leader
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Custom skills, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomSkill'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+    post:
+      operationId: createCustomSkill
+      tags: [skills]
+      summary: Leader adds SKILL.md text or imports a public GitHub file
+      description: Maximum 64 KiB UTF-8 per file. Requires name and description in complete YAML front matter. No AI call or automatic installation. GitHub links must point to a SKILL.md file. Duplicate names return skill_exists. Import failures return skill_fetch_failed. Invalid content returns invalid_skill.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [markdown]
+                  properties:
+                    markdown: { type: string, minLength: 1, maxLength: 65536 }
+                - type: object
+                  additionalProperties: false
+                  required: [url]
+                  properties:
+                    url: { type: string, format: uri, maxLength: 1000 }
+      responses:
+        '201':
+          description: Saved project skill
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomSkill'
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '409':
+          description: skill_exists
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Error'
+        '502':
+          description: skill_fetch_failed
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Error'
+  /api/v1/projects/{projectId}/custom-skills/{skillId}:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/ProjectId'
+      - name: skillId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      operationId: deleteCustomSkill
+      tags: [skills]
+      summary: Leader removes a custom skill from the project
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Removed
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+components:
+  schemas:
+    CustomSkill:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, markdown, sourceUrl, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        markdown: { type: string }
+        sourceUrl:
+          type: [string, 'null']
+        createdAt: { type: string, format: date-time }
