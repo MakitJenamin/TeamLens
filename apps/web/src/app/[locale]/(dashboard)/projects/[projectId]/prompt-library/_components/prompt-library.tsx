@@ -213,8 +213,7 @@ function CandidateCard({ projectId, candidate }: { projectId: string; candidate:
           <pre className="bg-muted/50 rounded-md px-3 py-2 text-sm break-words whitespace-pre-wrap">{candidate.prompt}</pre>
           <p className="text-muted-foreground text-xs break-words">{candidate.why}</p>
           <p className="text-muted-foreground text-xs">
-            {t("score", { score: candidate.score })}
-            {candidate.workType && <> · {t(`workType.${candidate.workType}`)}</>} ·{" "}
+            {candidate.workType && <>{t(`workType.${candidate.workType}`)} · </>}
             {format.dateTime(new Date(candidate.startedAt), { dateStyle: "short", timeStyle: "short" })} ·{" "}
             <Link
               href={`/projects/${projectId}/sessions/${candidate.sessionId}#turn-${candidate.turnSeq}`}
@@ -333,7 +332,6 @@ function Finder({ projectId }: { projectId: string }) {
           <p className="text-muted-foreground text-sm">{t("noneWorthy", { count: parsed.considered })}</p>
         ) : (
           <>
-            <p className="text-muted-foreground text-xs">{t("considered", { count: parsed.considered })}</p>
             <AiList>
               {parsed.candidates.map((c) => (
                 <CandidateCard key={`${c.sessionId}-${c.turnSeq}`} projectId={projectId} candidate={c} />
