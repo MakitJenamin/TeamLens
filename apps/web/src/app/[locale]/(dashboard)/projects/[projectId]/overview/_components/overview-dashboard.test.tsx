@@ -116,9 +116,6 @@ describe("Tổng quan prompt", () => {
     const chip = screen.getByRole("button", { name: "Lọc prompt của An" });
     await user.click(chip);
     expect(chip).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("combobox", { name: "Thành viên" })).toHaveValue(
-      "m1",
-    );
     expect(window.location.search).toContain("member=m1");
     await waitFor(() =>
       expect(
@@ -146,15 +143,11 @@ describe("Tổng quan prompt", () => {
       <OverviewDashboard projectId="p1" viewerId="leader1" />,
     );
     await screen.findByText(prompt.text);
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Thành viên" }),
-      "m1",
-    );
+    await user.click(screen.getByRole("button", { name: "Lọc prompt của An" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Tìm trong prompt" }),
-      "bộ lọc",
+      screen.getByRole("searchbox", { name: "Tìm trong prompt" }),
+      "bộ lọc{Enter}",
     );
-    await user.click(screen.getByRole("button", { name: "Tìm" }));
     await waitFor(() =>
       expect(
         fetch.mock.calls.some(
