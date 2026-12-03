@@ -1,4 +1,58 @@
 paths:
+  /api/v1/projects/{projectId}/custom-skills/draft:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/ProjectId'
+    post:
+      operationId: generateCustomSkillDraft
+      tags: [skills]
+      summary: Generate a private skill draft from a leader request
+      description: Uses the caller's AI key on explicit action. Team prompts are excluded by default; when enabled, at most 8 redacted prompts from the last 30 days are included, capped at 600 characters each. A previous draft may be sent for revision. Saves a private skill_content AI result, never publishes a custom skill. Publishing requires createCustomSkill. Returns llm_key_missing before reading team prompts, no_team_prompts when none are available, and standard llm errors on failure.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [requirement]
+              properties:
+                requirement: { type: string, minLength: 10, maxLength: 4000 }
+                useTeamPrompts: { type: boolean, default: false }
+                previousMarkdown: { type: string, maxLength: 65536 }
+                locale: { type: string, enum: [vi, en], default: vi }
+      responses:
+        '200':
+          description: Private draft, not published
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, description, markdown, promptsUsed]
+                properties:
+                  name: { type: string }
+                  description: { type: string }
+                  markdown: { type: string }
+                  promptsUsed: { type: integer, minimum: 0, maximum: 8 }
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthenticated'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '409':
+          description: llm_key_missing or no_team_prompts
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Error'
+        '502':
+          description: llm_bad_output or other llm provider errors
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Error'
   /api/v1/skill-catalog:
     get:
       operationId: browseSkillCatalog
