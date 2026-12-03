@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { setRequestLocale } from "next-intl/server";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { redirect } from "@/i18n/navigation";
@@ -32,6 +33,7 @@ export default async function DashboardLayout({
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
           <div className="flex-1" />
+          <ThemeSwitcher />
           <LocaleSwitcher />
         </header>
         <div className="flex flex-1 flex-col p-4 sm:p-6">{children}</div>
