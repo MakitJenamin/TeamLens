@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+    "/api/v1/skill-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Browse skills from all enabled catalogs without AI */
+        get: operations["browseSkillCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/custom-skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** List project skills shared by its leader */
+        get: operations["listCustomSkills"];
+        put?: never;
+        /**
+         * Leader adds SKILL.md text or imports a public GitHub file
+         * @description Maximum 64 KiB UTF-8 per file. Requires name and description in complete YAML front matter. No AI call or automatic installation. GitHub links must point to a SKILL.md file. Duplicate names return skill_exists. Import failures return skill_fetch_failed. Invalid content returns invalid_skill.
+         */
+        post: operations["createCustomSkill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/custom-skills/{skillId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                skillId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Leader removes a custom skill from the project */
+        delete: operations["deleteCustomSkill"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{projectId}/prompt-charts": {
         parameters: {
             query?: never;
@@ -3705,6 +3765,16 @@ export interface components {
         PromptLibraryList: {
             items: components["schemas"]["PromptLibraryItem"][];
         };
+        CustomSkill: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description: string;
+            markdown: string;
+            sourceUrl: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
         SourceId: string;
         Session: {
             /** @description `<agent>:<id gốc của session>`, dùng để upsert theo (user_id, source_id). */
@@ -3852,21 +3922,6 @@ export interface components {
         RedactionPatternId: string;
     };
     responses: {
-        /** @description Body hoặc tham số không hợp lệ (`error`: `validation_error`). */
-        ValidationError: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "error": "validation_error",
-                 *       "message": "Dữ liệu gửi lên không hợp lệ."
-                 *     }
-                 */
-                "application/json": components["schemas"]["Error"];
-            };
-        };
         /** @description Chưa đăng nhập hoặc phiên đã hết hạn (`error`: `unauthenticated`). */
         Unauthenticated: {
             headers: {
@@ -3892,6 +3947,21 @@ export interface components {
                  * @example {
                  *       "error": "forbidden",
                  *       "message": "Bạn không có quyền thực hiện thao tác này."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Body hoặc tham số không hợp lệ (`error`: `validation_error`). */
+        ValidationError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": "validation_error",
+                 *       "message": "Dữ liệu gửi lên không hợp lệ."
                  *     }
                  */
                 "application/json": components["schemas"]["Error"];
@@ -4176,6 +4246,137 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    browseSkillCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Catalog entries and individual source failures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: {
+                            name: string;
+                            description: string;
+                            /** Format: uri */
+                            sourceUrl: string;
+                            /** Format: uri */
+                            skillUrl: string;
+                        }[];
+                        failedSources: string[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    listCustomSkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Custom skills, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSkill"][];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createCustomSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    markdown: string;
+                } | {
+                    /** Format: uri */
+                    url: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved project skill */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSkill"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description skill_exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description skill_fetch_failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteCustomSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                skillId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getProjectPromptCharts: {
         parameters: {
             query: {
