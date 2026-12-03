@@ -6,6 +6,7 @@ import type { MeResponse } from "@/lib/api/types";
 import { OverviewDashboard } from "./_components/overview-dashboard";
 import { OverviewCharts } from "./_components/overview-charts";
 import { OverviewAi, OverviewInsights } from "./_components/overview-insights";
+import { MemberActivityPanel } from "./_components/member-activity-panel";
 
 type Props = PageProps<"/[locale]/projects/[projectId]/overview">;
 
@@ -32,6 +33,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
       </div>
       <OverviewAi projectId={projectId} viewerId={me.user.id} />
+      <MemberActivityPanel projectId={projectId} viewerId={me.user.id} />
       <OverviewDashboard projectId={projectId} viewerId={me.user.id} />
       <OverviewCharts projectId={projectId} viewerId={me.user.id} />
       <OverviewInsights projectId={projectId} viewerId={me.user.id} />
