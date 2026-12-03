@@ -89,10 +89,10 @@ export class UserEraseService {
                 WHERE s.user_id = ${userId}))`);
 
       // Kết quả AI của leader về cả team (subject_user_id null) nhưng có nhắc tới người này trong nội dung:
-      // `weekly_team`, `prompt_candidates` và `prompt_summary` lưu id của chủ dữ liệu trong kết quả.
+      // Các kết quả team và bản nháp skill lưu id của chủ dữ liệu trong kết quả.
       await tx.execute(sql`
         DELETE FROM ai_results r
-        WHERE r.kind IN ('weekly_team', 'prompt_candidates', 'prompt_summary')
+        WHERE r.kind IN ('weekly_team', 'prompt_candidates', 'prompt_summary', 'skill_content')
           AND r.result::text LIKE ${`%${userId}%`}`);
 
       // `context_suggestions` (C3) trích prompt thật kèm `sessionId` làm bằng chứng: xóa kết quả nhắc tới session của người này.
