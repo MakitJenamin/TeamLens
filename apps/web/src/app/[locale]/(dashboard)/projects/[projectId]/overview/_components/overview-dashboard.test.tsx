@@ -337,7 +337,7 @@ describe("Tổng quan prompt", () => {
       screen.getByRole("button", { name: "Summarize prompts" }),
     ).toBeDisabled();
   });
-  it("bảng theo người hiện prompt mới nhất của từng người, bấm tên thì lọc", async () => {
+  it("bảng theo người gom prompt gần nhất của từng người vào một thẻ, bấm tên thì lọc", async () => {
     localStorage.removeItem("teamlens:prompt-view");
     const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = new URL(String(input), "http://localhost");
@@ -349,21 +349,30 @@ describe("Tổng quan prompt", () => {
       ];
       const userId = url.searchParams.get("userId");
       return jsonResponse({
-        items: userId === "m2" ? [] : [prompt],
-        nextCursor: null,
+        items:
+          userId === "m2"
+            ? []
+            : [prompt, { ...prompt, turnSeq: 40, text: "Prompt trước đó" }],
+        nextCursor: userId === "m1" ? "next" : null,
         members,
       });
     });
     const user = userEvent.setup();
     renderWithProviders(<OverviewDashboard projectId="p1" viewerId="leader1" />);
-    const latest = await screen.findByRole("link", { name: prompt.text });
+    const latest = await screen.findByRole("link", { name: new RegExp(prompt.text) });
     expect(latest).toHaveAttribute("href", "/projects/p1/sessions/s1#turn-52");
     expect(await screen.findByText("—")).toBeInTheDocument();
     expect(
-      fetch.mock.calls.some(([url]) => String(url).includes("userId=m2") && String(url).includes("limit=1")),
+      fetch.mock.calls.some(([url]) => String(url).includes("userId=m2") && String(url).includes("limit=5")),
     ).toBe(true);
     expect(screen.getByRole("radio", { name: "Theo người" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("link", { name: /Prompt trước đó/ })).toHaveAttribute(
+      "href",
+      "/projects/p1/sessions/s1#turn-40",
+    );
+    expect(screen.getByRole("button", { name: "Xem tất cả" })).toBeInTheDocument();
     await user.click(latest);
+    await user.click(screen.getByRole("link", { name: /Prompt trước đó/ }));
     expect(screen.queryByLabelText("Chưa đọc")).not.toBeInTheDocument();
     await user.click(screen.getAllByRole("button", { name: "Lọc prompt của Bình" }).at(-1)!);
     expect(window.location.search).toContain("member=m2");

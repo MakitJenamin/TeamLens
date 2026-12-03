@@ -2,6 +2,7 @@
 
 import { useQueries } from "@tanstack/react-query";
 import type { ProjectPrompt, ProjectPromptPage } from "@teamlens/schema";
+import { ChevronRightIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { MemberAvatar } from "./member-avatar";
@@ -11,8 +12,9 @@ import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api/client";
 
 type Member = { id: string; name: string };
+const PER_MEMBER = 5;
 
-/** Mỗi thành viên một ô với prompt mới nhất trong khoảng đang xem, để lướt nhanh ai đang làm gì. */
+/** Mỗi thành viên một thẻ với vài prompt mới nhất trong khoảng đang xem, để lướt nhanh ai đang làm gì. */
 export function MemberPromptBoard({
   projectId,
   viewerId,
@@ -40,7 +42,7 @@ export function MemberPromptBoard({
       queryKey: ["member-latest-prompt", viewerId, projectId, member.id, from, to],
       queryFn: () =>
         api.get<ProjectPromptPage>(
-          `/projects/${projectId}/prompts?${new URLSearchParams({ from, to, userId: member.id, limit: "1" })}`,
+          `/projects/${projectId}/prompts?${new URLSearchParams({ from, to, userId: member.id, limit: String(PER_MEMBER) })}`,
         ),
       refetchOnWindowFocus: false,
     })),
@@ -49,71 +51,90 @@ export function MemberPromptBoard({
     .map((member, index) => ({
       member,
       pending: latest[index]?.isPending ?? true,
-      prompt: latest[index]?.data?.items[0] as ProjectPrompt | undefined,
+      prompts: (latest[index]?.data?.items ?? []) as ProjectPrompt[],
+      more: Boolean(latest[index]?.data?.nextCursor),
     }))
     // Người có prompt mới nhất lên đầu; người chưa có prompt trong khoảng này xuống cuối.
     .sort(
       (a, b) =>
-        (b.prompt ? Date.parse(b.prompt.timestamp) : 0) -
-        (a.prompt ? Date.parse(a.prompt.timestamp) : 0),
+        (b.prompts[0] ? Date.parse(b.prompts[0].timestamp) : 0) -
+        (a.prompts[0] ? Date.parse(a.prompts[0].timestamp) : 0),
     );
   return (
     <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {cards.map(({ member, pending, prompt }) => {
-        const unread = prompt ? !read[promptKey(prompt)] : false;
-        return (
-          <li
-            key={member.id}
-            className={`bg-card relative flex min-w-0 flex-col gap-2 rounded-xl border p-3 ${prompt ? "hover:bg-muted/40" : ""}`}
+      {cards.map(({ member, pending, prompts, more }) => (
+        <li
+          key={member.id}
+          className="bg-card flex min-w-0 flex-col rounded-xl border"
+        >
+          <button
+            type="button"
+            onClick={() => onMember(member.id)}
+            aria-label={t("filterMember", { name: member.name })}
+            className="hover:bg-muted/50 flex min-w-0 items-center gap-2 rounded-t-xl border-b px-3 py-2.5 text-left"
           >
-            <div className="flex min-w-0 items-center gap-2">
-              <MemberAvatar id={member.id} name={member.name} small />
-              <button
-                type="button"
-                onClick={() => onMember(member.id)}
-                aria-label={t("filterMember", { name: member.name })}
-                className="relative z-10 min-w-0 truncate text-sm font-semibold hover:underline"
-                title={member.name}
-              >
-                {member.name}
-              </button>
-              {unread && (
-                <span
-                  aria-label={t("unread")}
-                  title={t("unread")}
-                  className="bg-primary size-1.5 shrink-0 rounded-full"
-                />
-              )}
-              {prompt && (
-                <time
-                  className="text-muted-foreground ml-auto shrink-0 text-xs"
-                  dateTime={prompt.timestamp}
-                  title={format.dateTime(new Date(prompt.timestamp), {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
-                >
-                  {format.relativeTime(new Date(prompt.timestamp), now)}
-                </time>
-              )}
-            </div>
-            {pending ? (
-              <Skeleton className="h-10 w-full" />
-            ) : prompt ? (
-              <Link
-                href={`/projects/${projectId}/sessions/${prompt.sessionId}#turn-${prompt.turnSeq}`}
-                prefetch={false}
-                onClick={() => onOpen(prompt)}
-                className={`line-clamp-2 text-sm leading-5 break-words [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-xl ${unread ? "" : "text-muted-foreground"}`}
-              >
-                {prompt.text}
-              </Link>
-            ) : (
-              <p className="text-muted-foreground text-sm">—</p>
+            <MemberAvatar id={member.id} name={member.name} small />
+            <span className="min-w-0 truncate text-sm font-semibold" title={member.name}>
+              {member.name}
+            </span>
+            {prompts.some((prompt) => !read[promptKey(prompt)]) && (
+              <span
+                aria-label={t("unread")}
+                title={t("unread")}
+                className="bg-primary size-1.5 shrink-0 rounded-full"
+              />
             )}
-          </li>
-        );
-      })}
+            <ChevronRightIcon className="text-muted-foreground ml-auto size-4 shrink-0" />
+          </button>
+          {pending ? (
+            <div className="space-y-2 p-3">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-4/5" />
+              <Skeleton className="h-4 w-3/5" />
+            </div>
+          ) : prompts.length === 0 ? (
+            <p className="text-muted-foreground px-3 py-3 text-sm">—</p>
+          ) : (
+            <ol className="py-1">
+              {prompts.map((prompt) => {
+                const unread = !read[promptKey(prompt)];
+                return (
+                  <li key={promptKey(prompt)}>
+                    <Link
+                      href={`/projects/${projectId}/sessions/${prompt.sessionId}#turn-${prompt.turnSeq}`}
+                      prefetch={false}
+                      onClick={() => onOpen(prompt)}
+                      title={prompt.text}
+                      className="hover:bg-muted/50 flex min-w-0 items-baseline gap-3 px-3 py-1.5 text-sm"
+                    >
+                      <span
+                        className={`min-w-0 flex-1 truncate ${unread ? "" : "text-muted-foreground"}`}
+                      >
+                        {prompt.text}
+                      </span>
+                      <time
+                        className="text-muted-foreground shrink-0 text-xs tabular-nums"
+                        dateTime={prompt.timestamp}
+                      >
+                        {format.relativeTime(new Date(prompt.timestamp), now)}
+                      </time>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {more && (
+            <button
+              type="button"
+              onClick={() => onMember(member.id)}
+              className="text-muted-foreground hover:text-foreground mt-auto border-t px-3 py-2 text-left text-xs"
+            >
+              {t("seeAll")}
+            </button>
+          )}
+        </li>
+      ))}
     </ul>
   );
 }

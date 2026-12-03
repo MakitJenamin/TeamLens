@@ -39,5 +39,6 @@
   "loadUnread": "Find more unread prompts",
   "view": "View",
   "byMember": "By member",
-  "byTime": "By time"
+  "byTime": "By time",
+  "seeAll": "See all"
 }
