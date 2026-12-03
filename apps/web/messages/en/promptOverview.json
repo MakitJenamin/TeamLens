@@ -40,5 +40,7 @@
   "view": "View",
   "byMember": "By member",
   "byTime": "By time",
-  "seeAll": "See all"
+  "seeAll": "See all",
+  "scoreHint": "Overall score this week",
+  "rank": "Rank {rank}"
 }

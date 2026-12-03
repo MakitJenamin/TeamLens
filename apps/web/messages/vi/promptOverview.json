@@ -40,5 +40,7 @@
   "view": "Kiểu xem",
   "byMember": "Theo người",
   "byTime": "Theo thời gian",
-  "seeAll": "Xem tất cả"
+  "seeAll": "Xem tất cả",
+  "scoreHint": "Điểm tổng tuần này",
+  "rank": "Hạng {rank}"
 }

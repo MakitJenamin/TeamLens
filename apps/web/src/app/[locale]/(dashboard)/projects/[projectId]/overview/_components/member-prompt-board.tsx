@@ -1,8 +1,7 @@
 "use client";
 
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import type { ProjectPrompt, ProjectPromptPage } from "@teamlens/schema";
-import { ChevronRightIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { MemberAvatar } from "./member-avatar";
@@ -10,6 +9,7 @@ import { promptKey } from "./reading-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api/client";
+import type { Leaderboard } from "@/lib/api/types";
 
 type Member = { id: string; name: string };
 const PER_MEMBER = 5;
@@ -47,6 +47,20 @@ export function MemberPromptBoard({
       refetchOnWindowFocus: false,
     })),
   });
+  // Điểm tổng tuần hiện tại, cùng nguồn với Bảng xếp hạng.
+  const scores = useQuery({
+    queryKey: ["overview-member-scores", viewerId, projectId],
+    queryFn: () =>
+      api.get<Leaderboard>(
+        `/projects/${projectId}/leaderboard?period=week&category=overall`,
+      ),
+    staleTime: 60_000,
+  });
+  const scoreOf = new Map(
+    (scores.data?.entries ?? []).flatMap((entry) =>
+      entry.userId ? [[entry.userId, entry] as const] : [],
+    ),
+  );
   const cards = members
     .map((member, index) => ({
       member,
@@ -67,16 +81,18 @@ export function MemberPromptBoard({
           key={member.id}
           className="bg-card flex min-w-0 flex-col rounded-xl border"
         >
-          <button
-            type="button"
-            onClick={() => onMember(member.id)}
-            aria-label={t("filterMember", { name: member.name })}
-            className="hover:bg-muted/50 flex min-w-0 items-center gap-2 rounded-t-xl border-b px-3 py-2.5 text-left"
-          >
-            <MemberAvatar id={member.id} name={member.name} small />
-            <span className="min-w-0 truncate text-sm font-semibold" title={member.name}>
-              {member.name}
-            </span>
+          <div className="flex min-w-0 items-center gap-2 border-b px-3 py-2.5">
+            <Link
+              href={`/projects/${projectId}/members/${member.id}`}
+              prefetch={false}
+              aria-label={t("profileOf", { name: member.name })}
+              className="flex min-w-0 items-center gap-2 hover:underline"
+            >
+              <MemberAvatar id={member.id} name={member.name} small />
+              <span className="min-w-0 truncate text-sm font-semibold" title={member.name}>
+                {member.name}
+              </span>
+            </Link>
             {prompts.some((prompt) => !read[promptKey(prompt)]) && (
               <span
                 aria-label={t("unread")}
@@ -84,8 +100,24 @@ export function MemberPromptBoard({
                 className="bg-primary size-1.5 shrink-0 rounded-full"
               />
             )}
-            <ChevronRightIcon className="text-muted-foreground ml-auto size-4 shrink-0" />
-          </button>
+            {(() => {
+              const entry = scoreOf.get(member.id);
+              if (entry?.overall == null) return null;
+              return (
+                <span
+                  className="ml-auto flex shrink-0 items-baseline gap-1.5"
+                  title={t("scoreHint")}
+                >
+                  <span className="text-muted-foreground text-xs">
+                    {t("rank", { rank: entry.rank })}
+                  </span>
+                  <span className="text-base font-semibold tabular-nums">
+                    {format.number(entry.overall, { maximumFractionDigits: 0 })}
+                  </span>
+                </span>
+              );
+            })()}
+          </div>
           {pending ? (
             <div className="space-y-2 p-3">
               <Skeleton className="h-4 w-full" />

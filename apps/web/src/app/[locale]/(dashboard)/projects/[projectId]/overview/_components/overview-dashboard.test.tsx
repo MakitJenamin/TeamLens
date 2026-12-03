@@ -343,6 +343,10 @@ describe("Tổng quan prompt", () => {
       const url = new URL(String(input), "http://localhost");
       if (url.pathname.endsWith("llm-key")) return jsonResponse({ key: null });
       if (url.pathname.endsWith("prompt-summary")) return jsonResponse({ result: null });
+      if (url.pathname.endsWith("/leaderboard"))
+        return jsonResponse({
+          entries: [{ rank: 1, userId: "m1", name: "An", isSelf: false, sessions: 3, overall: 91.6, scores: {} }],
+        });
       const members = [
         { id: "m1", name: "An" },
         { id: "m2", name: "Bình" },
@@ -365,6 +369,10 @@ describe("Tổng quan prompt", () => {
     expect(
       fetch.mock.calls.some(([url]) => String(url).includes("userId=m2") && String(url).includes("limit=5")),
     ).toBe(true);
+    const profile = screen.getByRole("link", { name: "Xem hồ sơ của An" });
+    expect(profile).toHaveAttribute("href", "/projects/p1/members/m1");
+    expect(await screen.findByText("92")).toBeInTheDocument();
+    expect(screen.getByText("Hạng 1")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Theo người" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("link", { name: /Prompt trước đó/ })).toHaveAttribute(
       "href",
