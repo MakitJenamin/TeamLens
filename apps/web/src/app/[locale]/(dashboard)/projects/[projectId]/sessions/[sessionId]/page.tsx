@@ -7,6 +7,7 @@ import { serverApi, serverApiOrNull } from "@/lib/api/server";
 import type { MeResponse, SessionDetail } from "@/lib/api/types";
 import { SessionDetailView } from "../_components/session-detail";
 import type { NoteViewer } from "../_components/session-notes";
+import { parseFilter } from "../_components/timeline-filter";
 
 type Props = PageProps<"/[locale]/projects/[projectId]/sessions/[sessionId]">;
 
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SessionDetailPage({ params, searchParams }: Props) {
   const { locale, sessionId } = await params;
-  const { page } = await searchParams;
+  const { page, kind, q } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("sessions");
 
@@ -44,6 +45,11 @@ export default async function SessionDetailPage({ params, searchParams }: Props)
   const viewer: NoteViewer | null = me ? { id: me.user.id, isLeader: me.user.role === "leader" } : null;
 
   return (
-    <SessionDetailView session={session} viewer={viewer} initialPage={typeof page === "string" ? page : undefined} />
+    <SessionDetailView
+      session={session}
+      viewer={viewer}
+      initialPage={typeof page === "string" ? page : undefined}
+      initialFilter={parseFilter(typeof kind === "string" ? kind : null, typeof q === "string" ? q : null)}
+    />
   );
 }

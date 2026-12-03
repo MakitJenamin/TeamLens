@@ -4,7 +4,16 @@ import type { AiResult, SessionAiResults } from "@teamlens/schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse, renderWithProviders } from "@/test/utils";
 import { LlmKeyCard } from "../../../../settings/ai/_components/llm-key-card";
-import { FindingExplain, SessionAiCard } from "./session-ai";
+import { FindingExplain, SessionOutcomeCard, SessionSummaryCard } from "./session-ai";
+
+function SessionAiCard({ sessionId }: { sessionId: string }) {
+  return (
+    <>
+      <SessionSummaryCard sessionId={sessionId} />
+      <SessionOutcomeCard sessionId={sessionId} />
+    </>
+  );
+}
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, ...props }: { href: string } & React.ComponentProps<"a">) => <a href={href} {...props} />,
@@ -84,7 +93,7 @@ describe("SessionAiCard", () => {
     expect(screen.getByRole("link", { name: "Lượt 3" })).toHaveAttribute("href", "#turn-3");
     expect(screen.getByText(/Chỉ bạn thấy kết quả này · qwen2.5:3b/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Làm lại: Tóm tắt session" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Đánh giá kết quả" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Chấm kết quả" })).toBeInTheDocument();
   });
 
   it("bấm Đánh giá: khóa nút khi chạy, gửi locale, hiện trạng thái và bằng chứng", async () => {
@@ -118,7 +127,7 @@ describe("SessionAiCard", () => {
         }),
       ),
     );
-    expect(await screen.findByText("Stuck in a loop")).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Stuck in a loop" })).toBeInTheDocument();
     expect(screen.getByText("still failing")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Turn 4" })).toHaveAttribute("href", "#turn-4");
     expect(screen.getByRole("button", { name: "Redo: Evaluate outcome" })).toBeEnabled();
@@ -206,5 +215,38 @@ describe("FindingExplain", () => {
     expect(screen.getByText("Đưa ví dụ tái hiện.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Lượt 6" })).toHaveAttribute("href", "#turn-6");
     expect(screen.getByRole("button", { name: "Làm lại: Giải thích vấn đề" })).toBeInTheDocument();
+  });
+});
+
+describe("OutcomeGauge", () => {
+  it.each([
+    ["completed", "Hoàn thành"],
+    ["abandoned", "Bỏ dở"],
+    ["stuck_loop", "Mắc vòng lặp"],
+    ["unclear", "Chưa rõ"],
+  ] as const)("kết quả %s hiện đúng nhãn trên đồng hồ", async (status, label) => {
+    mockFetch((url) => {
+      if (url.endsWith("/me/llm-key")) return jsonResponse(KEY);
+      if (url.endsWith("/sessions/s-1/ai?locale=vi"))
+        return jsonResponse({
+          ...EMPTY,
+          outcome: aiResult("session_outcome", { status, explanation: "Giải thích.", evidence: [] }),
+        });
+    });
+    renderWithProviders(<SessionOutcomeCard sessionId="s-1" />);
+
+    expect(await screen.findByRole("img", { name: label })).toBeInTheDocument();
+    expect(screen.getByText("Giải thích.")).toBeInTheDocument();
+  });
+
+  it("chưa đánh giá: đồng hồ trống và nút Chấm kết quả", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/me/llm-key")) return jsonResponse(KEY);
+      if (url.endsWith("/sessions/s-1/ai?locale=vi")) return jsonResponse(EMPTY);
+    });
+    renderWithProviders(<SessionOutcomeCard sessionId="s-1" />);
+
+    expect(await screen.findByRole("button", { name: "Chấm kết quả" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Kết quả" })).toBeInTheDocument();
   });
 });

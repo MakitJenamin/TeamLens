@@ -48,7 +48,7 @@ export function rankLeaderboard(
   const score = (candidate: LeaderboardCandidate) =>
     category === 'overall' ? overallScore(candidate.scores) : (candidate.scores[category] ?? null);
   return candidates
-    .filter((candidate) => candidate.sessions >= 5 && score(candidate) !== null)
+    .filter((candidate) => score(candidate) !== null)
     .sort((a, b) =>
       (score(b)! - score(a)!) ||
       (b.sessions - a.sessions) ||
