@@ -22,7 +22,7 @@ describe('Quản lý rule M4.4', () => {
     await member.get(`/api/v1/projects/${a}/rules`).expect(403);
     await member.patch(`/api/v1/projects/${a}/rules/vague-followup`).send({ enabled: false }).expect(403);
     const initial = await leader.get(`/api/v1/projects/${a}/rules`).expect(200);
-    expect(initial.body).toHaveLength(24);
+    expect(initial.body).toHaveLength(37);
     const original = initial.body.find((rule: { key: string }) => rule.key === 'vague-followup');
     expect(original).toMatchObject({ source: 'default', enabled: true, severity: 'low' });
 
