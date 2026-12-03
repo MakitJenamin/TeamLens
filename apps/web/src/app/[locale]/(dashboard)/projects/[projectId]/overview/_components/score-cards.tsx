@@ -1,6 +1,7 @@
-import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
-import { useFormatter } from "next-intl";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ArrowDownIcon, ArrowUpIcon, CircleHelpIcon } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export interface ScoreCardItem {
   key: string;
@@ -14,6 +15,28 @@ export interface ScoreCardItem {
   note?: string;
 }
 
+/** Nút ? ở góc thẻ: rê chuột hoặc focus bàn phím thì hiện nhóm điểm này đo gì. */
+function ScoreHint({ categoryKey, label }: { categoryKey: string; label: string }) {
+  const t = useTranslations("overview");
+  const key = `categoryHints.${categoryKey}`;
+  if (!t.has(key)) return null;
+  return (
+    <CardAction>
+      <Tooltip>
+        <TooltipTrigger
+          aria-label={t("categoryHelp", { label })}
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring -m-1 rounded-full p-1 outline-none focus-visible:ring-2"
+        >
+          <CircleHelpIcon className="size-3.5" aria-hidden />
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="max-w-64 leading-relaxed">
+          {t(key)}
+        </TooltipContent>
+      </Tooltip>
+    </CardAction>
+  );
+}
+
 /** Một thẻ cho mỗi nhóm kỹ năng: điểm hiện tại, kèm tăng giảm so với mốc so sánh. */
 export function ScoreCards({ items }: { items: ScoreCardItem[] }) {
   const format = useFormatter();
@@ -24,6 +47,7 @@ export function ScoreCards({ items }: { items: ScoreCardItem[] }) {
         <Card key={item.key} size="sm">
           <CardHeader>
             <CardDescription>{item.label}</CardDescription>
+            <ScoreHint categoryKey={item.key} label={item.label} />
             <CardTitle className="text-2xl tabular-nums group-data-[size=sm]/card:text-2xl">
               {item.value === undefined ? "—" : number(item.value)}
             </CardTitle>

@@ -96,5 +96,13 @@
     "week": "Week of {week}",
     "compare": "Compared with {week}",
     "since": "Latest week scores, compared with week of {week}"
-  }
+  },
+  "categoryHints": {
+    "prompt_quality": "Prompts say what to do, where, and when it is done. Drops when prompts are vague or too short.",
+    "context": "The agent has enough context to get it right. Drops when the repo lacks an instruction file or it is too long.",
+    "correction_loop": "The agent gets it right without redo requests. Drops on repeated corrections or frequent interruptions.",
+    "session_management": "Each session is focused on one task. Drops when sessions run too long, drift, or are abandoned.",
+    "verification": "Changes get checked. Drops when tests are not run or large diffs are accepted unreviewed."
+  },
+  "categoryHelp": "What is {label}?"
 }
