@@ -40,7 +40,8 @@ export class LeaderboardService {
       leaderboardEnabled,
       leaderboardPublic,
       mySessions,
-      sessionsNeeded: Math.max(0, 5 - mySessions),
+      // Đã bỏ ngưỡng 5 session; trường giữ cho client cũ (deprecated trong contract).
+      sessionsNeeded: 0,
       entries: leaderboardEnabled ? rankLeaderboard(candidates, query.category, viewer.id, viewer.role === 'leader') : [],
     };
   }
