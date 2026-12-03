@@ -42,27 +42,6 @@
     "maskedKey": "Key đã che",
     "noApiKey": "Không dùng key"
   },
-  "tokens": {
-    "title": "Token cho agent",
-    "hint": "Token có đủ quyền của tài khoản bạn.",
-    "name": "Tên token",
-    "namePlaceholder": "vd. Claude Code trên laptop",
-    "create": "Tạo token",
-    "creating": "Đang tạo...",
-    "createdTitle": "Token \"{name}\" đã tạo",
-    "onlyOnce": "Token chỉ hiện một lần.",
-    "secret": "Token",
-    "command": "Thêm vào Claude Code",
-    "dismiss": "Tôi đã sao chép",
-    "loadError": "Không tải được danh sách token.",
-    "lastUsedAt": "Dùng lần cuối {date}",
-    "neverUsed": "Chưa dùng",
-    "revoke": "Thu hồi",
-    "revoked": "Đã thu hồi token.",
-    "confirmRevokeTitle": "Thu hồi token \"{name}\"?",
-    "confirmRevokeBody": "Agent đang dùng token này sẽ không gọi được MCP nữa. Không thể hoàn tác.",
-    "confirmRevoke": "Thu hồi"
-  },
   "errors": {
     "llm_key_missing": "Chưa có API key. Hãy nhập key.",
     "llm_key_invalid": "Provider từ chối API key. Kiểm tra key và quyền.",

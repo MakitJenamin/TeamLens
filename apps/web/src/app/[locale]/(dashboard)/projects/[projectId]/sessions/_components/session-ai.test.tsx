@@ -151,7 +151,6 @@ describe("SessionAiCard", () => {
     mockFetch((url) => {
       if (url.endsWith("/me/llm-key")) return jsonResponse(KEY);
       if (url.includes("/sessions/s-1/ai?")) return jsonResponse(EMPTY);
-      if (url.endsWith("/me/agent-tokens")) return jsonResponse([]);
     });
     renderWithProviders(
       <>

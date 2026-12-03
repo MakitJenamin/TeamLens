@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { AgentTokensCard } from "./_components/agent-tokens-card";
 import { LlmKeyCard } from "./_components/llm-key-card";
 
 export async function generateMetadata({
@@ -11,7 +10,7 @@ export async function generateMetadata({
   return { title: t("title") };
 }
 
-/** Cài đặt AI (M6.2, AI_PLAN mục 4): API key BYO của tôi + token `tlp_` cho agent. Leader và member như nhau. */
+/** Cài đặt AI (M6.2, AI_PLAN mục 4): API key BYO của tôi. Leader và member như nhau. */
 export default async function AiSettingsPage({ params }: PageProps<"/[locale]/settings/ai">) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -23,7 +22,6 @@ export default async function AiSettingsPage({ params }: PageProps<"/[locale]/se
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
       </div>
       <LlmKeyCard />
-      <AgentTokensCard />
     </main>
   );
 }
