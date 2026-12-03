@@ -5,7 +5,7 @@
   "write": "Write the weekly report",
   "redo": "Write again",
   "running": "Running AI…",
-  "privateNote": "Uses your API key. The AI gets the numbers and up to 3 example prompts.",
+  "privateNote": "Sends AI stats and up to 3 prompts.",
   "addKey": "Add an AI API key",
   "openSettings": "Open AI settings",
   "strengths": "Strengths",

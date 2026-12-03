@@ -1,6 +1,6 @@
 "use client";
 
-import { AiCard, AiKeyLink } from "@/components/ai";
+import { AiCard, AiKeyLink, AiList, AiListItem } from "@/components/ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AiResult,
@@ -173,15 +173,15 @@ function Picks({ result }: { result: AiResult }) {
       {r.picks.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("nothingFits", { count: r.candidatesConsidered })}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <AiList>
           {r.picks.map((pick) => (
-            <li key={pick.skillUrl} className="bg-background flex flex-col gap-1 rounded-md border p-3">
+            <AiListItem key={pick.skillUrl}>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <a
                   href={pick.skillUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-sm font-semibold break-all underline-offset-4 hover:underline"
+                  className="inline-flex items-center gap-1 text-sm font-medium break-all underline-offset-4 hover:underline"
                 >
                   {pick.name}
                   <ExternalLinkIcon className="size-3.5 shrink-0" />
@@ -190,9 +190,9 @@ function Picks({ result }: { result: AiResult }) {
               </div>
               <p className="text-muted-foreground text-sm break-words">{pick.description}</p>
               <p className="text-sm break-words">{pick.reason}</p>
-            </li>
+            </AiListItem>
           ))}
-        </ul>
+        </AiList>
       )}
       <p className="text-muted-foreground text-xs">{t("picksNote", { count: r.candidatesConsidered })}</p>
     </div>

@@ -25,7 +25,7 @@
   "find": "Tìm prompt mẫu",
   "redo": "Tìm lại",
   "running": "Đang chạy AI…",
-  "privateNote": "Dùng API key của bạn. Prompt của thành viên được gửi cho AI. Chỉ bạn thấy kết quả cho tới khi thêm vào thư viện.",
+  "privateNote": "Gửi AI prompt của thành viên. Chỉ bạn thấy kết quả cho tới khi thêm vào thư viện.",
   "addKey": "Thêm API key AI",
   "openSettings": "Mở Cài đặt AI",
   "considered": "Đã xét {count} session đạt điều kiện.",

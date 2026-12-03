@@ -108,7 +108,7 @@ describe("WeeklyReportCard (B1)", () => {
     expect(within(view).getByText("Verification 50, thấp hơn team.")).toBeInTheDocument();
     expect(within(view).getByText("Từ 2 lên 5 session.")).toBeInTheDocument();
     expect(within(screen.getByTestId("weekly-focus")).getByText(/Chạy test sau khi sửa/)).toBeInTheDocument();
-    expect(within(view).getByText("Cần cải thiện", { selector: '[data-slot="badge"]' })).toBeInTheDocument();
+    expect(within(view).getByText("Cần cải thiện", { selector: "span" })).toBeInTheDocument();
     expect(within(view).getByText("Làm tốt")).toBeInTheDocument();
     expect(within(view).getByRole("link", { name: "Mở lượt #4" })).toHaveAttribute("href", "/projects/p-1/sessions/s-2#turn-4");
     expect(screen.getByRole("button", { name: "Viết lại" })).toBeInTheDocument();

@@ -5,7 +5,7 @@
   "suggest": "Đề xuất file hướng dẫn",
   "redo": "Đề xuất lại",
   "running": "Đang chạy AI…",
-  "privateNote": "Dùng API key của bạn. AI nhận số liệu lỗi và vài đoạn prompt của thành viên.",
+  "privateNote": "Gửi AI số liệu lỗi và vài đoạn prompt.",
   "addKey": "Thêm API key AI",
   "openSettings": "Mở Cài đặt AI",
   "coverage": "{withFile}/{sessions} session có file hướng dẫn.",

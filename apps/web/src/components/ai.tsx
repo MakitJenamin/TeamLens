@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2Icon, RotateCcwIcon, SparklesIcon } from "lucide-react";
+import { useFormatter } from "next-intl";
 import { buttonVariants, Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
@@ -62,6 +63,53 @@ export function AiKeyLink({ label }: { label: string }) {
     <Link href="/settings/ai" className={buttonVariants({ variant: "outline", size: "sm" })}>
       {label}
     </Link>
+  );
+}
+
+/**
+ * Một phần của kết quả AI: tiêu đề nhỏ màu xám, nội dung ngay dưới. Không khung,
+ * các phần cách nhau bằng khoảng trắng để kết quả đọc như một văn bản.
+ */
+export function AiSection({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-1.5">
+      <h4 className="text-muted-foreground text-xs font-medium">{title}</h4>
+      {children}
+    </section>
+  );
+}
+
+/** Danh sách trong kết quả AI: các dòng ngăn bằng đường kẻ mảnh thay cho mỗi mục một khung. */
+export function AiList({ children, ...props }: React.ComponentProps<"ul">) {
+  return (
+    <ul className="divide-border flex flex-col divide-y" {...props}>
+      {children}
+    </ul>
+  );
+}
+
+export function AiListItem({ children, ...props }: React.ComponentProps<"li">) {
+  return (
+    <li className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0" {...props}>
+      {children}
+    </li>
+  );
+}
+
+/** Mức độ dạng chữ: nặng thì đỏ, còn lại xám. */
+export function SeverityText({ severity, label }: { severity: string; label: string }) {
+  const danger = severity === "high" || severity === "critical";
+  return <span className={danger ? "text-destructive font-medium" : "text-muted-foreground"}>{label}</span>;
+}
+
+/** Dòng cuối kết quả AI: ai thấy, model, thời điểm. */
+export function AiFooter({ label, model, createdAt }: { label: string; model: string; createdAt: string }) {
+  const format = useFormatter();
+  return (
+    <p className="text-muted-foreground border-t pt-3 text-xs">
+      {label} · {model} ·{" "}
+      <time dateTime={createdAt}>{format.dateTime(new Date(createdAt), { dateStyle: "short", timeStyle: "short" })}</time>
+    </p>
   );
 }
 

@@ -25,7 +25,7 @@
   "find": "Find example prompts",
   "redo": "Search again",
   "running": "Running AI…",
-  "privateNote": "Uses your API key. Members' prompts are sent to the AI. Only you see the result until you add it to the library.",
+  "privateNote": "Sends AI members' prompts. Only you see results until added to the library.",
   "addKey": "Add an AI API key",
   "openSettings": "Open AI settings",
   "considered": "Considered {count} qualifying sessions.",

@@ -1,6 +1,15 @@
 "use client";
 
-import { AiButton, AiCard, AiKeyLink, aiSelectClass } from "@/components/ai";
+import {
+  AiButton,
+  AiCard,
+  AiFooter,
+  AiKeyLink,
+  AiList,
+  AiListItem,
+  AiSection,
+  aiSelectClass,
+} from "@/components/ai";
 import { Link } from "@/i18n/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AiResult, WeeklyReportResult, WeeklyReportSaved } from "@teamlens/schema";
@@ -8,7 +17,6 @@ import { AlertCircleIcon, TargetIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { api, ApiError } from "@/lib/api/client";
 import { useLlmKeyStatus } from "../../../sessions/_components/session-ai";
 import type { ProfileWeek } from "./profile-types";
@@ -39,71 +47,72 @@ function ApiMessage({ error }: { error: unknown }) {
 function List({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
-    <div className="flex flex-col gap-1">
-      <h4 className="text-sm font-medium">{title}</h4>
-      <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+    <AiSection title={title}>
+      <ul className="text-muted-foreground flex list-disc flex-col gap-1 pl-5 text-sm">
         {items.map((item, i) => (
           <li key={`${i}-${item}`} className="break-words">
             {item}
           </li>
         ))}
       </ul>
-    </div>
+    </AiSection>
   );
 }
 
 function Report({ projectId, result }: { projectId: string; result: AiResult }) {
   const t = useTranslations("weeklyReport");
-  const format = useFormatter();
   const r = result.result as unknown as WeeklyReportResult;
   return (
-    <div className="flex flex-col gap-4" data-testid="weekly-report">
+    <div className="flex flex-col gap-5" data-testid="weekly-report">
       <p className="text-sm leading-relaxed break-words">{r.headline}</p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         <List title={t("strengths")} items={r.strengths} />
         <List title={t("weaknesses")} items={r.weaknesses} />
       </div>
       {r.vsLastWeek && (
-        <div className="flex flex-col gap-1">
-          <h4 className="text-sm font-medium">{t("vsLastWeek")}</h4>
-          <p className="text-sm break-words">{r.vsLastWeek}</p>
-        </div>
+        <AiSection title={t("vsLastWeek")}>
+          <p className="text-muted-foreground text-sm leading-relaxed break-words">{r.vsLastWeek}</p>
+        </AiSection>
       )}
-      <div className="bg-muted/40 flex flex-col gap-1 rounded-md border p-3" data-testid="weekly-focus">
-        <h4 className="flex items-center gap-2 text-sm font-medium">
-          <TargetIcon className="size-4" />
-          {t("focus")}: {r.focus.title}
-        </h4>
-        <p className="text-sm break-words">{r.focus.detail}</p>
-      </div>
+      <AiSection
+        title={
+          <span className="flex items-center gap-1.5">
+            <TargetIcon className="size-3.5" aria-hidden />
+            {t("focus")}
+          </span>
+        }
+      >
+        <div data-testid="weekly-focus" className="flex flex-col gap-0.5">
+          <p className="text-sm font-medium break-words">{r.focus.title}</p>
+          <p className="text-muted-foreground text-sm break-words">{r.focus.detail}</p>
+        </div>
+      </AiSection>
       {r.examples.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h4 className="text-sm font-medium">{t("examples")}</h4>
-          <ul className="flex flex-col gap-3">
+        <AiSection title={t("examples")}>
+          <AiList>
             {r.examples.map((e) => (
-              <li key={`${e.sessionId}-${e.turnSeq}`} className="flex flex-col gap-1 rounded-md border p-3">
+              <AiListItem key={`${e.sessionId}-${e.turnSeq}`}>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <Badge variant={e.kind === "good" ? "secondary" : "outline"}>{t(`kind.${e.kind}`)}</Badge>
+                  <span className={e.kind === "good" ? "font-medium" : "text-destructive font-medium"}>
+                    {t(`kind.${e.kind}`)}
+                  </span>
                   <Link
                     href={`/projects/${projectId}/sessions/${e.sessionId}#turn-${e.turnSeq}`}
-                    className="text-muted-foreground underline-offset-4 hover:underline"
+                    className="text-muted-foreground underline underline-offset-4"
                   >
                     {t("openTurn", { seq: e.turnSeq })}
                   </Link>
                 </div>
-                <pre className="bg-muted rounded p-2 text-xs break-words whitespace-pre-wrap">{e.excerpt}</pre>
-                <p className="text-sm break-words">{e.comment}</p>
-              </li>
+                <pre className="bg-muted/50 rounded-md px-3 py-2 font-mono text-xs break-words whitespace-pre-wrap">
+                  {e.excerpt}
+                </pre>
+                <p className="text-muted-foreground text-sm break-words">{e.comment}</p>
+              </AiListItem>
             ))}
-          </ul>
-        </div>
+          </AiList>
+        </AiSection>
       )}
-      <p className="text-muted-foreground text-xs">
-        {t("footer")} · {result.model} ·{" "}
-        <time dateTime={result.createdAt}>
-          {format.dateTime(new Date(result.createdAt), { dateStyle: "short", timeStyle: "short" })}
-        </time>
-      </p>
+      <AiFooter label={t("footer")} model={result.model} createdAt={result.createdAt} />
     </div>
   );
 }

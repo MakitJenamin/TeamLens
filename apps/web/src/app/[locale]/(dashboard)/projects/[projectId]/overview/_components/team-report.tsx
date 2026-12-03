@@ -1,6 +1,16 @@
 "use client";
 
-import { AiButton, AiCard, AiKeyLink, aiSelectClass } from "@/components/ai";
+import {
+  AiButton,
+  AiCard,
+  AiFooter,
+  AiKeyLink,
+  AiList,
+  AiListItem,
+  AiSection,
+  aiSelectClass,
+  SeverityText,
+} from "@/components/ai";
 import { Link } from "@/i18n/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AiResult, TeamReportResult, TeamReportSaved } from "@teamlens/schema";
@@ -8,15 +18,12 @@ import { AlertCircleIcon, LightbulbIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { api, ApiError } from "@/lib/api/client";
 import { useLlmKeyStatus } from "../../sessions/_components/session-ai";
 import type { OverviewWeek } from "./overview-types";
 import { useRuleName } from "@/lib/use-rule-name";
 
 type AiLocale = "vi" | "en";
-
-const SEVERITY_VARIANT = { low: "outline", medium: "secondary", high: "destructive" } as const;
 
 
 function ApiMessage({ error }: { error: unknown }) {
@@ -46,66 +53,64 @@ function Report({ result }: { result: AiResult }) {
   const format = useFormatter();
   const r = result.result as unknown as TeamReportResult;
   return (
-    <div className="flex flex-col gap-4" data-testid="team-report">
+    <div className="flex flex-col gap-5" data-testid="team-report">
       <p className="text-sm leading-relaxed break-words">{r.headline}</p>
       {r.vsLastWeek && (
-        <div className="flex flex-col gap-1">
-          <h4 className="text-sm font-medium">{t("vsLastWeek")}</h4>
-          <p className="text-sm break-words">{r.vsLastWeek}</p>
-        </div>
+        <AiSection title={t("vsLastWeek")}>
+          <p className="text-muted-foreground text-sm leading-relaxed break-words">{r.vsLastWeek}</p>
+        </AiSection>
       )}
       {r.topIssues.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h4 className="text-sm font-medium">{t("topIssues")}</h4>
-          <ul className="flex flex-col gap-2">
+        <AiSection title={t("topIssues")}>
+          <AiList>
             {r.topIssues.map((issue) => (
-              <li key={issue.ruleKey} className="flex flex-col gap-1 rounded-md border p-3">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
+              <AiListItem key={issue.ruleKey}>
+                <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
                   <span className="font-medium">{ruleName(issue.ruleKey)}</span>
-                  <Badge variant={SEVERITY_VARIANT[issue.severity]}>{tProfile(`patterns.severity.${issue.severity}`)}</Badge>
-                  <span className="text-muted-foreground">
+                  <SeverityText severity={issue.severity} label={tProfile(`patterns.severity.${issue.severity}`)} />
+                  <span className="text-muted-foreground text-xs">
                     {t("issueStats", { count: issue.count, members: issue.memberCount })}
                   </span>
                 </div>
-                <p className="text-sm break-words">{issue.comment}</p>
-              </li>
+                <p className="text-muted-foreground text-sm break-words">{issue.comment}</p>
+              </AiListItem>
             ))}
-          </ul>
-        </div>
+          </AiList>
+        </AiSection>
       )}
       {r.improved.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h4 className="text-sm font-medium">{t("improved")}</h4>
-          <ul className="flex flex-col gap-2">
+        <AiSection title={t("improved")}>
+          <AiList>
             {r.improved.map((m) => (
-              <li key={m.userId} className="flex flex-col gap-1 rounded-md border p-3">
-                <div className="flex flex-wrap items-center gap-2 text-sm">
+              <AiListItem key={m.userId}>
+                <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
                   <span className="font-medium break-words">{m.name}</span>
                   {m.change !== null && (
-                    <Badge variant="secondary">
+                    <span className="tabular-nums">
                       {t("change", { change: format.number(m.change, { signDisplay: "exceptZero" }) })}
-                    </Badge>
+                    </span>
                   )}
                 </div>
-                <p className="text-sm break-words">{m.comment}</p>
-              </li>
+                <p className="text-muted-foreground text-sm break-words">{m.comment}</p>
+              </AiListItem>
             ))}
-          </ul>
-        </div>
+          </AiList>
+        </AiSection>
       )}
-      <div className="bg-muted/40 flex flex-col gap-1 rounded-md border p-3" data-testid="team-sharing">
-        <h4 className="flex items-center gap-2 text-sm font-medium">
-          <LightbulbIcon className="size-4" />
-          {t("sharing")}: {r.sharingSession.topic}
-        </h4>
-        <p className="text-sm break-words">{r.sharingSession.detail}</p>
-      </div>
-      <p className="text-muted-foreground text-xs">
-        {t("footer")} · {result.model} ·{" "}
-        <time dateTime={result.createdAt}>
-          {format.dateTime(new Date(result.createdAt), { dateStyle: "short", timeStyle: "short" })}
-        </time>
-      </p>
+      <AiSection
+        title={
+          <span className="flex items-center gap-1.5">
+            <LightbulbIcon className="size-3.5" aria-hidden />
+            {t("sharing")}
+          </span>
+        }
+      >
+        <div data-testid="team-sharing" className="flex flex-col gap-0.5">
+          <p className="text-sm font-medium break-words">{r.sharingSession.topic}</p>
+          <p className="text-muted-foreground text-sm break-words">{r.sharingSession.detail}</p>
+        </div>
+      </AiSection>
+      <AiFooter label={t("footer")} model={result.model} createdAt={result.createdAt} />
     </div>
   );
 }

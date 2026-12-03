@@ -1,6 +1,6 @@
 "use client";
 
-import { AiButton, AiKeyLink } from "@/components/ai";
+import { AiButton, AiFooter, AiKeyLink } from "@/components/ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AiResult,
@@ -11,9 +11,8 @@ import type {
   SessionSummaryResult,
 } from "@teamlens/schema";
 import { AlertCircleIcon, LightbulbIcon, SparklesIcon } from "lucide-react";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { OutcomeGauge } from "./outcome-gauge";
@@ -127,15 +126,7 @@ function TurnLinks({ refs }: { refs: TurnRef[] }) {
 /** Ghi chú cuối kết quả: chỉ người xem thấy, model và thời điểm tạo. */
 function ResultFooter({ result }: { result: AiResult }) {
   const t = useTranslations("sessions.ai");
-  const format = useFormatter();
-  return (
-    <p className="text-muted-foreground text-xs">
-      {t("privateNote")} · {result.model} ·{" "}
-      <time dateTime={result.createdAt}>
-        {format.dateTime(new Date(result.createdAt), { dateStyle: "short", timeStyle: "short" })}
-      </time>
-    </p>
-  );
+  return <AiFooter label={t("privateNote")} model={result.model} createdAt={result.createdAt} />;
 }
 
 function RunButton({
@@ -171,24 +162,24 @@ function SummaryView({ result }: { result: AiResult }) {
   const r = result.result as unknown as SessionSummaryResult;
   return (
     <div className="flex flex-col gap-3" data-testid="ai-summary">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-semibold break-words">{r.title}</h3>
-        <Badge variant="outline">{t(`workType.${r.workType}`)}</Badge>
+      <div className="flex flex-wrap items-baseline gap-2">
+        <h3 className="font-medium break-words">{r.title}</h3>
+        <span className="text-muted-foreground text-xs">{t(`workType.${r.workType}`)}</span>
       </div>
       <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{r.summary}</p>
       {r.outcome && (
         <p className="text-sm break-words">
-          <span className="text-muted-foreground">{t("outcomeLabel")}: </span>
+          <span className="text-muted-foreground">{t("outcomeLabel")} </span>
           {r.outcome}
         </p>
       )}
       {r.filesTouched.length > 0 && (
         <div className="flex flex-col gap-1">
           <span className="text-muted-foreground text-xs">{t("filesTouched")}</span>
-          <ul className="flex flex-wrap gap-1">
+          <ul className="flex flex-wrap gap-x-3 gap-y-0.5">
             {r.filesTouched.map((file) => (
               <li key={file}>
-                <code className="bg-muted rounded px-1.5 py-0.5 text-xs break-all">{file}</code>
+                <code className="font-mono text-xs break-all">{file}</code>
               </li>
             ))}
           </ul>
@@ -360,7 +351,7 @@ export function FindingExplain({ sessionId, findingId }: { sessionId: string; fi
         </div>
       )}
       {result && r && (
-        <div className="bg-muted/40 flex w-full flex-col gap-2 rounded-md border p-3" data-testid="ai-explain">
+        <div className="border-border flex w-full flex-col gap-2 border-l-2 py-1 pl-3" data-testid="ai-explain">
           <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{r.why}</p>
           <p className="flex gap-2 text-sm break-words">
             <LightbulbIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" />

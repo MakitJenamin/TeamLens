@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AiResult, SkillClusterAiResults, SkillContentResult, SkillTriageResult } from "@teamlens/schema";
 import {
   AlertCircleIcon,
+  SparklesIcon,
   CheckIcon,
   CopyIcon,
   DownloadIcon,
@@ -12,7 +13,6 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { api, ApiError } from "@/lib/api/client";
@@ -97,21 +97,22 @@ export function RunButton({
   );
 }
 
+/** Đáng làm thì chữ đậm, có thể thì chữ thường, bỏ qua thì xám. */
 const VERDICT_CLASS: Record<SkillTriageResult["verdict"], string> = {
-  strong: "border-emerald-500 text-emerald-700 dark:text-emerald-400",
-  maybe: "border-amber-500 text-amber-700 dark:text-amber-400",
+  strong: "font-medium",
+  maybe: "",
   skip: "text-muted-foreground",
 };
 
 function TriageView({ result }: { result: SkillTriageResult }) {
   const t = useTranslations("skills.ai");
   return (
-    <div className="bg-background flex flex-col gap-2 rounded-md border p-3" data-testid="skill-triage">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline" className={VERDICT_CLASS[result.verdict] ?? ""}>
+    <div className="flex flex-col gap-1" data-testid="skill-triage">
+      <div className="flex flex-wrap items-baseline gap-2 text-sm">
+        <span className={VERDICT_CLASS[result.verdict] ?? ""}>
           {t.has(`verdict.${result.verdict}`) ? t(`verdict.${result.verdict}`) : result.verdict}
-        </Badge>
-        <code className="bg-muted rounded px-1.5 py-0.5 text-xs break-all">{result.suggestedName}</code>
+        </span>
+        <code className="text-muted-foreground font-mono text-xs break-all">{result.suggestedName}</code>
       </div>
       <p className="text-sm break-words whitespace-pre-wrap">{result.reason}</p>
       <p className="text-muted-foreground text-sm break-words">{result.summary}</p>
@@ -142,19 +143,19 @@ function SkillView({ result }: { result: SkillContentResult }) {
   };
 
   return (
-    <div className="bg-background flex flex-col gap-2 rounded-md border p-3" data-testid="skill-content">
-      <div className="flex flex-wrap items-center gap-2">
-        <code className="bg-muted rounded px-1.5 py-0.5 text-xs break-all">{result.name}</code>
-        <Button variant="outline" size="sm" onClick={copy}>
+    <div className="flex flex-col gap-2" data-testid="skill-content">
+      <div className="flex flex-wrap items-center gap-1">
+        <code className="mr-auto font-mono text-sm font-medium break-all">{result.name}</code>
+        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={copy}>
           {copied ? <CheckIcon data-icon="inline-start" /> : <CopyIcon data-icon="inline-start" />}
           {copied ? t("copied") : t("copy")}
         </Button>
-        <Button variant="outline" size="sm" onClick={download}>
+        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={download}>
           <DownloadIcon data-icon="inline-start" />
           {t("download")}
         </Button>
       </div>
-      <pre className="bg-muted max-h-80 overflow-auto rounded p-2 text-xs break-words whitespace-pre-wrap">
+      <pre className="bg-muted/50 max-h-80 overflow-auto rounded-md px-3 py-2 font-mono text-xs break-words whitespace-pre-wrap">
         {result.markdown}
       </pre>
       <p className="text-muted-foreground text-xs">{t("skillHint")}</p>
@@ -202,8 +203,12 @@ export function ClusterAi({
   const triageResult = results.data?.triage ?? null;
   const skillResult = results.data?.skill ?? null;
   return (
-    <div className="mt-4 flex flex-col gap-3" data-testid="cluster-ai">
-      <div className="flex flex-wrap gap-2">
+    <div className="mt-4 flex flex-col gap-4 border-t pt-4" data-testid="cluster-ai">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-muted-foreground mr-1 flex items-center gap-1.5 text-xs font-medium">
+          <SparklesIcon className="size-3.5" aria-hidden />
+          AI
+        </span>
         <RunButton
           pending={triage.isPending}
           hasResult={triageResult !== null}
@@ -216,8 +221,8 @@ export function ClusterAi({
           label={t("generate")}
           onClick={() => skill.mutate()}
         />
+        <span className="text-muted-foreground text-xs">{t("privateNote")}</span>
       </div>
-      <p className="text-muted-foreground text-xs">{t("privateNote")}</p>
       {triage.isError && <AiError error={triage.error} />}
       {skill.isError && <AiError error={skill.error} />}
       {triageResult && <TriageView result={triageResult.result as unknown as SkillTriageResult} />}

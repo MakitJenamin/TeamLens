@@ -5,7 +5,7 @@
   "write": "Viết báo cáo tuần",
   "redo": "Viết lại",
   "running": "Đang chạy AI…",
-  "privateNote": "Dùng API key của bạn. AI chỉ nhận số liệu ẩn danh, không nhận prompt hay tên người.",
+  "privateNote": "Gửi AI số liệu ẩn danh, không có prompt hay tên.",
   "addKey": "Thêm API key AI",
   "openSettings": "Mở Cài đặt AI",
   "vsLastWeek": "So với tuần trước",

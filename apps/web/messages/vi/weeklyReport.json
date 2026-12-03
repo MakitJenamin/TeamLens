@@ -5,7 +5,7 @@
   "write": "Viết báo cáo tuần",
   "redo": "Viết lại",
   "running": "Đang chạy AI…",
-  "privateNote": "Dùng API key của bạn. AI nhận số liệu và tối đa 3 prompt ví dụ.",
+  "privateNote": "Gửi AI số liệu và tối đa 3 prompt.",
   "addKey": "Thêm API key AI",
   "openSettings": "Mở Cài đặt AI",
   "strengths": "Điểm mạnh",

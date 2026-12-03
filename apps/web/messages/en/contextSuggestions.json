@@ -5,7 +5,7 @@
   "suggest": "Suggest instruction file changes",
   "redo": "Suggest again",
   "running": "Running AI…",
-  "privateNote": "Uses your API key. The AI gets problem counts and a few member prompt excerpts.",
+  "privateNote": "Sends AI error stats and a few prompt excerpts.",
   "addKey": "Add an AI API key",
   "openSettings": "Open AI settings",
   "coverage": "{withFile} of {sessions} sessions have an instruction file.",
