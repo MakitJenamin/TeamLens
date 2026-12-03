@@ -184,7 +184,7 @@ describe("PromptLibrary: góc nhìn của leader", () => {
 
     const card = await screen.findByTestId("candidate");
     expect(within(card).getByText("Thêm trang cài đặt có test")).toBeInTheDocument();
-    expect(within(card).getByText("Điểm 88")).toBeInTheDocument();
+    expect(within(card).getByText(/Điểm 88/)).toBeInTheDocument();
     expect(within(card).getByText("Nêu rõ phạm vi và yêu cầu test.")).toBeInTheDocument();
     expect(within(card).getByRole("link", { name: "Mở session" })).toHaveAttribute("href", "/projects/p-1/sessions/s-9#turn-1");
     expect(screen.getByText("Đã xét 3 session đạt điều kiện.")).toBeInTheDocument();

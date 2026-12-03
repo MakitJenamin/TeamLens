@@ -13,6 +13,7 @@ import type {
 import {
   AlertCircleIcon,
   CheckIcon,
+  ChevronRightIcon,
   CopyIcon,
   InboxIcon,
   Loader2Icon,
@@ -198,49 +199,56 @@ function CandidateCard({ projectId, candidate }: { projectId: string; candidate:
 
   return (
     <AiListItem data-testid="candidate">
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <h3 className="text-sm font-medium break-words">{candidate.title}</h3>
-        <span className="text-muted-foreground text-xs">{t("score", { score: candidate.score })}</span>
-        {candidate.workType && (
-          <span className="text-muted-foreground text-xs">{t(`workType.${candidate.workType}`)}</span>
-        )}
-      </div>
-      <p className="text-muted-foreground text-xs">
-        {candidate.userName} ·{" "}
-        {format.dateTime(new Date(candidate.startedAt), { dateStyle: "short", timeStyle: "short" })} ·{" "}
-        <Link
-          href={`/projects/${projectId}/sessions/${candidate.sessionId}#turn-${candidate.turnSeq}`}
-          className="underline underline-offset-4"
-        >
-          {t("openSession")}
-        </Link>
-      </p>
-      <pre className="bg-muted/50 rounded-md px-3 py-2 text-sm break-words whitespace-pre-wrap">{candidate.prompt}</pre>
-      <p className="text-muted-foreground text-sm break-words">{candidate.why}</p>
-      {added ? (
-        <p className="flex items-center gap-1 text-sm">
-          <CheckIcon className="size-4" aria-hidden />
-          {alreadyThere ? t("alreadyAdded") : t("added")}
-        </p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={add.isPending}
-            aria-busy={add.isPending || undefined}
-            onClick={() => add.mutate()}
-          >
-            {add.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PlusIcon data-icon="inline-start" />}
-            {t("addToLibrary")}
-          </Button>
-          <label htmlFor={hideId} className="text-muted-foreground flex items-center gap-1.5 text-xs">
-            <input id={hideId} type="checkbox" checked={hideAuthor} onChange={(e) => setHideAuthor(e.target.checked)} />
-            {t("hideAuthor")}
-          </label>
+      <details className="group">
+        <summary className="hover:bg-muted/40 -mx-2 flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-1 [&::-webkit-details-marker]:hidden">
+          <ChevronRightIcon
+            className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-90"
+            aria-hidden
+          />
+          <h3 className="min-w-0 flex-1 truncate text-sm font-medium">{candidate.title}</h3>
+          {added && <CheckIcon className="size-4 shrink-0" aria-label={t("added")} />}
+          <span className="text-muted-foreground shrink-0 text-xs">{candidate.userName}</span>
+        </summary>
+        <div className="flex flex-col gap-2 pt-2 pl-6">
+          <pre className="bg-muted/50 rounded-md px-3 py-2 text-sm break-words whitespace-pre-wrap">{candidate.prompt}</pre>
+          <p className="text-muted-foreground text-xs break-words">{candidate.why}</p>
+          <p className="text-muted-foreground text-xs">
+            {t("score", { score: candidate.score })}
+            {candidate.workType && <> · {t(`workType.${candidate.workType}`)}</>} ·{" "}
+            {format.dateTime(new Date(candidate.startedAt), { dateStyle: "short", timeStyle: "short" })} ·{" "}
+            <Link
+              href={`/projects/${projectId}/sessions/${candidate.sessionId}#turn-${candidate.turnSeq}`}
+              className="underline underline-offset-4"
+            >
+              {t("openSession")}
+            </Link>
+          </p>
+          {added ? (
+            <p className="flex items-center gap-1 text-sm">
+              <CheckIcon className="size-4" aria-hidden />
+              {alreadyThere ? t("alreadyAdded") : t("added")}
+            </p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={add.isPending}
+                aria-busy={add.isPending || undefined}
+                onClick={() => add.mutate()}
+              >
+                {add.isPending ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <PlusIcon data-icon="inline-start" />}
+                {t("addToLibrary")}
+              </Button>
+              <label htmlFor={hideId} className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                <input id={hideId} type="checkbox" checked={hideAuthor} onChange={(e) => setHideAuthor(e.target.checked)} />
+                {t("hideAuthor")}
+              </label>
+            </div>
+          )}
+          {add.isError && !alreadyThere && <ApiMessage error={add.error} />}
         </div>
-      )}
-      {add.isError && !alreadyThere && <ApiMessage error={add.error} />}
+      </details>
     </AiListItem>
   );
 }
