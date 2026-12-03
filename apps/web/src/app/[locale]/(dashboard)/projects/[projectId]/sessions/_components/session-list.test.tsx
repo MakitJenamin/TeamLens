@@ -36,11 +36,24 @@ function summary(id: string, overrides: Partial<SessionSummary> = {}): SessionSu
 const page = (items: SessionSummary[], nextCursor: string | null): SessionPage => ({ items, nextCursor });
 
 describe("SessionList", () => {
+  it("chỉ tải session con khi mở thẻ, giữ link tới từng phiên", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse(page([summary("parent", { childCount: 1 })], null)))
+      .mockResolvedValueOnce(jsonResponse({ children: [{ id: "child", title: "Kiểm tra API", turnCount: 3 }] }));
+    renderWithProviders(<SessionList projectId="p-1" members={null} />);
+    const toggle = await screen.findByRole("button", { name: "1 session con" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await userEvent.click(toggle);
+    expect(await screen.findByRole("link", { name: /Kiểm tra API/ })).toHaveAttribute("href", "/projects/p-1/sessions/child");
+    expect(String(fetchMock.mock.calls[1][0])).toContain("/sessions/parent");
+    await userEvent.click(toggle);
+    expect(screen.queryByRole("link", { name: /Kiểm tra API/ })).not.toBeInTheDocument();
+  });
   it("hiện bảng session với link chi tiết, thời lượng, token", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(page([summary("s-1")], null)));
     renderWithProviders(<SessionList projectId="p-1" members={null} />);
 
-    const link = await screen.findByRole("link", { name: "08:00 20/11/26" });
+    const link = await screen.findByRole("link", { name: "Mở phiên" });
     expect(link).toHaveAttribute("href", "/projects/p-1/sessions/s-1");
     expect(screen.getByText("Prompt s-1")).toBeInTheDocument();
     expect(screen.getByText("5 phút")).toBeInTheDocument();
@@ -89,9 +102,9 @@ describe("SessionList", () => {
       );
     renderWithProviders(<SessionList projectId="p-1" members={null} />);
 
-    const rows = await screen.findAllByRole("row");
-    expect(within(rows[2]).getByText("Sửa lỗi")).toBeInTheDocument();
-    expect(within(rows[3]).queryByText("Sửa lỗi")).not.toBeInTheDocument();
+    const rows = await screen.findAllByRole("article");
+    expect(within(rows[0]).getByText("Sửa lỗi")).toBeInTheDocument();
+    expect(within(rows[1]).queryByText("Sửa lỗi")).not.toBeInTheDocument();
     expect(String(fetchMock.mock.calls[0][0])).not.toContain("workType");
 
     await userEvent.selectOptions(screen.getByLabelText("Loại việc"), "refactor");
