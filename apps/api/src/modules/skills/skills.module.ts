@@ -1,3 +1,8 @@
+import {
+  CustomSkillsController,
+  SkillLibraryController,
+} from './skill-library.controller.js';
+import { CustomSkillsService } from './custom-skills.service.js';
 import { Module } from '@nestjs/common';
 import { LlmModule } from '../llm/llm.module.js';
 import { SkillCatalogController } from './skill-catalog.controller.js';
@@ -16,12 +21,15 @@ import { SkillsService } from './skills.service.js';
 @Module({
   imports: [LlmModule],
   controllers: [
+    CustomSkillsController,
+    SkillLibraryController,
     SkillsController,
     SkillsAiController,
     SkillCatalogController,
     SkillsCatalogAiController,
   ],
   providers: [
+    CustomSkillsService,
     SkillsService,
     SkillsAiService,
     SkillCatalogService,

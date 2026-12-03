@@ -1,3 +1,4 @@
+import { SkillLibrary } from "./_components/skill-library";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { serverApi } from "@/lib/api/server";
@@ -34,6 +35,7 @@ export default async function ProjectSkillsPage({ params }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
+      <SkillLibrary projectId={projectId} isLeader={members !== null} />
       <SkillFinder projectId={projectId} members={members} />
     </div>
   );
