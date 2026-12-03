@@ -8,6 +8,8 @@ export type RuleTurn = Pick<IngestTurn, 'seq' | 'role' | 'kind'> & {
   ts?: string;
   model?: string | null;
   interrupted?: boolean | null;
+  reasoningEffort?: string | null;
+  usage?: IngestTurn['usage'] | null;
   diff?: {
     added: number;
     removed: number;
@@ -23,6 +25,7 @@ export type RuleTurn = Pick<IngestTurn, 'seq' | 'role' | 'kind'> & {
 
 export interface RuleSession {
   parentSourceId: string | null;
+  agent?: string | null;
   permissionMode?: string | null;
   instructionFiles?: readonly { path: string; bytes: number }[] | null;
   turns: readonly RuleTurn[];
@@ -39,6 +42,8 @@ export interface SessionRule {
   scope: 'session';
   category: string;
   severity: RuleSeverity;
+  /** `false`: cài mặc định ở trạng thái tắt, leader tự bật. */
+  enabled?: boolean;
   thresholds: { min: number; [key: string]: number };
   match: Match;
   message: string;

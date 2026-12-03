@@ -84,20 +84,20 @@ export class RuleConfigService {
     if (!row) throw notFound('Không tìm thấy rule');
     const definition = { ...(row.definition as Definition), severity: row.severity };
     const roots = await this.db.select({ id: sessions.id, userId: sessions.userId, startedAt: sessions.startedAt,
-      turnCount: sessions.turnCount, parentSourceId: sessions.parentSourceId, permissionMode: sessions.permissionMode, instructionFiles: sessions.instructionFiles })
+      turnCount: sessions.turnCount, parentSourceId: sessions.parentSourceId, agent: sessions.agent, permissionMode: sessions.permissionMode, instructionFiles: sessions.instructionFiles })
       .from(sessions)
       .where(and(eq(sessions.projectId, projectId), isNull(sessions.parentSourceId), isNull(sessions.parentSessionId)))
       .orderBy(desc(sessions.startedAt), desc(sessions.id)).limit(50);
     const deadline = Date.now() + 10_000;
     const turnRows = roots.length ? await this.db.select({ sessionId: turns.sessionId, seq: turns.seq,
       role: turns.role, kind: turns.kind, text: turns.text, ts: turns.ts, model: turns.model,
-      interrupted: turns.interrupted, diff: turns.diff, tool: turns.tool })
+      interrupted: turns.interrupted, reasoningEffort: turns.reasoningEffort, usage: turns.usage, diff: turns.diff, tool: turns.tool })
       .from(turns).where(inArray(turns.sessionId, roots.map((root) => root.id))) : [];
     if (Date.now() > deadline) throw new ApiError(408, 'rule_test_timeout', 'Thử rule quá 10 giây');
     const bySession = new Map<string, RuleTurn[]>();
     for (const turn of turnRows) {
       const list = bySession.get(turn.sessionId) ?? [];
-      list.push({ ...turn, ts: turn.ts.toISOString(), diff: turn.diff as RuleTurn['diff'], tool: turn.tool as RuleTurn['tool'] });
+      list.push({ ...turn, ts: turn.ts.toISOString(), usage: turn.usage as RuleTurn['usage'], diff: turn.diff as RuleTurn['diff'], tool: turn.tool as RuleTurn['tool'] });
       bySession.set(turn.sessionId, list);
     }
     // Bỏ session đã bị retention xóa turn (M5.5): chấm trên turn thiếu sẽ cho kết quả sai.
@@ -107,7 +107,7 @@ export class RuleConfigService {
     if (definition.scope === 'session') {
       for (const root of complete) {
         if (Date.now() > deadline) throw new ApiError(408, 'rule_test_timeout', 'Thử rule quá 10 giây');
-        const hits = evaluateSession({ parentSourceId: null, permissionMode: root.permissionMode,
+        const hits = evaluateSession({ parentSourceId: null, agent: root.agent, permissionMode: root.permissionMode,
           instructionFiles: root.instructionFiles, turns: bySession.get(root.id) ?? [] }, [definition]);
         if (hits.length) {
           matchedSessions++;
@@ -122,7 +122,7 @@ export class RuleConfigService {
         week.setUTCDate(week.getUTCDate() - ((week.getUTCDay() + 6) % 7));
         const groupKey = `${root.userId}/${week.toISOString()}`;
         const group = groups.get(groupKey) ?? [];
-        group.push({ id: root.id, parentSourceId: null, turns: bySession.get(root.id) ?? [] });
+        group.push({ id: root.id, parentSourceId: null, agent: root.agent, permissionMode: root.permissionMode, turns: bySession.get(root.id) ?? [] });
         groups.set(groupKey, group);
       }
       for (const group of groups.values()) {

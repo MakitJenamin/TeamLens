@@ -3,6 +3,7 @@ import {
   verificationPattern,
 } from './verification-pattern.js';
 import { isSlashCommand } from '../../common/slash-command.js';
+import { classifyWorkType } from './work-type.js';
 import type { RuleSession, RuleTurn } from './session-engine.js';
 
 export const hasCriteria = (text: string) =>
@@ -60,7 +61,9 @@ export type Signal =
   | 'bypass'
   | 'vagueFollowup'
   | 'instructionBloat'
-  | 'pastedLongLog';
+  | 'pastedLongLog'
+  | 'workDrift'
+  | 'toolSprawl';
 export function measureSignal(
   signal: Signal,
   session: RuleSession,
@@ -72,6 +75,31 @@ export function measureSignal(
   const last = turns.at(-1);
   if (!last) return;
   switch (signal) {
+    case 'workDrift': {
+      if (prompts.length < limits.minPrompts) break;
+      // Phân loại từng prompt bằng heuristic B4; câu hỏi và việc không rõ loại không tính.
+      const seen = new Set<string>();
+      let latest: RuleTurn | undefined;
+      for (const prompt of prompts) {
+        const type = classifyWorkType([prompt]);
+        if (!type || type === 'other' || type === 'question' || seen.has(type))
+          continue;
+        seen.add(type);
+        latest = prompt;
+      }
+      return latest && { count: seen.size, turn: latest };
+    }
+    case 'toolSprawl': {
+      const names = new Set<string>();
+      let latest: RuleTurn | undefined;
+      for (const turn of turns) {
+        if (turn.kind !== 'tool_call' || !turn.tool || names.has(turn.tool.name))
+          continue;
+        names.add(turn.tool.name);
+        latest = turn;
+      }
+      return latest && { count: names.size, turn: latest };
+    }
     case 'vagueFollowup': {
       const vague = /^(?:fix|làm tiếp|tiếp đi|sai rồi|continue|again|sửa đi)$/iu;
       const hits = prompts.filter((turn) => vague.test((turn.text ?? '').replace(/[\p{P}\p{S}]/gu, '').trim()));
