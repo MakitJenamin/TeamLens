@@ -436,7 +436,7 @@ MVP có 5 màn hình cho leader và các màn hình quản trị tối thiểu; 
 | Tổng quan project | Số session, token và chi phí ước tính theo tuần; phân bố agent, model và loại việc; báo cáo tuần của team bằng AI (B2); điểm trung bình 5 nhóm theo tuần; top anti-pattern; bảng trạng thái thành viên (online, offline N ngày, tạm dừng, đã rút đồng ý) | Leader |
 | Hồ sơ thành viên | Radar 5 nhóm kỹ năng; xu hướng điểm theo tuần; anti-pattern hay mắc kèm ví dụ và lời khuyên; danh sách session; báo cáo tuần bằng AI (B1) | Leader; member xem của mình |
 | Xem lại session | Dòng hội thoại: prompt, câu trả lời, tool call thu gọn, diff tô màu, đánh dấu turn dính finding; nút AI: tóm tắt (A1), đánh giá kết quả (A5), giải thích finding (A4); ghi chú của leader theo turn; tìm kiếm trong session | Leader; member xem của mình |
-| Leaderboard | Xếp hạng theo điểm rule tổng và từng nhóm, trong tuần/tháng; chỉ tính người có từ 5 session trong kỳ; có công tắc bật/tắt theo project | Leader; member thấy khi leader bật chế độ công khai |
+| Leaderboard | Xếp hạng theo điểm rule tổng và từng nhóm, trong tuần/tháng; xếp mọi người có điểm trong kỳ; có công tắc bật/tắt theo project | Leader; member thấy khi leader bật chế độ công khai |
 | Quản lý rule | Danh sách rule, bật/tắt, chỉnh ngưỡng và mức độ, xem JSON, thử trên dữ liệu gần đây, chạy lại; đề xuất bổ sung file hướng dẫn bằng AI (C3) | Leader |
 | Thành viên | Danh sách thành viên kèm thiết bị và trạng thái (online, offline N ngày, tạm dừng, đã rút đồng ý); người mới tham gia; thu hồi thiết bị; xóa thành viên; **"Gộp vào…"** để nhập user trùng (member cài lại Windows rồi join lại bằng link mời) vào user cũ | Leader |
 | Quản trị | Project, repo pattern, link mời (tạo, giới hạn lượt, thu hồi), thêm leader, retention, pattern redaction, audit log | Leader |
@@ -509,7 +509,7 @@ Rủi ro lớn nhất là định dạng log của agent thay đổi không báo
 | Che secret bỏ sót | Secret nằm trong DB | Pattern cập nhật được từ server; leader có công cụ quét lại và xóa secret trong dữ liệu đã lưu |
 | Link mời chung bị lộ | Người lạ tham gia và gửi dữ liệu rác | Link hết hạn 7 ngày, giới hạn lượt dùng, thu hồi được; người lạ không xem được dữ liệu của ai khác; người mới hiện ngay trên trang Thành viên để xóa |
 | Một người có nhiều user (join máy thứ hai bằng link mời, cài lại Windows) | Điểm và lịch sử bị chia đôi | Máy thứ hai dùng link kết nối máy (Của tôi > Thêm máy); đã lỡ tạo user trùng thì leader gộp trên trang Thành viên (mục 7.1) |
-| Leaderboard bị lách số | Điểm không phản ánh kỹ năng thật | Ngưỡng tối thiểu 5 session, công tắc tắt theo project, phase 3 gắn với kết quả PR/issue |
+| Leaderboard bị lách số | Điểm không phản ánh kỹ năng thật | Cột số session cạnh điểm, công tắc tắt theo project, phase 3 gắn với kết quả PR/issue |
 | Pháp lý (GDPR, Nghị định 13/2023/NĐ-CP) | Tổ chức dùng tool vi phạm quy định dữ liệu cá nhân | Đồng ý rõ ràng có phiên bản, audit log, xóa theo yêu cầu, tài liệu PRIVACY.md cho người triển khai |
 | Session rất lớn (hàng trăm MB) | Daemon tốn RAM, request quá lớn | Đọc dạng stream, chia batch 10 MB, cắt dòng vượt 10 MB |
 | Lộ token `tlp_` hoặc API key AI của một người | Người khác đọc dữ liệu qua MCP với quyền của người đó, hoặc tiêu tiền trên key | Token chỉ lưu SHA-256, thu hồi được, có `last_used_at`; key mã hóa, không bao giờ trả lại nguyên văn qua API |

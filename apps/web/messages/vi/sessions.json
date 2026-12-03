@@ -136,7 +136,22 @@
     },
     "turnTokens": "{tokens} token",
     "technical": "Thông tin kỹ thuật",
-    "findingCount": "Số vấn đề"
+    "findingCount": "Số vấn đề",
+    "prompts": "Prompt",
+    "filter": {
+      "label": "Lọc lượt",
+      "search": "Tìm trong lượt",
+      "clear": "Xóa lọc",
+      "matching": "{shown} / {total} lượt",
+      "kinds": {
+        "prompt": "Prompt",
+        "reply": "Trả lời",
+        "tool": "Tool",
+        "error": "Lỗi",
+        "flagged": "Có vấn đề",
+        "noted": "Có ghi chú"
+      }
+    }
   },
   "findings": {
     "title": "Vấn đề",
@@ -173,7 +188,7 @@
     "addKey": "Thêm API key AI",
     "openSettings": "Mở Cài đặt AI",
     "summarize": "Tóm tắt session",
-    "evaluate": "Đánh giá kết quả",
+    "evaluate": "Chấm kết quả",
     "explain": "Giải thích vấn đề",
     "running": "Đang chạy…",
     "redo": "Làm lại: {action}",
@@ -211,7 +226,8 @@
       "not_found": "Không tìm thấy dữ liệu.",
       "network_error": "Không kết nối được tới máy chủ.",
       "unknown": "Có lỗi khi chạy AI. Thử lại sau."
-    }
+    },
+    "outcomeTitle": "Kết quả"
   },
   "workTypes": {
     "bugfix": "Sửa lỗi",
