@@ -26,6 +26,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{projectId}/custom-skills/habits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest up to three skills from one member's recent prompts
+         * @description Leader-only explicit AI action using caller key. Reads only the selected member in this project, at most 24 redacted prompts capped at 800 characters each. Requires at least three prompts across two sessions. Suggestions cite at least two distinct supplied sessions, validated by the server. Private result is replaced on reanalysis; never publishes a skill.
+         */
+        post: operations["analyzeMemberSkillHabits"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/skill-catalog": {
         parameters: {
             query?: never;
@@ -4284,6 +4306,14 @@ export interface operations {
                     /** @default false */
                     useTeamPrompts?: boolean;
                     previousMarkdown?: string;
+                    /** @description Use a suggestion from the caller's latest private member analysis. Cannot combine with useTeamPrompts. Stale or removed evidence returns 409 habit_analysis_expired. */
+                    habitSource?: {
+                        /** Format: uuid */
+                        userId: string;
+                        /** Format: uuid */
+                        analysisId: string;
+                        suggestionIndex: number;
+                    };
                     /**
                      * @default vi
                      * @enum {string}
@@ -4320,6 +4350,79 @@ export interface operations {
                 };
             };
             /** @description llm_bad_output or other llm provider errors */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analyzeMemberSkillHabits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    userId: string;
+                    /**
+                     * @default 30
+                     * @enum {integer}
+                     */
+                    days?: 7 | 30 | 90;
+                    /**
+                     * @default vi
+                     * @enum {string}
+                     */
+                    locale?: "vi" | "en";
+                };
+            };
+        };
+        responses: {
+            /** @description Private evidence-backed suggestions; empty when no recurring pattern found */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        analysisId: string;
+                        /** Format: uuid */
+                        userId: string;
+                        days: number;
+                        promptsUsed: number;
+                        suggestions: {
+                            name: string;
+                            reason: string;
+                            requirement: string;
+                            sessionIds: string[];
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description llm_key_missing or insufficient_habit_data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Standard llm provider errors or llm_bad_output */
             502: {
                 headers: {
                     [name: string]: unknown;
