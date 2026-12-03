@@ -170,16 +170,18 @@ export function SessionDetailView({
       </div>
 
       <div className={`grid items-start gap-6 ${hasOutcomePanel(ai) ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
-        <SessionSummaryStrip
-          session={session}
-          findingCount={findings?.length ?? null}
-          flagged={new Set(findingsByTurn.keys())}
-          actions={<AiActions ai={ai} />}
-        />
+        {/* Cột trái: thông tin session rồi tóm tắt AI; cột phải: đồng hồ kết quả. */}
+        <div className="flex min-w-0 flex-col gap-6">
+          <SessionSummaryStrip
+            session={session}
+            findingCount={findings?.length ?? null}
+            flagged={new Set(findingsByTurn.keys())}
+            actions={<AiActions ai={ai} />}
+          />
+          <SessionSummaryPanel ai={ai} />
+        </div>
         <SessionOutcomePanel ai={ai} />
       </div>
-
-      <SessionSummaryPanel ai={ai} />
 
       {findings && <FindingsPanel sessionId={session.id} findings={findings} />}
 
