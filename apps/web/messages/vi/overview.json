@@ -22,6 +22,8 @@
     "cost": "Chi phí ước tính"
   },
   "weekly": {
+    "metric": "Chỉ số theo tuần",
+    "showData": "Xem số liệu",
     "title": "Theo tuần",
     "tokensChart": "Token theo tuần (gồm cache)",
     "scoresChart": "Điểm trung bình theo tuần",

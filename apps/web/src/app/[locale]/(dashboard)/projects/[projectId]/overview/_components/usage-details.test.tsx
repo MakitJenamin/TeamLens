@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { renderWithProviders } from "@/test/utils";
 import { UsageDetails } from "./usage-details";
@@ -20,10 +20,11 @@ it("hiện dữ liệu thật, giữ điểm 0 và phân biệt giá chưa biế
     ],
   } satisfies Pick<ProjectOverview, "weeks" | "byAgent" | "byModel">;
   renderWithProviders(<UsageDetails data={data} />);
-  expect(screen.getByText("Claude Code")).toBeVisible();
-  expect(screen.getByText("model-x")).toBeVisible();
-  expect(screen.getByText("Chưa có giá")).toBeVisible();
+  expect(screen.getByRole("region", { name: "Theo agent" })).toHaveTextContent("Claude Code");
+  expect(screen.getByRole("region", { name: "Theo model" })).toHaveTextContent("model-x");
+  expect(screen.getByRole("region", { name: "Theo model" })).toHaveTextContent("Chưa có giá");
   const weekly = screen.getByRole("region", { name: "Số liệu theo tuần" });
+  fireEvent.click(within(weekly).getByText("Xem số liệu"));
   expect(within(weekly).getByText("0")).toBeVisible();
   expect(within(weekly).getAllByText("—")).toHaveLength(4);
 });
