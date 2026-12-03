@@ -1,163 +1,338 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { promptKey, readingKey } from "./reading-state";
 import { jsonResponse, renderWithProviders } from "@/test/utils";
-import type { ProjectOverview } from "./overview-types";
 import { OverviewDashboard } from "./overview-dashboard";
 
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, ...props }: { href: string } & React.ComponentProps<"a">) => <a href={href} {...props} />,
+  Link: ({
+    href,
+    prefetch,
+    ...props
+  }: { href: string; prefetch?: boolean } & React.ComponentProps<"a">) => {
+    void prefetch;
+    return <a href={href} {...props} />;
+  },
 }));
-
-// Recharts cần kích thước thật của DOM; các biểu đồ có bảng số liệu đi kèm nên test kiểm tra bảng.
-vi.mock("./weekly-charts", () => ({
-  TokensChart: () => <div data-testid="tokens-chart" />,
-  ScoresChart: () => <div data-testid="scores-chart" />,
-}));
-
-const overview: ProjectOverview = {
-  range: { from: "2026-11-02T00:00:00.000Z", to: "2026-11-16T00:00:00.000Z" },
-  totals: { sessions: 36, activeMembers: 2, tokens: 4_820_000, estimatedCostUsd: 31.4 },
-  weeks: [
-    {
-      week: "2026-11-02",
-      sessions: 18,
-      tokens: 2_400_000,
-      estimatedCostUsd: 15.2,
-      scores: {
-        prompt_quality: 74,
-        context: 80,
-        correction_loop: 68,
-        session_management: 85,
-        verification: 60,
-      },
-    },
-    { week: "2026-11-09", sessions: 18, tokens: 2_420_000, estimatedCostUsd: null, scores: {} },
-  ],
-  byAgent: [
-    { agent: "claude_code", sessions: 30, tokens: 4_100_000 },
-    { agent: "codex", sessions: 6, tokens: 720_000 },
-  ],
-  byModel: [
-    { model: "claude-opus-4-6", turns: 410, tokens: 3_900_000, estimatedCostUsd: 28.9 },
-    { model: "model-la", turns: 20, tokens: 100_000, estimatedCostUsd: null },
-    { model: null, turns: 12, tokens: 90_000, estimatedCostUsd: null },
-  ],
-  workTypes: [
-    { workType: "bugfix", sessions: 20 },
-    { workType: "feature", sessions: 10 },
-    { workType: null, sessions: 6 },
-  ],
-  usageStats: { cacheHitRate: 0.62, premiumModelRate: 0.8, highReasoningRate: null, avgOutputTokensPerTurn: 540 },
-  topFindings: [
-    { ruleKey: "no-test-after-edit", category: "verification", severity: "high", count: 15, memberCount: 2 },
-    { ruleKey: "lazy-prompting", category: "prompt_quality", severity: "medium", count: 4, memberCount: 1 },
-  ],
+const prompt = {
+  sessionId: "s1",
+  turnSeq: 52,
+  timestamp: "2026-12-02T08:00:00Z",
+  text: "Sửa bộ lọc thành viên",
+  userId: "m1",
+  userName: "An",
 };
-
+const page = {
+  items: [prompt],
+  nextCursor: null,
+  members: [{ id: "m1", name: "An" }],
+};
+function mockApi(
+  options: { more?: boolean; noKey?: boolean; empty?: boolean } = {},
+) {
+  return vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async (input, init) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.pathname.endsWith("llm-key"))
+        return jsonResponse({ key: options.noKey ? null : { model: "test" } });
+      if (url.pathname.endsWith("/sessions/s1"))
+        return jsonResponse({
+          turns: [
+            {
+              seq: 1,
+              role: "user",
+              kind: "prompt",
+              ts: prompt.timestamp,
+              text: "Prompt cũ hơn",
+            },
+            {
+              seq: 2,
+              role: "assistant",
+              kind: "reply",
+              ts: prompt.timestamp,
+              text: "Câu trả lời của AI",
+            },
+            {
+              seq: 3,
+              role: "user",
+              kind: "prompt",
+              ts: prompt.timestamp,
+              text: "<command-name>/clear</command-name>",
+            },
+            {
+              seq: 52,
+              role: "user",
+              kind: "prompt",
+              ts: prompt.timestamp,
+              text: prompt.text,
+            },
+          ],
+        });
+      if (url.pathname.endsWith("prompt-summary")) {
+        if (init?.method === "POST")
+          return jsonResponse({
+            createdAt: prompt.timestamp,
+            sampledCount: 1,
+            hasMore: false,
+            items: [{ text: "Đang yêu cầu sửa bộ lọc.", sources: [prompt] }],
+          });
+        return jsonResponse({ result: null });
+      }
+      if (url.searchParams.has("cursor"))
+        return jsonResponse({
+          ...page,
+          items: [{ ...prompt, turnSeq: 1, text: "Prompt cũ hơn" }],
+        });
+      return jsonResponse({
+        ...page,
+        items: options.empty ? [] : page.items,
+        nextCursor: options.more ? "next" : null,
+      });
+    });
+}
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  window.history.replaceState(null, "", "/");
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+});
 afterEach(() => vi.restoreAllMocks());
 
-describe("OverviewDashboard", () => {
-  it("hiện số tổng, bảng theo tuần, phân bố, số liệu tham khảo và top anti-pattern", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(overview));
-    renderWithProviders(<OverviewDashboard projectId="p-1" />);
-
-    expect(await screen.findByText("Chi phí ước tính", { selector: '[data-slot="card-description"]' })).toBeInTheDocument();
-    expect(screen.getByText("36")).toBeInTheDocument();
-    expect(screen.getByText(/31,4/)).toBeInTheDocument();
-    expect(screen.getByTestId("tokens-chart")).toBeInTheDocument();
-    expect(screen.getByTestId("scores-chart")).toBeInTheDocument();
-
-    // Gọi đúng endpoint, mặc định 8 tuần.
-    const url = String(fetchMock.mock.calls[0][0]);
-    expect(url).toContain("/api/v1/projects/p-1/overview?from=");
-
-    // Bảng theo tuần: tuần có điểm hiện số, tuần chưa chấm hiện dấu gạch.
-    const weekly = screen.getByRole("table", { name: /Số liệu theo tuần/ });
-    const rows = within(weekly).getAllByRole("row");
-    expect(within(rows[1]).getByText("74")).toBeInTheDocument();
-    expect(within(rows[2]).getAllByText("—").length).toBeGreaterThanOrEqual(6);
-
-    // Phân bố agent và model; model chưa có giá được ghi rõ.
-    expect(screen.getByText("Claude Code")).toBeInTheDocument();
-    expect(screen.getByText("Codex")).toBeInTheDocument();
-    expect(screen.getByText("claude-opus-4-6")).toBeInTheDocument();
-    expect(screen.getByText("Không rõ model")).toBeInTheDocument();
-    expect(screen.getByText("Chưa có giá")).toBeInTheDocument();
-
-    // Số liệu tham khảo; giá trị thiếu hiện dấu gạch.
-    expect(screen.getByRole("heading", { name: "Số liệu tham khảo" })).toBeInTheDocument();
-    expect(screen.getByText("62%")).toBeInTheDocument();
-    expect(screen.getByText("80%")).toBeInTheDocument();
-
-    // Anti-pattern kèm mức độ bằng chữ, không chỉ bằng màu.
-    expect(screen.getByText("Không test sau khi sửa")).toBeInTheDocument();
-    expect(screen.getByText("Cao")).toBeInTheDocument();
-    expect(screen.getByText("15 lần")).toBeInTheDocument();
-    expect(screen.getByText("2 thành viên")).toBeInTheDocument();
+describe("Tổng quan prompt", () => {
+  it("chọn nhanh thành viên và mở hồ sơ từ tên nổi bật", async () => {
+    const fetch = mockApi();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <OverviewDashboard projectId="p1" viewerId="leader1" />,
+    );
+    await screen.findByText(prompt.text);
+    expect(
+      screen.getByRole("link", { name: "Xem hồ sơ của An" }),
+    ).toHaveAttribute("href", "/projects/p1/members/m1");
+    const chip = screen.getByRole("button", { name: "Lọc prompt của An" });
+    await user.click(chip);
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("combobox", { name: "Thành viên" })).toHaveValue(
+      "m1",
+    );
+    expect(window.location.search).toContain("member=m1");
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.some(([url]) => String(url).includes("userId=m1")),
+      ).toBe(true),
+    );
   });
-
-  it("thẻ theo loại việc: nhãn, số session, phần trăm, chưa phân loại; rỗng thì báo chưa có dữ liệu", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(overview));
-    const first = renderWithProviders(<OverviewDashboard projectId="p-1" />);
-    const card = await screen.findByTestId("work-types");
-    expect(within(card).getByText("Sửa lỗi")).toBeInTheDocument();
-    expect(within(card).getByText(/20 · 56%/)).toBeInTheDocument();
-    expect(within(card).getByText("Tính năng")).toBeInTheDocument();
-    expect(within(card).getByText("Chưa phân loại")).toBeInTheDocument();
-    expect(within(card).getByText(/6 · 17%/)).toBeInTheDocument();
-    first.unmount();
-
-    vi.restoreAllMocks();
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse({ ...overview, workTypes: [] }));
-    renderWithProviders(<OverviewDashboard projectId="p-1" />);
-    expect(within(await screen.findByTestId("work-types")).getByText("Chưa có dữ liệu")).toBeInTheDocument();
+  it("đọc prompt và mở đúng lượt, không có các khối thống kê", async () => {
+    mockApi();
+    renderWithProviders(
+      <OverviewDashboard projectId="p1" viewerId="leader1" />,
+    );
+    expect(await screen.findByText(prompt.text)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mở session" })).toHaveAttribute(
+      "href",
+      "/projects/p1/sessions/s1#turn-52",
+    );
+    expect(screen.queryByText("Chi phí ước tính")).not.toBeInTheDocument();
+    expect(screen.queryByText("Cung cấp context")).not.toBeInTheDocument();
   });
-
-  it("đổi số tuần thì gọi lại API với mốc from khác", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => jsonResponse(overview));
-    renderWithProviders(<OverviewDashboard projectId="p-1" />);
-    await screen.findByText("36");
-
-    await userEvent.selectOptions(screen.getByLabelText("Khoảng thời gian"), "26");
-    // Chỉ đếm request tổng quan (thẻ báo cáo AI còn gọi `/me/llm-key`).
-    const overviewCalls = () => fetchMock.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/overview?from="));
-    await vi.waitFor(() => expect(overviewCalls()).toHaveLength(2));
-    expect(overviewCalls()[1]).not.toBe(overviewCalls()[0]);
+  it("lọc người và tìm kiếm dùng chung cho danh sách và AI chỉ chạy khi bấm", async () => {
+    const fetch = mockApi();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <OverviewDashboard projectId="p1" viewerId="leader1" />,
+    );
+    await screen.findByText(prompt.text);
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Thành viên" }),
+      "m1",
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: "Tìm trong prompt" }),
+      "bộ lọc",
+    );
+    await user.click(screen.getByRole("button", { name: "Tìm" }));
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.some(
+          ([url]) =>
+            new URL(String(url), "http://localhost").searchParams.get("q") ===
+            "bộ lọc",
+        ),
+      ).toBe(true),
+    );
+    expect(fetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(
+      false,
+    );
+    await user.click(screen.getByRole("button", { name: "Tóm tắt prompt" }));
+    expect(
+      await screen.findByText("Đang yêu cầu sửa bộ lọc."),
+    ).toBeInTheDocument();
+    const post = fetch.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({
+      userId: "m1",
+      q: "bộ lọc",
+      locale: "vi",
+    });
+    expect(screen.getByRole("link", { name: "An" })).toHaveAttribute(
+      "href",
+      "/projects/p1/sessions/s1#turn-52",
+    );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Thời gian" }),
+      "30",
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Đang yêu cầu sửa bộ lọc."),
+      ).not.toBeInTheDocument(),
+    );
   });
-
-  it("chưa có dữ liệu thì hiện trạng thái trống, không vẽ biểu đồ", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      jsonResponse({
-        ...overview,
-        totals: { sessions: 0, activeMembers: 0, tokens: 0, estimatedCostUsd: null },
+  it("tải thêm nối prompt cũ, đổi bộ lọc bỏ trang cũ", async () => {
+    mockApi({ more: true });
+    const user = userEvent.setup();
+    renderWithProviders(
+      <OverviewDashboard projectId="p1" viewerId="leader1" />,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Xem prompt cũ hơn" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Xem mạch trao đổi" }));
+    expect(await screen.findByText("Prompt cũ hơn")).toBeInTheDocument();
+    expect(screen.getByText(prompt.text)).toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Thời gian" }),
+      "30",
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("Prompt cũ hơn")).not.toBeInTheDocument(),
+    );
+  });
+  it("gom cùng session, mở theo thứ tự và chỉ hiện prompt người dùng", async () => {
+    mockApi({ more: true });
+    const user = userEvent.setup();
+    renderWithProviders(
+      <OverviewDashboard projectId="p1" viewerId="leader1" />,
+    );
+    await screen.findByText(prompt.text);
+    await user.click(screen.getByRole("button", { name: "Xem prompt cũ hơn" }));
+    expect(
+      screen.getAllByRole("button", { name: "Xem mạch trao đổi" }),
+    ).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Xem mạch trao đổi" }));
+    await screen.findByText("Prompt cũ hơn");
+    const articles = screen.getAllByRole("article");
+    expect(articles[0]).toHaveTextContent("Prompt cũ hơn");
+    expect(articles[1]).toHaveTextContent(prompt.text);
+    expect(screen.queryByText("Câu trả lời của AI")).not.toBeInTheDocument();
+    expect(screen.queryByText(/command-name/)).not.toBeInTheDocument();
+  });
+  it("đã đọc được nhớ theo tài khoản, mở rộng không tự đánh dấu đã đọc", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    const rendered = renderWithProviders(
+      <OverviewDashboard projectId="p1" viewerId="leader1" />,
+    );
+    await screen.findByText(prompt.text);
+    await user.click(screen.getByRole("button", { name: "Xem mạch trao đổi" }));
+    await screen.findByText("Prompt cũ hơn");
+    expect(screen.getAllByLabelText("Chưa đọc")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "Đánh dấu đã đọc" }));
+    expect(screen.queryAllByLabelText("Chưa đọc")).toHaveLength(0);
+    const stored = localStorage.getItem(`${readingKey("leader1", "p1")}:read`)!;
+    expect(JSON.parse(stored)[promptKey(prompt)]).toBeTruthy();
+    expect(stored).not.toContain(prompt.text);
+    rendered.unmount();
+    renderWithProviders(
+      <OverviewDashboard projectId="p1" viewerId="leader2" />,
+    );
+    await screen.findByText(prompt.text);
+    expect(screen.getByLabelText("Chưa đọc")).toBeInTheDocument();
+  });
+  it("lọc chưa đọc, không kết luận hết khi còn trang chưa tải", async () => {
+    mockApi({ more: true });
+    const user = userEvent.setup();
+    renderWithProviders(
+      <OverviewDashboard projectId="p1" viewerId="leader1" />,
+    );
+    await screen.findByText(prompt.text);
+    await user.click(screen.getByRole("button", { name: "Đánh dấu đã đọc" }));
+    await user.click(screen.getByRole("button", { name: "Chưa đọc" }));
+    expect(screen.queryByText(prompt.text)).not.toBeInTheDocument();
+    expect(screen.getByText("Đã đọc hết phần đang tải.")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Tìm tiếp prompt chưa đọc" }),
+    );
+    await screen.findByText("Prompt cũ hơn");
+    expect(screen.getByLabelText("Chưa đọc")).toBeInTheDocument();
+  });
+  it("nhớ bộ lọc, trang đã tải, phần đã mở và vị trí khi quay lại", async () => {
+    mockApi({ more: true });
+    const user = userEvent.setup();
+    const rendered = renderWithProviders(
+      <OverviewDashboard projectId="p1" viewerId="leader1" />,
+    );
+    await screen.findByText(prompt.text);
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Thời gian" }),
+      "30",
+    );
+    await user.click(screen.getByRole("button", { name: "Xem prompt cũ hơn" }));
+    await user.click(screen.getByRole("button", { name: "Xem mạch trao đổi" }));
+    await screen.findByText("Prompt cũ hơn");
+    await waitFor(() =>
+      expect(
+        JSON.parse(sessionStorage.getItem(readingKey("leader1", "p1"))!).pages,
+      ).toBe(2),
+    );
+    const saved = JSON.parse(
+      sessionStorage.getItem(readingKey("leader1", "p1"))!,
+    );
+    sessionStorage.setItem(
+      readingKey("leader1", "p1"),
+      JSON.stringify({ ...saved, scrollY: 640 }),
+    );
+    rendered.unmount();
+    renderWithProviders(
+      <OverviewDashboard projectId="p1" viewerId="leader1" />,
+    );
+    expect(screen.getByRole("combobox", { name: "Thời gian" })).toHaveValue(
+      "30",
+    );
+    expect(window.location.search).toContain("days=30");
+    await screen.findByText("Prompt cũ hơn");
+    await waitFor(() =>
+      expect(window.scrollTo).toHaveBeenCalledWith({
+        top: 640,
+        behavior: "instant",
       }),
     );
-    renderWithProviders(<OverviewDashboard projectId="p-1" />);
-
-    expect(await screen.findByText("Chưa có dữ liệu trong khoảng này")).toBeInTheDocument();
-    expect(screen.queryByTestId("tokens-chart")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Thu gọn session" }),
+    ).toHaveAttribute("aria-expanded", "true");
   });
-
-  it("chi phí null thì hiện dấu gạch", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      jsonResponse({ ...overview, totals: { ...overview.totals, estimatedCostUsd: null } }),
+  it("thiếu key có link cài đặt, không che danh sách prompt", async () => {
+    mockApi({ noKey: true });
+    renderWithProviders(
+      <OverviewDashboard projectId="p1" viewerId="leader1" />,
     );
-    renderWithProviders(<OverviewDashboard projectId="p-1" />);
-
-    const [costLabel] = await screen.findAllByText("Chi phí ước tính");
-    const costCard = costLabel.closest<HTMLElement>('[data-slot="card"]');
-    expect(costCard).not.toBeNull();
-    expect(within(costCard!).getByText("—")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "Thêm API key" }),
+    ).toHaveAttribute("href", "/settings/ai");
+    expect(await screen.findByText(prompt.text)).toBeInTheDocument();
   });
-
-  it("lỗi API thì hiện thông báo lỗi", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      jsonResponse({ error: "forbidden", message: "Bạn không có quyền thực hiện thao tác này" }, 403),
+  it("trạng thái trống và tiếng Anh", async () => {
+    mockApi({ empty: true });
+    renderWithProviders(
+      <OverviewDashboard projectId="p1" viewerId="leader1" />,
+      { locale: "en" },
     );
-    renderWithProviders(<OverviewDashboard projectId="p-1" />);
-
-    expect(await screen.findByText("Không tải được tổng quan project")).toBeInTheDocument();
-    expect(screen.getByText("Bạn không có quyền thực hiện thao tác này")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No prompts match these filters."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Summarize prompts" }),
+    ).toBeDisabled();
   });
 });

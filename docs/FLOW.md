@@ -1,5 +1,24 @@
 # TeamLens — luồng chính
 
+## Tổng quan ưu tiên prompt (2026-12-02)
+
+- Khôi phục các mục bổ sung theo yêu cầu leader: `OverviewInsights` nằm cuối trang sau các biểu đồ, dùng lại `ScoreCards`, `TeamReportCard`, `ContextSuggestionsCard` và API overview hiện có. Điểm của tuần mới nhất có điểm trong khoảng mặc định 8 tuần; chỉ so sánh với tuần lịch liền trước nếu từng nhóm có đủ điểm. Không tự gọi AI khi tải trang; không thay đổi luồng prompt hay lưới hoạt động.
+
+- Thay biểu đồ session theo thời gian bằng lưới hoạt động từng thành viên (2026-12-03): `memberDays` trong API biểu đồ đếm cùng tập prompt với tổng theo người, nhóm theo ngày UTC. Lưới có kỳ riêng 7/14/30 ngày, mặc định 14; ngày thiếu dữ liệu đếm 0, màu theo các ngưỡng cố định 0/1–3/4–9/10–19/20+. Bấm ô tải prompt qua endpoint feed có sẵn, đúng user và ngày, có phân trang và liên kết session; không đổi bộ lọc hay trạng thái đọc phía trên. Hai biểu đồ prompt theo người và loại việc giữ nguyên.
+
+- Biểu đồ cuối trang (2026-12-03): `OverviewCharts` được gắn sau `OverviewDashboard`, không sửa luồng đọc prompt. Bộ chọn 7/30/90 ngày riêng cho toàn project; có thu gọn cả khối và mở đủ danh sách thành viên. `GET /api/v1/projects/{projectId}/prompt-charts` chỉ leader, tổng hợp trực tiếp DB, không phụ thuộc trang prompt đã tải. Prompt tính theo thời gian turn, cùng điều kiện loại slash/tool/session con của feed; loại việc và nhịp session tính theo thời gian bắt đầu session chính. Ngày theo UTC, điền 0 cho ngày trống; kỳ 90 ngày gộp từng 7 ngày từ đầu khoảng. Số liệu thành viên kiểm qua `AccessService` và ghi audit `member.stats`. Tên thành viên mở hồ sơ; số prompt không dùng làm điểm năng suất, nhãn loại việc không khẳng định đã hoàn thành.
+
+- Cập nhật 2026-12-03: gom danh sách theo session, xem trước prompt mới nhất (hoặc prompt chưa đọc đầu tiên khi lọc). **Xem mạch trao đổi** tải chi tiết session qua API có sẵn, chỉ hiện prompt người dùng theo thứ tự; không tự đánh dấu đã đọc khi mở rộng. Avatar chữ cái/màu ổn định, tên liên kết tới hồ sơ, dải chọn nhanh tối đa 6 thành viên và người đang chọn; dropdown vẫn chứa toàn bộ thành viên.
+- Trạng thái đọc lưu tại trình duyệt, riêng theo `viewerId + projectId`, chỉ chứa mã prompt và thời điểm đọc, không lưu nội dung. **Đánh dấu đã đọc** hoặc **Mở session** đánh dấu các prompt đã tải trong nhóm. Bộ lọc chưa đọc chỉ xét phần đã tải; còn trang thì hiện **Tìm tiếp prompt chưa đọc**, không báo đã đọc hết toàn bộ. Tóm tắt AI ẩn trong chế độ chưa đọc vì API AI chưa nhận bộ lọc đọc cục bộ.
+- Bộ lọc thời gian/thành viên/từ khóa/chưa đọc nằm trong URL. `sessionStorage` nhớ bộ lọc, số trang, nhóm và prompt đã mở, vị trí cuộn của tab; khi quay lại hoặc tải lại thì tải đủ trang/mạch trao đổi trước khi khôi phục vị trí. Trạng thái đọc không đồng bộ giữa các thiết bị.
+
+- Trang Tổng quan của leader đọc `GET /api/v1/projects/{projectId}/prompts`: từng lượt người gõ trong session chính, mới nhất trước; lọc thành viên, thời gian và tìm toàn văn chỉ trong prompt. Loại lệnh slash và session con. Cursor giữ micro giây, session và số lượt; mỗi trang 20 prompt. Mở session dẫn thẳng tới `#turn-N`.
+- `PromptFeedService` trong `stats/` kiểm quyền qua `AccessService`, ghi `session.view` cho từng session của người khác (kèm `ownerId`). Không đổi pipeline thu thập hay schema DB. Contract riêng ở `openapi/overview-prompts.yaml`.
+- Nút **Tóm tắt prompt** gọi `POST /projects/{projectId}/ai/prompt-summary`, dùng cùng bộ lọc. `PromptDigestService` gửi tối đa 100 prompt mới nhất, tối đa 1.500 ký tự mỗi prompt qua `LlmService`, ghi `session.ai`. AI trả tối đa ba câu ngắn cùng mã nguồn; server kiểm nguồn, tự điền tên và link. Chỉ mô tả yêu cầu trong prompt, không kết luận công việc đã xong hoặc chấm năng lực.
+- Kết quả `prompt_summary` lưu riêng theo người bấm, project và locale; GET chỉ trả khi khớp bộ lọc đã băm. Ghi đè khi bấm lại. Lưu id mọi chủ dữ liệu đầu vào để xóa người dùng cũng xóa tóm tắt, kể cả người không được trích trong đầu ra. Dashboard có thông báo dữ liệu gửi AI và nhãn giới hạn khi có hơn 100 prompt.
+- Tổng quan bỏ các thẻ chi phí, token, điểm, biểu đồ và báo cáo tuần dài. API thống kê/báo cáo tuần cũ vẫn phục vụ các nơi dùng khác. Công cụ AI phụ có liên kết gọn tới Skill Finder và thư viện prompt.
+- Kiểm thử: `prompt-feed.e2e-spec.ts` kiểm quyền, audit, phân trang, lọc, nguồn AI, tách kết quả theo người và xóa dữ liệu; `prompt-feed.spec.ts` kiểm bộ lọc/cursor/nguồn; `overview-dashboard.test.tsx` kiểm đọc prompt, bộ lọc chung, tải thêm, thiếu key và tiếng Anh. AI kiểm thử bằng adapter giả.
+
 Bản đồ đường đi của một session từ máy thành viên tới dashboard. Mỗi khúc ghi: làm gì, code nằm ở đâu, ai sở hữu, mốc nào làm (mã task ở [TASKS.md](TASKS.md)). **Kết thúc mỗi mốc, người sở hữu khúc đó cập nhật mục "Ghi chú của người làm"** (đã làm thế nào, chỗ nào khó, cách debug) rồi giải thích cho những người còn lại.
 
 ```
