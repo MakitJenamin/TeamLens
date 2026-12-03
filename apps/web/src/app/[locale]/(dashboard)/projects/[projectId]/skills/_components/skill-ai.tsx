@@ -1,5 +1,6 @@
 "use client";
 
+import { AiButton, AiKeyLink } from "@/components/ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AiResult, SkillClusterAiResults, SkillContentResult, SkillTriageResult } from "@teamlens/schema";
 import {
@@ -7,9 +8,6 @@ import {
   CheckIcon,
   CopyIcon,
   DownloadIcon,
-  Loader2Icon,
-  RotateCcwIcon,
-  SparklesIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -88,22 +86,14 @@ export function RunButton({
 }) {
   const t = useTranslations("skills.ai");
   return (
-    <Button
-      variant={hasResult ? "outline" : "default"}
-      size="sm"
-      disabled={pending}
-      aria-busy={pending || undefined}
+    <AiButton
+      pending={pending}
+      done={hasResult}
+      label={label}
+      pendingLabel={t("running")}
+      ariaLabel={hasResult ? t("redo", { action: label }) : undefined}
       onClick={onClick}
-    >
-      {pending ? (
-        <Loader2Icon data-icon="inline-start" className="animate-spin" />
-      ) : hasResult ? (
-        <RotateCcwIcon data-icon="inline-start" />
-      ) : (
-        <SparklesIcon data-icon="inline-start" />
-      )}
-      {pending ? t("running") : hasResult ? t("redo", { action: label }) : label}
-    </Button>
+    />
   );
 }
 
@@ -203,11 +193,9 @@ export function ClusterAi({
 
   if (!hasKey) {
     return (
-      <p className="text-muted-foreground mt-3 text-sm">
-        <Link href="/settings/ai" className="text-primary underline underline-offset-4">
-          {t("addKey")}
-        </Link>
-      </p>
+      <div className="mt-3">
+        <AiKeyLink label={t("addKey")} />
+      </div>
     );
   }
 

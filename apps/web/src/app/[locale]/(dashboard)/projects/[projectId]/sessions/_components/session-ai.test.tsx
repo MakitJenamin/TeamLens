@@ -4,15 +4,10 @@ import type { AiResult, SessionAiResults } from "@teamlens/schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse, renderWithProviders } from "@/test/utils";
 import { LlmKeyCard } from "../../../../settings/ai/_components/llm-key-card";
-import { FindingExplain, SessionOutcomeCard, SessionSummaryCard } from "./session-ai";
+import { FindingExplain, SessionAiSection } from "./session-ai";
 
 function SessionAiCard({ sessionId }: { sessionId: string }) {
-  return (
-    <>
-      <SessionSummaryCard sessionId={sessionId} />
-      <SessionOutcomeCard sessionId={sessionId} />
-    </>
-  );
+  return <SessionAiSection sessionId={sessionId} />;
 }
 
 vi.mock("@/i18n/navigation", () => ({
@@ -210,11 +205,11 @@ describe("FindingExplain", () => {
     });
     renderWithProviders(<FindingExplain sessionId="s-1" findingId="f-1" />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Giải thích vấn đề" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Giải thích" }));
     expect(await screen.findByText("Ba prompt liên tiếp báo vẫn lỗi.")).toBeInTheDocument();
     expect(screen.getByText("Đưa ví dụ tái hiện.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Lượt 6" })).toHaveAttribute("href", "#turn-6");
-    expect(screen.getByRole("button", { name: "Làm lại: Giải thích vấn đề" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Làm lại: Giải thích" })).toBeInTheDocument();
   });
 });
 
@@ -233,7 +228,7 @@ describe("OutcomeGauge", () => {
           outcome: aiResult("session_outcome", { status, explanation: "Giải thích.", evidence: [] }),
         });
     });
-    renderWithProviders(<SessionOutcomeCard sessionId="s-1" />);
+    renderWithProviders(<SessionAiCard sessionId="s-1" />);
 
     expect(await screen.findByRole("img", { name: label })).toBeInTheDocument();
     expect(screen.getByText("Giải thích.")).toBeInTheDocument();
@@ -244,7 +239,7 @@ describe("OutcomeGauge", () => {
       if (url.endsWith("/me/llm-key")) return jsonResponse(KEY);
       if (url.endsWith("/sessions/s-1/ai?locale=vi")) return jsonResponse(EMPTY);
     });
-    renderWithProviders(<SessionOutcomeCard sessionId="s-1" />);
+    renderWithProviders(<SessionAiCard sessionId="s-1" />);
 
     expect(await screen.findByRole("button", { name: "Chấm kết quả" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Kết quả" })).toBeInTheDocument();

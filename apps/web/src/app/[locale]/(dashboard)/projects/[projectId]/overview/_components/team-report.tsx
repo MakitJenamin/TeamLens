@@ -1,15 +1,14 @@
 "use client";
 
+import { AiButton, AiCard, AiKeyLink, aiSelectClass } from "@/components/ai";
+import { Link } from "@/i18n/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AiResult, TeamReportResult, TeamReportSaved } from "@teamlens/schema";
-import { AlertCircleIcon, LightbulbIcon, Loader2Icon, RotateCcwIcon, SparklesIcon } from "lucide-react";
+import { AlertCircleIcon, LightbulbIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link } from "@/i18n/navigation";
 import { api, ApiError } from "@/lib/api/client";
 import { useLlmKeyStatus } from "../../sessions/_components/session-ai";
 import type { OverviewWeek } from "./overview-types";
@@ -19,8 +18,6 @@ type AiLocale = "vi" | "en";
 
 const SEVERITY_VARIANT = { low: "outline", medium: "secondary", high: "destructive" } as const;
 
-const selectClass =
-  "border-input bg-background dark:bg-input/30 h-8 rounded-lg border px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 function ApiMessage({ error }: { error: unknown }) {
   const t = useTranslations("teamReport");
@@ -145,62 +142,42 @@ export function TeamReportCard({ projectId, weeks }: { projectId: string; weeks:
   const result = saved.data?.result ?? null;
 
   return (
-    <Card data-testid="team-report-card">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <SparklesIcon className="size-4" />
-          {t("title")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {keyStatus.data &&
-          (hasKey ? (
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={weekId} className="text-muted-foreground text-xs font-medium">
-                    {t("week")}
-                  </label>
-                  <select id={weekId} className={selectClass} value={week} onChange={(e) => setChosen(e.target.value)}>
-                    {withData.map((w) => (
-                      <option key={w.week} value={w.week}>
-                        {t("weekOption", {
-                          date: format.dateTime(new Date(`${w.week}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }),
-                          sessions: w.sessions,
-                        })}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <Button
-                  variant={result ? "outline" : "default"}
-                  size="sm"
-                  disabled={run.isPending}
-                  aria-busy={run.isPending || undefined}
-                  onClick={() => run.mutate()}
-                >
-                  {run.isPending ? (
-                    <Loader2Icon data-icon="inline-start" className="animate-spin" />
-                  ) : result ? (
-                    <RotateCcwIcon data-icon="inline-start" />
-                  ) : (
-                    <SparklesIcon data-icon="inline-start" />
-                  )}
-                  {run.isPending ? t("running") : result ? t("redo") : t("write")}
-                </Button>
-              </div>
-              <p className="text-muted-foreground text-xs">{t("privateNote")}</p>
-              {run.isError && <ApiMessage error={run.error} />}
-              {result && <Report result={result} />}
-            </div>
-          ) : (
-            <p className="text-muted-foreground text-sm">
-              <Link href="/settings/ai" className="text-primary underline underline-offset-4">
-                {t("addKey")}
-              </Link>
-            </p>
-          ))}
-      </CardContent>
-    </Card>
+    <AiCard
+      data-testid="team-report-card"
+      title={t("title")}
+      note={hasKey ? t("privateNote") : undefined}
+      actions={
+        keyStatus.data &&
+        (hasKey ? (
+          <>
+            <label htmlFor={weekId} className="sr-only">
+              {t("week")}
+            </label>
+            <select id={weekId} className={aiSelectClass} value={week} onChange={(e) => setChosen(e.target.value)}>
+                {withData.map((w) => (
+                  <option key={w.week} value={w.week}>
+                    {t("weekOption", {
+                      date: format.dateTime(new Date(`${w.week}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }),
+                      sessions: w.sessions,
+                    })}
+                  </option>
+                ))}
+              </select>
+            <AiButton
+              pending={run.isPending}
+              done={result !== null}
+              label={result ? t("redo") : t("write")}
+              pendingLabel={t("running")}
+              onClick={() => run.mutate()}
+            />
+          </>
+        ) : (
+          <AiKeyLink label={t("addKey")} />
+        ))
+      }
+    >
+      {hasKey && run.isError && <ApiMessage error={run.error} />}
+      {hasKey && result && <Report result={result} />}
+    </AiCard>
   );
 }

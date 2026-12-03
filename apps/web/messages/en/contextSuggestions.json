@@ -1,5 +1,5 @@
 {
-  "title": "Instruction file suggestions for agents (AI)",
+  "title": "Instruction file suggestions for agents",
   "range": "Time range",
   "days": "Last {days} days",
   "suggest": "Suggest instruction file changes",

@@ -37,9 +37,9 @@ export function rhythmSegments(turns: SessionTurn[], flagged: ReadonlySet<number
 }
 
 const TONE_CLASS: Record<RhythmTone, string> = {
-  finding: "bg-warning h-6",
-  error: "bg-destructive h-5",
-  prompt: "bg-primary h-4",
+  finding: "bg-destructive h-6",
+  error: "bg-destructive/45 h-5",
+  prompt: "bg-foreground/70 h-4",
   plain: "bg-muted-foreground/25 h-2.5",
 };
 
