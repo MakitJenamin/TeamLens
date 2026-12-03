@@ -484,7 +484,7 @@ function SessionRow({
   const href = `/projects/${projectId}/sessions/${s.id}`;
   return (
     <article
-      className={`min-w-0 rounded-xl border border-l-4 bg-card p-4 transition-colors hover:bg-muted/30 ${memberBorder(s.user.id)}`}
+      className={`relative min-w-0 rounded-xl border border-l-4 bg-card p-4 transition-colors hover:bg-muted/30 ${memberBorder(s.user.id)}`}
     >
       <div className="flex items-center gap-3">
         <MemberAvatar id={s.user.id} name={s.user.name} />
@@ -502,7 +502,7 @@ function SessionRow({
         <Link
           href={href}
           prefetch={false}
-          className="shrink-0 rounded-md border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          className="relative z-10 shrink-0 rounded-md border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
         >
           {t("list.openSession")}
         </Link>
@@ -511,7 +511,7 @@ function SessionRow({
         <Link
           href={href}
           prefetch={false}
-          className="line-clamp-2 break-words rounded hover:underline focus-visible:outline-2 focus-visible:outline-ring [overflow-wrap:anywhere]"
+          className="line-clamp-2 break-words rounded after:absolute after:inset-0 after:rounded-xl hover:underline focus-visible:outline-2 focus-visible:outline-ring [overflow-wrap:anywhere]"
         >
           {s.title ?? t("list.untitled")}
         </Link>
@@ -519,7 +519,7 @@ function SessionRow({
       {s.match && (
         <Link
           href={`${href}#turn-${s.match.turnSeq}`}
-          className="mt-2 block rounded bg-muted/50 p-2 text-xs break-words"
+          className="relative z-10 mt-2 block rounded bg-muted/50 p-2 text-xs break-words"
         >
           <span className="text-muted-foreground">
             {t("list.matchTurn", { seq: s.match.turnSeq })}{" "}
@@ -568,7 +568,7 @@ function SessionRow({
             aria-expanded={childrenOpen}
             aria-controls={childrenId}
             onClick={() => setChildrenOpen(!childrenOpen)}
-            className="flex items-center gap-1.5 rounded text-xs font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring"
+            className="relative z-10 flex items-center gap-1.5 rounded text-xs font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring"
           >
             {childrenOpen ? (
               <ChevronDownIcon className="size-3.5" />
@@ -579,7 +579,7 @@ function SessionRow({
             {t("list.children", { count: s.childCount })}
           </button>
           {childrenOpen && (
-            <div id={childrenId} className="mt-3 space-y-2 border-l pl-3">
+            <div id={childrenId} className="relative z-10 mt-3 space-y-2 border-l pl-3">
               {childQuery.isPending ? (
                 <p role="status" className="text-xs text-muted-foreground">
                   {t("detail.childLoading")}
