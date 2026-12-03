@@ -16,6 +16,7 @@ import type { AiResult, ContextSuggestionsResult, ContextSuggestionsSaved } from
 import {
   AlertCircleIcon,
   CheckIcon,
+  ChevronRightIcon,
   CopyIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -78,6 +79,21 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
+function Preview({ result }: { result: AiResult }) {
+  const t = useTranslations("contextSuggestions");
+  const r = result.result as unknown as ContextSuggestionsResult;
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="line-clamp-2 text-sm leading-relaxed break-words">{r.summary}</p>
+      {r.suggestions.length > 0 && (
+        <p className="text-muted-foreground truncate text-xs">
+          {t("suggestionCount", { count: r.suggestions.length })} · {r.suggestions.map((x) => x.title).join(" · ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Result({ projectId, result }: { projectId: string; result: AiResult }) {
   const t = useTranslations("contextSuggestions");
   const tProfile = useTranslations("profile");
@@ -86,7 +102,7 @@ function Result({ projectId, result }: { projectId: string; result: AiResult }) 
   return (
     <div className="flex flex-col gap-5" data-testid="context-result">
       <div className="flex flex-col gap-1">
-        <p className="text-sm leading-relaxed break-words">{r.summary}</p>
+        <p className="line-clamp-3 text-sm leading-relaxed break-words">{r.summary}</p>
         <p className="text-muted-foreground text-xs">
           {t("coverage", {
             sessions: r.instructionFiles.sessions,
@@ -101,30 +117,40 @@ function Result({ projectId, result }: { projectId: string; result: AiResult }) 
         <AiList>
           {r.suggestions.map((s) => (
             <AiListItem key={`${s.title}-${s.target}`} data-testid="context-suggestion">
-              <div className="flex items-start gap-2">
-                <h3 className="min-w-0 flex-1 text-sm font-medium break-words">
-                  {s.title}
-                  <span className="text-muted-foreground ml-2 font-mono text-xs font-normal">
+              <details className="group">
+                <summary className="hover:bg-muted/40 -mx-2 flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-1 [&::-webkit-details-marker]:hidden">
+                  <ChevronRightIcon
+                    className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-90"
+                    aria-hidden
+                  />
+                  <h3 className="min-w-0 flex-1 truncate text-sm font-medium">{s.title}</h3>
+                  <span className="text-muted-foreground shrink-0 font-mono text-xs">
                     {s.target === "both" ? t("targetBoth") : s.target}
                   </span>
-                </h3>
-                <CopyButton text={s.text} />
-              </div>
-              <pre className="bg-muted/50 rounded-md px-3 py-2 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
-                {s.text}
-              </pre>
-              <p className="text-muted-foreground text-sm break-words">{s.reason}</p>
-              <ul className="flex flex-col gap-0.5 text-xs">
-                {s.rules.map((rule) => (
-                  <li key={rule.ruleKey} className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-medium">{ruleName(rule.ruleKey)}</span>
-                    <SeverityText severity={rule.severity} label={tProfile(`patterns.severity.${rule.severity}`)} />
-                    <span className="text-muted-foreground">
-                      {t("ruleStats", { count: rule.count, sessions: rule.sessionCount, members: rule.memberCount })}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+                </summary>
+                <div className="flex flex-col gap-2 pt-2 pl-6">
+                  <div className="relative">
+                    <pre className="bg-muted/50 rounded-md py-2 pr-10 pl-3 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
+                      {s.text}
+                    </pre>
+                    <div className="absolute top-1 right-1">
+                      <CopyButton text={s.text} />
+                    </div>
+                  </div>
+                  <p className="text-muted-foreground text-xs break-words">{s.reason}</p>
+                  <ul className="flex flex-col gap-0.5 text-xs">
+                    {s.rules.map((rule) => (
+                      <li key={rule.ruleKey} className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="font-medium">{ruleName(rule.ruleKey)}</span>
+                        <SeverityText severity={rule.severity} label={tProfile(`patterns.severity.${rule.severity}`)} />
+                        <span className="text-muted-foreground">
+                          {t("ruleStats", { count: rule.count, sessions: rule.sessionCount, members: rule.memberCount })}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </details>
             </AiListItem>
           ))}
         </AiList>
@@ -220,8 +246,10 @@ export function ContextSuggestionsCard({ projectId }: { projectId: string }) {
           <AiKeyLink label={t("addKey")} />
         ))
       }
+      alert={hasKey && run.isError ? <ApiMessage error={run.error} /> : undefined}
+      openSignal={run.data?.id}
+      preview={hasKey && result ? <Preview result={result} /> : undefined}
     >
-      {hasKey && run.isError && <ApiMessage error={run.error} />}
       {hasKey && result && <Result projectId={projectId} result={result} />}
     </AiCard>
   );

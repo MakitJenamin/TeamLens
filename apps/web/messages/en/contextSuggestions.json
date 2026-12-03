@@ -32,5 +32,6 @@
     "not_found": "Data not found.",
     "network_error": "Could not reach the server.",
     "unknown": "Something went wrong running AI. Try again later."
-  }
+  },
+  "suggestionCount": "{count, plural, one {# suggestion} other {# suggestions}}"
 }

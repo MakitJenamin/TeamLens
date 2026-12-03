@@ -188,7 +188,7 @@ function Picks({ result }: { result: AiResult }) {
                 </a>
                 <span className="text-muted-foreground text-xs break-all">{repoName(pick.sourceUrl)}</span>
               </div>
-              <p className="text-muted-foreground text-sm break-words">{pick.description}</p>
+              <p className="text-muted-foreground line-clamp-2 text-sm break-words">{pick.description}</p>
               <p className="text-sm break-words">{pick.reason}</p>
             </AiListItem>
           ))}
@@ -246,8 +246,8 @@ export function CatalogSection({
           <AiKeyLink label={t("addKey")} />
         ))
       }
+      alert={hasKey && run.isError ? <AiError error={run.error} /> : undefined}
     >
-      {hasKey && run.isError && <AiError error={run.error} />}
       {hasKey && result && <Picks result={result} />}
       <div className="flex flex-col gap-3">
         <div>

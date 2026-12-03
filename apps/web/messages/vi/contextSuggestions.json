@@ -32,5 +32,6 @@
     "not_found": "Không tìm thấy dữ liệu.",
     "network_error": "Không kết nối được tới máy chủ.",
     "unknown": "Có lỗi khi chạy AI. Thử lại sau."
-  }
+  },
+  "suggestionCount": "{count} đề xuất"
 }

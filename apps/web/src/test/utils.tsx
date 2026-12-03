@@ -36,3 +36,11 @@ export function jsonResponse(body: unknown, status = 200): Response {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+/** Mở thẻ AI đang thu gọn (kết quả đã lưu mặc định chỉ hiện bản gọn). */
+export async function expandAiCard() {
+  const { screen } = await import("@testing-library/react");
+  const { default: userEvent } = await import("@testing-library/user-event");
+  const [toggle] = await screen.findAllByRole("button", { name: "Xem chi tiết" });
+  await userEvent.click(toggle);
+}

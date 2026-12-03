@@ -304,8 +304,21 @@ function Finder({ projectId }: { projectId: string }) {
           <AiKeyLink label={t("addKey")} />
         ))
       }
+      alert={hasKey && run.isError ? <ApiMessage error={run.error} /> : undefined}
+      openSignal={run.data?.id}
+      preview={
+        hasKey && parsed && parsed.candidates.length > 0 ? (
+          <ul className="flex flex-col gap-1 text-sm">
+            {parsed.candidates.map((c) => (
+              <li key={`${c.sessionId}-${c.turnSeq}`} className="flex items-baseline gap-2">
+                <span className="min-w-0 truncate font-medium">{c.title}</span>
+                <span className="text-muted-foreground shrink-0 text-xs">{c.userName}</span>
+              </li>
+            ))}
+          </ul>
+        ) : undefined
+      }
     >
-      {hasKey && run.isError && <ApiMessage error={run.error} />}
       {hasKey &&
         parsed &&
         (parsed.candidates.length === 0 ? (

@@ -59,6 +59,11 @@ function List({ title, items }: { title: string; items: string[] }) {
   );
 }
 
+function Preview({ result }: { result: AiResult }) {
+  const r = result.result as unknown as WeeklyReportResult;
+  return <p className="line-clamp-2 text-sm leading-relaxed break-words">{r.headline}</p>;
+}
+
 function Report({ projectId, result }: { projectId: string; result: AiResult }) {
   const t = useTranslations("weeklyReport");
   const r = result.result as unknown as WeeklyReportResult;
@@ -103,10 +108,10 @@ function Report({ projectId, result }: { projectId: string; result: AiResult }) 
                     {t("openTurn", { seq: e.turnSeq })}
                   </Link>
                 </div>
-                <pre className="bg-muted/50 rounded-md px-3 py-2 font-mono text-xs break-words whitespace-pre-wrap">
+                <pre className="bg-muted/50 line-clamp-3 rounded-md px-3 py-2 font-mono text-xs break-words whitespace-pre-wrap">
                   {e.excerpt}
                 </pre>
-                <p className="text-muted-foreground text-sm break-words">{e.comment}</p>
+                <p className="text-muted-foreground line-clamp-2 text-sm break-words">{e.comment}</p>
               </AiListItem>
             ))}
           </AiList>
@@ -190,8 +195,10 @@ export function WeeklyReportCard({
           <AiKeyLink label={t("addKey")} />
         ))
       }
+      alert={hasKey && run.isError ? <ApiMessage error={run.error} /> : undefined}
+      openSignal={run.data?.id}
+      preview={hasKey && result ? <Preview result={result} /> : undefined}
     >
-      {hasKey && run.isError && <ApiMessage error={run.error} />}
       {hasKey && result && <Report projectId={projectId} result={result} />}
     </AiCard>
   );

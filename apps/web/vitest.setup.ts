@@ -5,6 +5,11 @@ import { afterEach, vi } from "vitest";
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  try {
+    localStorage.clear();
+  } catch {
+    // jsdom không có storage thì thôi.
+  }
 });
 
 // jsdom không có matchMedia (sidebar dùng để phát hiện màn hình hẹp).

@@ -46,6 +46,11 @@ function ApiMessage({ error }: { error: unknown }) {
   );
 }
 
+function Preview({ result }: { result: AiResult }) {
+  const r = result.result as unknown as TeamReportResult;
+  return <p className="line-clamp-2 text-sm leading-relaxed break-words">{r.headline}</p>;
+}
+
 function Report({ result }: { result: AiResult }) {
   const t = useTranslations("teamReport");
   const tProfile = useTranslations("profile");
@@ -72,7 +77,7 @@ function Report({ result }: { result: AiResult }) {
                     {t("issueStats", { count: issue.count, members: issue.memberCount })}
                   </span>
                 </div>
-                <p className="text-muted-foreground text-sm break-words">{issue.comment}</p>
+                <p className="text-muted-foreground line-clamp-2 text-sm break-words">{issue.comment}</p>
               </AiListItem>
             ))}
           </AiList>
@@ -91,7 +96,7 @@ function Report({ result }: { result: AiResult }) {
                     </span>
                   )}
                 </div>
-                <p className="text-muted-foreground text-sm break-words">{m.comment}</p>
+                <p className="text-muted-foreground line-clamp-2 text-sm break-words">{m.comment}</p>
               </AiListItem>
             ))}
           </AiList>
@@ -180,8 +185,10 @@ export function TeamReportCard({ projectId, weeks }: { projectId: string; weeks:
           <AiKeyLink label={t("addKey")} />
         ))
       }
+      alert={hasKey && run.isError ? <ApiMessage error={run.error} /> : undefined}
+      openSignal={run.data?.id}
+      preview={hasKey && result ? <Preview result={result} /> : undefined}
     >
-      {hasKey && run.isError && <ApiMessage error={run.error} />}
       {hasKey && result && <Report result={result} />}
     </AiCard>
   );

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AiResult, WeeklyReportResult, WeeklyReportSaved } from "@teamlens/schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, renderWithProviders } from "@/test/utils";
+import { expandAiCard, jsonResponse, renderWithProviders } from "@/test/utils";
 import type { ProfileWeek } from "./profile-types";
 import { WeeklyReportCard } from "./weekly-report";
 
@@ -120,6 +120,7 @@ describe("WeeklyReportCard (B1)", () => {
   it("hiện báo cáo đã lưu của tuần đang chọn và tải lại khi đổi tuần", async () => {
     const requests = mockApi({ saved: { result: aiResult() } });
     renderCard();
+    await expandAiCard();
     expect(await screen.findByTestId("weekly-report")).toBeInTheDocument();
     expect(requests.find((r) => r.method === "GET" && r.path === URL_PATH)?.search).toContain("week=2026-11-23");
 
@@ -151,6 +152,7 @@ describe("WeeklyReportCard (B1)", () => {
       },
     });
     renderCard();
+    await expandAiCard();
     expect(await screen.findByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
     expect(screen.getByText("<b>đậm</b>")).toBeInTheDocument();
     expect(screen.getByText("<script>alert(1)</script>")).toBeInTheDocument();

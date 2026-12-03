@@ -40,5 +40,9 @@
   "deviceLink": {
     "install": "Cài tl",
     "join": "Kết nối máy"
+  },
+  "aiResult": {
+    "showMore": "Xem chi tiết",
+    "showLess": "Thu gọn"
   }
 }
