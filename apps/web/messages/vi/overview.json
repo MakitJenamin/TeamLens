@@ -1,5 +1,16 @@
 {
   "title": "Tổng quan project",
+  "coaching": {
+    "trend": "Xu hướng điểm theo tuần",
+    "category": "Nhóm điểm",
+    "findings": "Top 5 thói quen cần cải thiện",
+    "period": "8 tuần gần nhất",
+    "emptyScores": "Chưa có điểm trong khoảng này.",
+    "fewWeeks": "Mới có {count} tuần dữ liệu, chưa đủ để kết luận xu hướng.",
+    "scoredWeeks": "{count} tuần có điểm · Theo bộ quy tắc",
+    "week": "Tuần",
+    "score": "Điểm"
+  },
   "range": {
     "label": "Khoảng thời gian",
     "weeks": "{count} tuần gần nhất"
