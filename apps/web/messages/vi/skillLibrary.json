@@ -1,5 +1,6 @@
 {
   "title": "Thư viện skill",
+  "emptyGroup": "Project chưa có skill riêng.",
   "add": "Thêm skill",
   "search": "Tìm tên hoặc mô tả skill",
   "source": "Nguồn skill",

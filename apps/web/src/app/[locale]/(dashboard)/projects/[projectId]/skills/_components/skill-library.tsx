@@ -4,7 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RequestBody, ResponseBody } from "@teamlens/schema";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { BookOpenIcon, ExternalLinkIcon, PlusIcon } from "lucide-react";
+import {
+  BookOpenIcon,
+  ChevronDownIcon,
+  ExternalLinkIcon,
+  PlusIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -27,7 +32,9 @@ export function SkillLibrary({
   const client = useQueryClient();
   const [search, setSearch] = useState("");
   const [source, setSource] = useState("all");
-  const [limit, setLimit] = useState(24);
+  const [limit, setLimit] = useState(6);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const groupId = useId();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<CustomSkill | null>(null);
   const customKey = ["custom-skills", projectId];
@@ -73,6 +80,21 @@ export function SkillLibrary({
       (source === "all" || entry.source === source) &&
       `${entry.name} ${entry.description}`.toLocaleLowerCase().includes(needle),
   );
+  const groupSources = ["custom", ...sources].filter(
+    (key) =>
+      (source === "all" || source === key) &&
+      (!needle || entries.some((entry) => entry.source === key)),
+  );
+  const activeGroup =
+    openGroup ?? (needle || source !== "all" ? groupSources[0] : null);
+  const sourceLabel = (key: string) =>
+    key === "custom"
+      ? t("custom")
+      : key === "https://github.com/anthropics/skills"
+        ? "Anthropic"
+        : key === "https://github.com/github/awesome-copilot"
+          ? "GitHub Copilot"
+          : repoName(key);
   return (
     <section className="space-y-4" aria-label={t("title")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -102,7 +124,8 @@ export function SkillLibrary({
             setAdding(false);
             setSource("custom");
             setSearch("");
-            setLimit(24);
+            setLimit(6);
+            setOpenGroup(null);
           }}
           onCancel={() => setAdding(false)}
         />
@@ -114,7 +137,8 @@ export function SkillLibrary({
           value={search}
           onChange={(event) => {
             setSearch(event.target.value);
-            setLimit(24);
+            setLimit(6);
+            setOpenGroup(null);
           }}
           className="min-w-48 flex-1"
         />
@@ -123,7 +147,8 @@ export function SkillLibrary({
           value={source}
           onChange={(event) => {
             setSource(event.target.value);
-            setLimit(24);
+            setLimit(6);
+            setOpenGroup(null);
           }}
           className="h-8 max-w-full rounded-lg border bg-background px-2 text-sm"
         >
@@ -183,75 +208,116 @@ export function SkillLibrary({
           {t("empty")}
         </p>
       )}
-      <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {entries.slice(0, limit).map((entry) => (
-          <article
-            key={entry.key}
-            className="min-w-0 rounded-xl border bg-card p-4"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="break-words text-sm font-semibold [overflow-wrap:anywhere]">
-                {entry.name}
-              </h3>
-              <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                {entry.custom
-                  ? t("custom")
-                  : repoName(entry.source).split("/")[0]}
-              </span>
+      <div className="divide-y rounded-xl border bg-card">
+        {groupSources.map((key, index) => {
+          const items = entries.filter((entry) => entry.source === key);
+          const open = activeGroup === key;
+          const panelId = `${groupId}-${index}`;
+          return (
+            <div key={key}>
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={() => {
+                  setOpenGroup(open ? "__closed__" : key);
+                  setLimit(6);
+                }}
+                className="flex w-full items-center gap-3 rounded-xl p-4 text-left hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <ChevronDownIcon
+                  aria-hidden="true"
+                  className={`size-4 shrink-0 text-muted-foreground ${open ? "" : "-rotate-90"}`}
+                />
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                  {sourceLabel(key)}
+                </span>
+                <span className="rounded-md bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
+                  {items.length}
+                </span>
+              </button>
+              {open && (
+                <div id={panelId} className="space-y-3 px-4 pb-4">
+                  {items.length === 0 && (
+                    <p className="py-2 text-xs text-muted-foreground">
+                      {t("emptyGroup")}
+                    </p>
+                  )}
+                  <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    {items.slice(0, limit).map((entry) => (
+                      <article
+                        key={entry.key}
+                        className="min-w-0 rounded-xl border bg-card p-4"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="break-words text-sm font-semibold [overflow-wrap:anywhere]">
+                            {entry.name}
+                          </h3>
+                          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                            {entry.custom
+                              ? t("custom")
+                              : repoName(entry.source).split("/")[0]}
+                          </span>
+                        </div>
+                        <p className="mt-2 line-clamp-2 break-words text-xs leading-relaxed text-muted-foreground">
+                          {entry.description}
+                        </p>
+                        <details className="mt-3 text-xs">
+                          <summary className="w-fit cursor-pointer rounded font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring">
+                            {t("details")}
+                          </summary>
+                          <p className="mt-3 break-words text-muted-foreground">
+                            {entry.description}
+                          </p>
+                          {entry.custom && (
+                            <>
+                              <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted p-3 text-xs [overflow-wrap:anywhere]">
+                                {entry.custom.markdown}
+                              </pre>
+                              <DownloadSkill skill={entry.custom} />
+                            </>
+                          )}
+                          {entry.url && (
+                            <a
+                              href={entry.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-3 inline-flex items-center gap-1 text-primary underline underline-offset-4"
+                            >
+                              {t("github")}
+                              <ExternalLinkIcon className="size-3" />
+                            </a>
+                          )}
+                          {entry.custom && isLeader && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="mt-2 text-destructive"
+                              disabled={remove.isPending}
+                              onClick={() => setRemoving(entry.custom)}
+                            >
+                              {t("remove")}
+                            </Button>
+                          )}
+                        </details>
+                      </article>
+                    ))}
+                  </div>
+                  {items.length > limit && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setLimit(limit + 6)}
+                    >
+                      {t("more", { count: items.length - limit })}
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
-            <p className="mt-2 line-clamp-2 break-words text-xs leading-relaxed text-muted-foreground">
-              {entry.description}
-            </p>
-            <details className="mt-3 text-xs">
-              <summary className="w-fit cursor-pointer rounded font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring">
-                {t("details")}
-              </summary>
-              <p className="mt-3 break-words text-muted-foreground">
-                {entry.description}
-              </p>
-              {entry.custom && (
-                <>
-                  <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted p-3 text-xs [overflow-wrap:anywhere]">
-                    {entry.custom.markdown}
-                  </pre>
-                  <DownloadSkill skill={entry.custom} />
-                </>
-              )}
-              {entry.url && (
-                <a
-                  href={entry.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-flex items-center gap-1 text-primary underline underline-offset-4"
-                >
-                  {t("github")}
-                  <ExternalLinkIcon className="size-3" />
-                </a>
-              )}
-              {entry.custom && isLeader && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="mt-2 text-destructive"
-                  disabled={remove.isPending}
-                  onClick={() => setRemoving(entry.custom)}
-                >
-                  {t("remove")}
-                </Button>
-              )}
-            </details>
-          </article>
-        ))}
+          );
+        })}
       </div>
-      {entries.length > limit && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setLimit(limit + 24)}
-        >
-          {t("more", { count: entries.length - limit })}
-        </Button>
-      )}
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => {

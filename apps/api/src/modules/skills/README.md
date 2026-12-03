@@ -7,7 +7,7 @@
 - POST nhận đúng một trong `markdown` hoặc `url`. Nội dung tối đa 64 KiB UTF-8, có front matter đóng đủ, `name` dạng kebab-case và `description`. Từ chối mẫu secret mà bộ lọc hiện có nhận diện; không ghi nội dung vào log/audit. Tên trùng trong project trả `skill_exists`.
 - Link GitHub phải trỏ tới file `SKILL.md` công khai (`github.com/.../blob/.../SKILL.md` hoặc `raw.githubusercontent.com/.../SKILL.md`). Server chỉ đọc host raw của GitHub, không theo redirect; timeout 10 giây, giới hạn luồng đọc 64 KiB. Lưu bản sao tại thời điểm nhập, không tự đồng bộ hay cài đặt.
 - Audit `custom_skill.add|remove` chỉ chứa mã skill. Dữ liệu riêng được chia sẻ có chủ đích với project; không chứa prompt thành viên. Xóa project xóa skill theo; xóa người tạo chỉ bỏ tham chiếu người tạo.
-- Web có tìm kiếm tên/mô tả, lọc nguồn và xem thêm theo 24 mục; skill riêng xem nội dung và tải `SKILL.md`. Không chạy nội dung markdown như HTML hoặc mã.
+- Web có tìm kiếm tên/mô tả, lọc nguồn và xem thêm theo 6 mục; skill riêng xem nội dung và tải `SKILL.md`. Không chạy nội dung markdown như HTML hoặc mã.
 - Kiểm tra: `custom-skill-input.spec.ts`, `skill-library.e2e-spec.ts`, web `skill-library.test.tsx`; đã thử cả nhập nội dung, nhập GitHub thật và lưu qua tải lại trang trên DB local.
 
 Contract: `packages/schema/openapi/skills.yaml`. Thiết kế: [docs/AI_PLAN.md](../../../../../docs/AI_PLAN.md) mục 3.2.

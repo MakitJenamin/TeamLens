@@ -1,5 +1,6 @@
 {
   "title": "Skill library",
+  "emptyGroup": "This project has no custom skills yet.",
   "add": "Add skill",
   "search": "Search skill names or descriptions",
   "source": "Skill source",
