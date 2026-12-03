@@ -94,6 +94,8 @@ function mockApi(
 }
 beforeEach(() => {
   localStorage.clear();
+  // Các test dưới đây xem dòng thời gian; bảng theo người có test riêng ở cuối.
+  localStorage.setItem("teamlens:prompt-view", "list");
   sessionStorage.clear();
   window.history.replaceState(null, "", "/");
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
@@ -334,5 +336,37 @@ describe("Tổng quan prompt", () => {
     expect(
       screen.getByRole("button", { name: "Summarize prompts" }),
     ).toBeDisabled();
+  });
+  it("bảng theo người hiện prompt mới nhất của từng người, bấm tên thì lọc", async () => {
+    localStorage.removeItem("teamlens:prompt-view");
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.pathname.endsWith("llm-key")) return jsonResponse({ key: null });
+      if (url.pathname.endsWith("prompt-summary")) return jsonResponse({ result: null });
+      const members = [
+        { id: "m1", name: "An" },
+        { id: "m2", name: "Bình" },
+      ];
+      const userId = url.searchParams.get("userId");
+      return jsonResponse({
+        items: userId === "m2" ? [] : [prompt],
+        nextCursor: null,
+        members,
+      });
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<OverviewDashboard projectId="p1" viewerId="leader1" />);
+    const latest = await screen.findByRole("link", { name: prompt.text });
+    expect(latest).toHaveAttribute("href", "/projects/p1/sessions/s1#turn-52");
+    expect(await screen.findByText("—")).toBeInTheDocument();
+    expect(
+      fetch.mock.calls.some(([url]) => String(url).includes("userId=m2") && String(url).includes("limit=1")),
+    ).toBe(true);
+    expect(screen.getByRole("radio", { name: "Theo người" })).toHaveAttribute("aria-checked", "true");
+    await user.click(latest);
+    expect(screen.queryByLabelText("Chưa đọc")).not.toBeInTheDocument();
+    await user.click(screen.getAllByRole("button", { name: "Lọc prompt của Bình" }).at(-1)!);
+    expect(window.location.search).toContain("member=m2");
+    expect(screen.queryByRole("radio", { name: "Theo người" })).not.toBeInTheDocument();
   });
 });

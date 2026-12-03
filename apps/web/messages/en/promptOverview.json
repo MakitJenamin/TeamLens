@@ -36,5 +36,8 @@
   "collapseSession": "Collapse session",
   "allRead": "All prompts in these filters have been read.",
   "noUnreadLoaded": "All loaded prompts have been read.",
-  "loadUnread": "Find more unread prompts"
+  "loadUnread": "Find more unread prompts",
+  "view": "View",
+  "byMember": "By member",
+  "byTime": "By time"
 }

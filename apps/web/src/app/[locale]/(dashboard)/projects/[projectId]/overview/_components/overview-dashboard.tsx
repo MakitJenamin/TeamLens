@@ -25,6 +25,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { groupPrompts, promptKey } from "./reading-state";
 import { useReadingState } from "./use-reading-state";
 import { MemberAvatar, memberBorder } from "./member-avatar";
+import { MemberPromptBoard } from "./member-prompt-board";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -366,6 +367,21 @@ function ReadingDashboard({
   const { days, member, q, unread } = reading.filters;
   const [search, setSearch] = useState(q);
   const [today] = useState(() => new Date());
+  const [view, setView] = useState<"board" | "list">(() => {
+    try {
+      return localStorage.getItem(viewKey) === "list" ? "list" : "board";
+    } catch {
+      return "board";
+    }
+  });
+  const changeView = (next: "board" | "list") => {
+    setView(next);
+    try {
+      localStorage.setItem(viewKey, next);
+    } catch {
+      // Không lưu được thì chỉ nhớ trong lần xem này.
+    }
+  };
   const end = new Date(today);
   end.setHours(24, 0, 0, 0);
   const start = new Date(end.getTime() - days * 86_400_000);
@@ -397,6 +413,9 @@ function ReadingDashboard({
     ? []
     : (feed.data?.pages.flatMap((page) => page.items) ?? []);
   const members = feed.data?.pages[0]?.members ?? [];
+  // Bảng theo người chỉ dùng khi chưa lọc; lọc người, tìm hay chưa đọc thì xem dòng thời gian.
+  const board =
+    view === "board" && !member && !q && !unread && members.length > 0;
   const groups = groupPrompts(prompts).filter(
     (group) =>
       !unread || group.items.some((prompt) => !reading.read[promptKey(prompt)]),
@@ -537,7 +556,46 @@ function ReadingDashboard({
         />
       )}
       <section aria-label={t("recent")}>
-        <h2 className="mb-4 text-sm font-semibold">{t("recent")}</h2>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">{t("recent")}</h2>
+          {!member && !q && !unread && (
+            <div
+              role="radiogroup"
+              aria-label={t("view")}
+              className="bg-muted inline-flex rounded-lg p-0.5"
+            >
+              {(["board", "list"] as const).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  role="radio"
+                  aria-checked={view === item}
+                  onClick={() => changeView(item)}
+                  className="text-muted-foreground aria-checked:bg-background aria-checked:text-foreground rounded-md px-3 py-1 text-xs font-medium aria-checked:shadow-sm"
+                >
+                  {t(item === "board" ? "byMember" : "byTime")}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {board && (
+          <MemberPromptBoard
+            projectId={projectId}
+            viewerId={viewerId}
+            members={members}
+            from={filter.from}
+            to={filter.to}
+            read={reading.read}
+            onOpen={(prompt) => {
+              reading.markRead([prompt]);
+              reading.save();
+            }}
+            onMember={(id) => reading.changeFilters({ member: id })}
+          />
+        )}
+        {!board && (
+        <>
         {(feed.isPending || feed.isPlaceholderData) && (
           <div aria-busy="true" aria-label={t("loading")} className="space-y-8">
             {[1, 2, 3].map((i) => (
@@ -614,11 +672,14 @@ function ReadingDashboard({
                 : t("loadMore")}
           </Button>
         )}
+        </>
+        )}
       </section>
     </div>
   );
 }
 
+const viewKey = "teamlens:prompt-view";
 const subscribeHydration = () => () => {};
 /** Lưu trữ trình duyệt chỉ được đọc sau hydration, tách theo tài khoản và project. */
 export function OverviewDashboard({
