@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+    "/api/v1/projects/{projectId}/custom-skills/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate a private skill draft from a leader request
+         * @description Uses the caller's AI key on explicit action. Team prompts are excluded by default; when enabled, at most 8 redacted prompts from the last 30 days are included, capped at 600 characters each. A previous draft may be sent for revision. Saves a private skill_content AI result, never publishes a custom skill. Publishing requires createCustomSkill. Returns llm_key_missing before reading team prompts, no_team_prompts when none are available, and standard llm errors on failure.
+         */
+        post: operations["generateCustomSkillDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/skill-catalog": {
         parameters: {
             query?: never;
@@ -3922,6 +3944,21 @@ export interface components {
         RedactionPatternId: string;
     };
     responses: {
+        /** @description Body hoặc tham số không hợp lệ (`error`: `validation_error`). */
+        ValidationError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": "validation_error",
+                 *       "message": "Dữ liệu gửi lên không hợp lệ."
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Chưa đăng nhập hoặc phiên đã hết hạn (`error`: `unauthenticated`). */
         Unauthenticated: {
             headers: {
@@ -3947,21 +3984,6 @@ export interface components {
                  * @example {
                  *       "error": "forbidden",
                  *       "message": "Bạn không có quyền thực hiện thao tác này."
-                 *     }
-                 */
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description Body hoặc tham số không hợp lệ (`error`: `validation_error`). */
-        ValidationError: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "error": "validation_error",
-                 *       "message": "Dữ liệu gửi lên không hợp lệ."
                  *     }
                  */
                 "application/json": components["schemas"]["Error"];
@@ -4246,6 +4268,68 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    generateCustomSkillDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    requirement: string;
+                    /** @default false */
+                    useTeamPrompts?: boolean;
+                    previousMarkdown?: string;
+                    /**
+                     * @default vi
+                     * @enum {string}
+                     */
+                    locale?: "vi" | "en";
+                };
+            };
+        };
+        responses: {
+            /** @description Private draft, not published */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        description: string;
+                        markdown: string;
+                        promptsUsed: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description llm_key_missing or no_team_prompts */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description llm_bad_output or other llm provider errors */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     browseSkillCatalog: {
         parameters: {
             query?: never;

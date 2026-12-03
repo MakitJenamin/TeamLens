@@ -78,6 +78,8 @@ tags:
     description: Thư viện prompt mẫu của project (leader duyệt, thành viên xem).
 
 paths:
+  /api/v1/projects/{projectId}/custom-skills/draft:
+    $ref: './skill-library.yaml#/paths/~1api~1v1~1projects~1{projectId}~1custom-skills~1draft'
   /api/v1/skill-catalog:
     $ref: './skill-library.yaml#/paths/~1api~1v1~1skill-catalog'
   /api/v1/projects/{projectId}/custom-skills:
