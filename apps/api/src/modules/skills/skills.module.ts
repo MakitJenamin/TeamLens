@@ -4,6 +4,7 @@ import {
 } from './skill-library.controller.js';
 import { CustomSkillsService } from './custom-skills.service.js';
 import { CustomSkillDraftService } from './custom-skill-draft.service.js';
+import { MemberSkillHabitsService } from './member-skill-habits.service.js';
 import { Module } from '@nestjs/common';
 import { LlmModule } from '../llm/llm.module.js';
 import { SkillCatalogController } from './skill-catalog.controller.js';
@@ -30,6 +31,7 @@ import { SkillsService } from './skills.service.js';
     SkillsCatalogAiController,
   ],
   providers: [
+    MemberSkillHabitsService,
     CustomSkillDraftService,
     CustomSkillsService,
     SkillsService,

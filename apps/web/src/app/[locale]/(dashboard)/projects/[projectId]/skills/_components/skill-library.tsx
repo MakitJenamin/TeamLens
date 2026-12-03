@@ -27,9 +27,11 @@ const TEMPLATE = "---\nname: my-skill\ndescription: \n---\n\n";
 export function SkillLibrary({
   projectId,
   isLeader,
+  members = [],
 }: {
   projectId: string;
   isLeader: boolean;
+  members?: { id: string; name: string }[];
 }) {
   const t = useTranslations("skillLibrary");
   const client = useQueryClient();
@@ -144,6 +146,7 @@ export function SkillLibrary({
       {drafting && isLeader && (
         <CustomSkillDraft
           projectId={projectId}
+          members={members}
           onCancel={() => setDrafting(false)}
           onSaved={() => {
             setDrafting(false);

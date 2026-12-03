@@ -2,6 +2,8 @@
 
 ## Skill Finder — thư viện và skill riêng (2026-12-03)
 
+- Từ thói quen thành viên: chọn đúng một người và 7/30/90 ngày, bấm phân tích để nhận tối đa 3 gợi ý kèm session dẫn chứng. Chỉ đọc prompt của người đó trong project hiện tại; tạo draft từ kết quả riêng của người bấm, không trộn prompt cả team. Đổi người/khoảng thời gian xóa gợi ý và draft; chọn gợi ý rồi tạo, chỉnh và lưu qua luồng custom skill hiện có.
+
 - Tạo skill bằng AI: leader nhập yêu cầu, chọn tham khảo team nếu muốn, nhận bản nháp riêng qua `custom-skills/draft`. Chỉ khi bấm lưu mới xuất bản vào `custom_skills`. Bản nháp dùng key BYO và schema JSON, tùy chọn team giới hạn 8 prompt/30 ngày/600 ký tự; có audit và xóa bản nháp dẫn xuất khi xóa chủ prompt. Web hỗ trợ yêu cầu chỉnh sửa, sửa Markdown trực tiếp và tải file; nhập skill thủ công/link vẫn giữ riêng.
 
 - Trang Skill Finder đọc catalog trực tiếp không qua AI, có tìm kiếm và lọc nguồn. Mỗi nguồn lỗi được báo riêng; các nguồn đọc được vẫn hiển thị. Catalog giữ cache 6 giờ và giới hạn 600 file/nguồn như trước.

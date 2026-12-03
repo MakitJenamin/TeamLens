@@ -14,6 +14,10 @@ import { LeaderOnly, ProjectAccess } from '../access/access.guards.js';
 import { SkillCatalogService } from './skill-catalog.service.js';
 import { CustomSkillsService } from './custom-skills.service.js';
 import {
+  habitInput,
+  MemberSkillHabitsService,
+} from './member-skill-habits.service.js';
+import {
   CustomSkillDraftService,
   draftInput,
 } from './custom-skill-draft.service.js';
@@ -41,7 +45,19 @@ export class CustomSkillsController {
     @Inject(CustomSkillsService) private readonly skills: CustomSkillsService,
     @Inject(CustomSkillDraftService)
     private readonly drafts: CustomSkillDraftService,
+    @Inject(MemberSkillHabitsService)
+    private readonly habits: MemberSkillHabitsService,
   ) {}
+  @Post('habits')
+  @LeaderOnly()
+  @HttpCode(200)
+  analyzeHabits(
+    @CurrentUser() user: AuthUser,
+    @Param('projectId') projectId: string,
+    @Body({ schema: habitInput }) body: z.infer<typeof habitInput>,
+  ) {
+    return this.habits.analyze(user, projectId, body);
+  }
   @Post('draft')
   @LeaderOnly()
   @HttpCode(200)
