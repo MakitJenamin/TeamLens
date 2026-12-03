@@ -8,7 +8,7 @@ Mỗi người **sở hữu trọn một nhóm tính năng từ CLI tới DB t�
 - **Mỗi người tự test được phần mình** nhờ dữ liệu seed, server local (`pnpm dev`), `tl join http://localhost:3000/i/seed-invite-teamlens` (link mời có sẵn trong seed) và file mẫu `packages/schema/examples/`. Mỗi ô có dòng "Tự test" ghi cách làm.
 - **Mỗi task là một nhánh** `feat/<mã>-<tên-ngắn>` (ví dụ `feat/m1.3-claude-adapter`) và một PR; CI phải xanh cả `validate` và `rust-windows` mới merge.
 
-## Trạng thái (cập nhật 2026-11-30)
+## Trạng thái (cập nhật 2026-12-03)
 
 | Mốc | Trạng thái | Ghi chú |
 | --- | --- | --- |
@@ -21,7 +21,29 @@ Mỗi người **sở hữu trọn một nhóm tính năng từ CLI tới DB t�
 | Mốc 5 · Cài đặt và phát hành | ✅ xong | Nghiệm thu SPEC 12.3 đạt 8/8 ngày 2026-11-29 (xem dưới). Người 1 xong M5.1 (#81), M5.2 (#83, #85), M5.3 (#82, #84); đã phát hành `tl` 0.2.0 (#87) đến 0.3.0 (#111), 0.4.0 có `tl mcp`, bản mới nhất 0.5.0 (#212, #213) có bước cài TeamLens MCP vào agent trong `tl join` và `tl mcp install`. Sau nghiệm thu: dựng server bằng `./setup.sh` (#210), README hướng dẫn VPS, thành viên, dev (#211). M5.4 do Người 1 làm thay (#106). M5.5 (#152) và M5.6 (#153) leader làm thay Người 2, contract #151 |
 | Mốc 6 · Tính năng AI và MCP | ✅ xong | Nghiệm thu M6.17 đạt ngày 2026-11-29 (xem dưới); `get_leaderboard` (#178, #179) leader làm thay Người 3; thêm lựa chọn DeepSeek (#181). Người 1 xong M6.0 (#97, #98), M6.1 (#99, #101), M6.2 (#103, #104), M6.5 + M6.6 (#102). Người 3 xong M6.3 (#112, #113), M6.4 (#115), M6.15 (#117, #118), M6.16 (#120, #121, #122), M6.11 (#124, #125), M6.12 (#127, #128), M6.13 (#130, #131), M6.14 (#133, #134), xong hết phần của Người 3 ở Mốc 6. Người 2 xong M6.7 (#167), M6.8 (#169, #170), M6.9 (#172, #173), M6.10 (#175, #176), xong hết phần của Người 2 ở Mốc 6. Thiết kế: [AI_PLAN.md](AI_PLAN.md) |
 
-**Việc nên làm tiếp theo:** Phase 1 và Mốc 6 đã xong, không còn việc mở. Bước tiếp theo là Phase 2 của SPEC (adapter Copilot, Antigravity, WSL, macOS/Linux), cần lên kế hoạch và chia task như các mốc trước.
+**Việc nên làm tiếp theo:** xem "Việc còn mở trước khi nộp" ở mục ngay dưới.
+
+### Thay đổi ngày 2026-12-01 → 12-03
+
+| PR | Nội dung |
+| --- | --- |
+| #229 | README khai báo công nghệ, tài sản có sẵn, công cụ AI, nguồn dữ liệu (đề thi yêu cầu) |
+| #230–#246, #248 | Bộ đọc thêm Antigravity, Copilot (VS Code, CLI), Hermes, Kilo Code, Kiro; `tl mcp install` cho các agent này; phát hành `tl` 0.7.0 |
+| #247 | Rule nhận lệnh shell của Copilot VS Code (`run_in_terminal`), Antigravity (`run_command`/`CommandLine`), Hermes (`terminal`), Kiro (`execute_pwsh`); trước đó chạy test vẫn bị `no-test-after-edit`. **Sau khi deploy phải bấm Chấm lại** |
+| #251 | Thêm 13 rule chuyển thể từ microsoft/ai-engineering-coach, tổng 37. Bật sẵn `session-drift`, `mcp-tool-bloat`, `low-markdown-ratio`; 10 rule còn lại tắt sẵn ([RULES.md](RULES.md) mục 3.6). **Sau khi deploy phải bấm Chấm lại**; điểm một số người sẽ giảm |
+
+Đã thử ngày 02/12 trên máy dev: mọi tính năng AI chạy được với LLM thật (DeepSeek, dữ liệu giả); leader tạo project mới, mời thành viên, dữ liệu tách riêng giữa các project.
+
+### Việc còn mở trước khi nộp
+
+| Việc | Chi tiết |
+| --- | --- |
+| AI chép mã nội bộ vào câu chữ | Thấy với DeepSeek ở B1, B2, C3, S3: `m2`, `r1`, `w1`, `correction_loop`... Cần dặn trong prompt và thay mã ở server trước khi lưu |
+| Văn bản đồng ý và README lỗi thời | Vẫn ghi chỉ gửi session Claude Code, Codex trong khi đã có 8 agent. Sửa thì phải tăng `CONSENT_TEXT_VERSION`; nên làm trước khi deploy |
+| `yolo-mode` lệch giữa các agent | Chỉ Claude Code, Codex ghi chế độ bypass, và bắt cả lệnh vô hại. Đề xuất chỉ bắt lệnh nguy hiểm (chưa chốt) |
+| Leader thêm thành viên bằng tay | Theo mã `sync/scan.rs`, máy của họ chưa gửi session project đó cho tới khi chạy `tl join` bằng link mời của project; giao diện chưa báo (chưa thử trên máy thật) |
+| Tạo project khó tìm | Có ở Quản trị nhưng bị thu gọn; ô chọn project chưa có nút tạo |
+| Tốc độ chấm điểm | Đo được khoảng 0,5 session/giây (272 session mất 9 phút). Chuẩn bị dữ liệu demo sớm |
 
 ### Nghiệm thu giao diện trên Chrome ngày 2026-11-29
 

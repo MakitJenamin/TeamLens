@@ -86,3 +86,7 @@ Thứ tự tín hiệu:
 **Giới hạn đã biết:** vì không đọc được file hướng dẫn thật nên AI không biết file đã có sẵn nội dung gì (có thể đề xuất điều đã có); agent áp dụng qua MCP là bước đối chiếu với file thật.
 
 Test: `context-suggestions-prompts.spec.ts` (đầu vào không có id, chuẩn hóa), `test/context-suggestions.e2e-spec.ts` (ngưỡng lặp lại, chỉ session gốc trong khoảng, đoạn trích chỉ từ prompt người dùng, thống kê file, audit, ghi đè, lỗi, xóa người).
+
+## Rule chuyển thể thêm (13)
+
+`coach-session-rules.ts` (2 rule session, dùng signal `workDrift`, `toolSprawl`) và `coach-weekly-rules.ts` (11 rule tuần, mỗi `metric` một hàm trong `evaluators`). Rule có `enabled: false` được `installDefaultRules` cài ở trạng thái tắt; DB đã có rule thì giữ nguyên. Sau khi triển khai, session cũ chỉ có finding mới khi leader bấm **Chấm lại**. Danh mục và giới hạn ở `docs/RULES.md` mục 3.6.

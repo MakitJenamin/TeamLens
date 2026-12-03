@@ -50,6 +50,7 @@ export async function installDefaultRules(db: Database) {
         key: definition.key,
         category: definition.category,
         severity: definition.severity,
+        enabled: definition.enabled ?? true,
         definition,
       })),
     )
@@ -77,6 +78,8 @@ export function scoreSession(db: Database, sessionId: string) {
             text: turns.text,
             model: turns.model,
             interrupted: turns.interrupted,
+            reasoningEffort: turns.reasoningEffort,
+            usage: sql<RuleTurn['usage']>`${turns.usage}`,
             tool: sql<RuleTurn['tool']>`${turns.tool}`,
             diff: sql<RuleTurn['diff']>`${turns.diff}`,
           })
@@ -151,6 +154,7 @@ export function scoreSession(db: Database, sessionId: string) {
     const hits = evaluateSession(
       {
         parentSourceId: null,
+        agent: session.agent,
         permissionMode: session.permissionMode,
         instructionFiles: session.instructionFiles,
         turns: turnRows,
@@ -189,7 +193,12 @@ export function scoreSession(db: Database, sessionId: string) {
       })),
     );
     const group = await tx
-      .select({ id: sessions.id, turnCount: sessions.turnCount })
+      .select({
+        id: sessions.id,
+        turnCount: sessions.turnCount,
+        agent: sessions.agent,
+        permissionMode: sessions.permissionMode,
+      })
       .from(sessions)
       .where(
         and(
@@ -212,12 +221,27 @@ export function scoreSession(db: Database, sessionId: string) {
         model: turns.model,
         interrupted: turns.interrupted,
         ts: turns.ts,
+        reasoningEffort: turns.reasoningEffort,
+        usage: sql<RuleTurn['usage']>`${turns.usage}`,
+        // Rule tuần chỉ cần tên tool.
+        tool: sql<
+          RuleTurn['tool']
+        >`case when ${turns.tool} is null then null else jsonb_build_object('name', ${turns.tool}->>'name') end`,
         diff: sql<RuleTurn['diff']>`${turns.diff} - 'patch'`,
       })
       .from(turns)
       .where(inArray(turns.sessionId, ids));
     const inputs = new Map<string, WeekSession & { turns: RuleTurn[] }>(
-      ids.map((id) => [id, { id, parentSourceId: null, turns: [] }]),
+      group.map((g) => [
+        g.id,
+        {
+          id: g.id,
+          parentSourceId: null,
+          agent: g.agent,
+          permissionMode: g.permissionMode,
+          turns: [],
+        },
+      ]),
     );
     for (const row of weekTurns)
       inputs.get(row.id)!.turns.push({ ...row, ts: row.ts.toISOString() });

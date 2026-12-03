@@ -41,8 +41,27 @@
   "thresholdNumbers": "Ngưỡng",
   "invalidNumber": "Ngưỡng phải là số.",
   "threshold": {
+    "abandon-sessions": {
+      "maxAbandonRate": "Tỉ lệ session một prompt tối đa (0–1)",
+      "minSample": "Xét khi có từ (session)"
+    },
+    "agent-mode-for-asks": {
+      "maxMessageLength": "Prompt ngắn khi dưới (ký tự)",
+      "minSample": "Xét khi có từ (prompt)",
+      "maxRatio": "Tỉ lệ tối đa (0–1)"
+    },
+    "cache-hit-starvation": {
+      "minPromptTokens": "Ngữ cảnh lớn từ (token)",
+      "minSample": "Xét khi có từ (lượt)",
+      "minCacheRate": "Tỉ lệ cache tối thiểu (0–1)"
+    },
     "edit-churn": {
       "min": "Số lần sửa cùng một file"
+    },
+    "excessive-file-context": {
+      "minFiles": "Nhiều file từ",
+      "minOutliers": "Số prompt vi phạm tối thiểu",
+      "maxRatio": "Tỉ lệ tối thiểu (0–1)"
     },
     "high-interruption": {
       "maxRate": "Tỉ lệ prompt bị ngắt tối đa (0–1)"
@@ -62,8 +81,20 @@
       "minChars": "Xét prompt dài từ (ký tự)",
       "constraintRate": "Tỉ lệ có ràng buộc tối thiểu (0–1)"
     },
+    "low-markdown-ratio": {
+      "minTotalLoc": "Xét khi thêm từ (dòng)",
+      "markdownRatio": "Tỉ lệ tài liệu tối thiểu (0–1)"
+    },
+    "mcp-tool-bloat": {
+      "min": "Số loại tool"
+    },
     "mega-session": {
       "min": "Số prompt trong một session"
+    },
+    "model-overreliance": {
+      "maxTopModelRate": "Tỉ lệ một model tối đa (0–1)",
+      "minModels": "Số model coi là đủ",
+      "minSample": "Xét khi có từ (prompt)"
     },
     "no-acceptance-criteria": {
       "minPrompts": "Xét khi có từ (session)",
@@ -74,6 +105,16 @@
     },
     "no-instruction-file": {
       "min": "Số file hướng dẫn tối thiểu"
+    },
+    "no-plan-mode": {
+      "minPrompts": "Xét khi có từ (prompt)"
+    },
+    "no-skills": {
+      "minReqs": "Xét khi có từ (prompt)"
+    },
+    "no-slash-commands": {
+      "minReqs": "Xét khi có từ (prompt)",
+      "minRate": "Tỉ lệ lệnh slash tối thiểu (0–1)"
     },
     "no-spec-first": {
       "specRate": "Tỉ lệ nhắc spec tối thiểu (0–1)",
@@ -88,6 +129,10 @@
     },
     "premium-for-trivial": {
       "maxChars": "Câu hỏi ngắn khi dưới (ký tự)",
+      "maxRatio": "Tỉ lệ tối đa (0–1)"
+    },
+    "reasoning-effort-overuse": {
+      "minSample": "Xét khi có từ (prompt)",
       "maxRatio": "Tỉ lệ tối đa (0–1)"
     },
     "repeated-compaction": {
@@ -106,6 +151,10 @@
     "same-test-failing": {
       "min": "Số lần cùng lệnh lỗi"
     },
+    "session-drift": {
+      "min": "Số loại việc khác nhau",
+      "minPrompts": "Xét khi có từ (prompt)"
+    },
     "speed-accept": {
       "minLoc": "Diff lớn từ (dòng)",
       "maxGapSec": "Phản hồi nhanh khi dưới (giây)",
@@ -117,6 +166,12 @@
     },
     "vague-followup": {
       "min": "Số prompt mơ hồ"
+    },
+    "verbose-output": {
+      "minCompletionTokens": "Trả lời dài từ (token)",
+      "maxMessageLength": "Prompt ngắn khi dưới (ký tự)",
+      "minSample": "Xét khi có từ (prompt)",
+      "maxRatio": "Tỉ lệ tối đa (0–1)"
     },
     "vibe-coding": {
       "min": "Số dòng diff",
