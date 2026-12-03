@@ -2,6 +2,12 @@
 
 ## Thư viện skill và skill riêng
 
+- `POST /api/v1/projects/{projectId}/custom-skills/draft`: leader nhập yêu cầu (10–4000 ký tự), tùy chọn bản nháp trước để chỉnh sửa và `useTeamPrompts` (mặc định false). Gọi qua `LlmService`, key của người bấm; không tự xuất bản.
+- Khi bật tham khảo team: chọn tối đa 8 prompt gốc trong 30 ngày, ưu tiên khớp từ khóa yêu cầu, tối đa 600 ký tự/prompt, bỏ slash command và che secret lại trước khi gửi. Thiếu key được chặn trước truy vấn prompt; không có prompt trả `no_team_prompts`. Ghi audit `custom_skill.ai` với số lượng, không ghi nội dung.
+- Đầu ra ép JSON và kiểm schema/secret, chuẩn hóa thành `SKILL.md`; lưu riêng trong `ai_results` với kind `skill_content`, subject `project`, prompt version `custom_skill_draft@1`. Mã chủ prompt được lưu để xóa bản nháp khi xóa dữ liệu thành viên. Chỉnh sửa giữ lại mã nguồn của bản nháp trước. Khi leader bấm lưu mới gọi API custom skill có sẵn, chia sẻ nội dung đã duyệt với project.
+- Web có nút chính “Tạo skill bằng AI”, mặc định không tham khảo team, xem/sửa nội dung, yêu cầu AI chỉnh lại, tải file hoặc lưu. Đổi tùy chọn tham khảo team xóa bản nháp trong form để không gửi lại dữ liệu team ngoài lựa chọn hiện tại. “Nhập skill có sẵn” giữ cả dán nội dung và link GitHub.
+- Kiểm thử luồng AI dùng adapter giả, không gọi provider tính phí: quyền leader, thiếu key, không có prompt, mặc định không gửi team, có opt-in, chỉnh sửa, không tự xuất bản, lỗi schema, audit và xóa dữ liệu dẫn xuất.
+
 - `GET /api/v1/skill-catalog`: duyệt trực tiếp các nguồn đang bật, không cần key AI. Dùng lại cache catalog; trả `failedSources` khi một nguồn lỗi để giao diện vẫn hiện nguồn đọc được. Giữ giới hạn hiện có 600 file mỗi nguồn.
 - `GET|POST /api/v1/projects/{projectId}/custom-skills`, `DELETE .../{skillId}`: skill riêng lưu ở bảng `custom_skills` (migration `0012`). Leader thêm/xóa, thành viên trong project xem và tải. Không đưa skill riêng vào gợi ý AI tự động.
 - POST nhận đúng một trong `markdown` hoặc `url`. Nội dung tối đa 64 KiB UTF-8, có front matter đóng đủ, `name` dạng kebab-case và `description`. Từ chối mẫu secret mà bộ lọc hiện có nhận diện; không ghi nội dung vào log/audit. Tên trùng trong project trả `skill_exists`.

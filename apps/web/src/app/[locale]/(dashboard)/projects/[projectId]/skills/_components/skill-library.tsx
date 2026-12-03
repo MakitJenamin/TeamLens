@@ -1,5 +1,8 @@
 "use client";
 
+import { CustomSkillDraft } from "./custom-skill-draft";
+import { SparklesIcon } from "lucide-react";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RequestBody, ResponseBody } from "@teamlens/schema";
 import { useId, useState } from "react";
@@ -36,6 +39,8 @@ export function SkillLibrary({
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const groupId = useId();
   const [adding, setAdding] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+  const draftText = useTranslations("skillDraft");
   const [removing, setRemoving] = useState<CustomSkill | null>(null);
   const customKey = ["custom-skills", projectId];
   const catalog = useQuery({
@@ -106,17 +111,49 @@ export function SkillLibrary({
           </span>
         </h2>
         {isLeader && (
-          <Button
-            size="sm"
-            variant="outline"
-            aria-expanded={adding}
-            onClick={() => setAdding(!adding)}
-          >
-            <PlusIcon className="size-4" />
-            {t("add")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              className="bg-foreground text-background hover:bg-foreground/85"
+              disabled={drafting}
+              aria-expanded={drafting}
+              onClick={() => {
+                setDrafting(!drafting);
+                setAdding(false);
+              }}
+            >
+              <SparklesIcon className="size-4" />
+              {draftText("title")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={drafting}
+              aria-expanded={adding}
+              onClick={() => {
+                setAdding(!adding);
+                setDrafting(false);
+              }}
+            >
+              <PlusIcon className="size-4" />
+              {t("add")}
+            </Button>
+          </div>
         )}
       </div>
+      {drafting && isLeader && (
+        <CustomSkillDraft
+          projectId={projectId}
+          onCancel={() => setDrafting(false)}
+          onSaved={() => {
+            setDrafting(false);
+            setSource("custom");
+            setSearch("");
+            setLimit(6);
+            setOpenGroup(null);
+          }}
+        />
+      )}
       {adding && isLeader && (
         <AddSkill
           projectId={projectId}
