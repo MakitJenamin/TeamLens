@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MonitorIcon, UserPlusIcon } from "lucide-react";
+import { ChevronRightIcon, TriangleAlertIcon, UserPlusIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -15,6 +15,7 @@ import { api } from "@/lib/api/client";
 import type { User } from "@/lib/api/types";
 import { osLabel } from "@/lib/os-label";
 import { MergeUser } from "../../../../admin/merge-user";
+import { MemberAvatar } from "../../overview/_components/member-avatar";
 import { deviceBadge, isRecentJoin, RECENT_JOIN_DAYS } from "./device-status";
 
 export const memberStatusKey = (projectId: string) => ["projects", projectId, "member-status"] as const;
@@ -50,6 +51,9 @@ export function MembersPanel({ projectId, currentUserId, initialData, users }: P
   const newestCli = items
     .flatMap((m) => m.devices.map((d) => d.cliVersion))
     .reduce((newest, v) => (compareVersions(v, newest) > 0 ? v : newest), "0");
+  const outdatedCount = items
+    .flatMap((m) => m.devices)
+    .filter((d) => !d.revokedAt && compareVersions(d.cliVersion, newestCli) < 0).length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -88,6 +92,13 @@ export function MembersPanel({ projectId, currentUserId, initialData, users }: P
         <h2 id="members-list" className="text-lg font-semibold">
           {t("list.title", { count: items.length })}
         </h2>
+        {outdatedCount > 0 && (
+          <p className="text-warning flex items-center gap-2 text-sm">
+            <TriangleAlertIcon className="size-4 shrink-0" aria-hidden />
+            {t("outdatedSummary", { count: outdatedCount, version: newestCli })}
+          </p>
+        )}
+        <div className="grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">
         {items.map((member) => (
           <MemberCard
             key={member.userId}
@@ -101,6 +112,7 @@ export function MembersPanel({ projectId, currentUserId, initialData, users }: P
             newestCli={newestCli}
           />
         ))}
+        </div>
       </section>
     </div>
   );
@@ -140,43 +152,45 @@ function MemberCard({
 
   return (
     <Card id={`member-${member.userId}`} aria-label={member.name} size="sm" className="scroll-mt-4">
-      <CardContent className="grid items-start gap-3 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,1.5fr)_auto]">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`/projects/${projectId}/members/${member.userId}`}
-              className="text-base font-medium underline-offset-4 hover:underline"
-            >
-              {member.name}
-            </Link>
-            <Badge variant={member.role === "leader" ? "default" : "secondary"}>{t(`role.${member.role}`)}</Badge>
-            {showNew && <Badge variant="outline">{t("newBadge")}</Badge>}
-          </div>
-          <p className="text-muted-foreground flex flex-wrap gap-x-3 text-sm">
-            <span>
+      <CardContent className="flex flex-col gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <MemberAvatar id={member.userId} name={member.name} />
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <Link
+                href={`/projects/${projectId}/members/${member.userId}`}
+                className="truncate font-semibold underline-offset-4 hover:underline"
+              >
+                {member.name}
+              </Link>
+              {member.role === "leader" && <Badge>{t("role.leader")}</Badge>}
+              {showNew && <Badge variant="outline">{t("newBadge")}</Badge>}
+            </div>
+            <p className="text-muted-foreground truncate text-xs" title={member.email ?? undefined}>
               {member.lastSessionAt ? t("lastSession", { date: date(member.lastSessionAt) }) : t("noSession")}
-            </span>
-            <span>{t("joinedOn", { date: date(member.joinedAt) })}</span>
-            {member.email && <span>{member.email}</span>}
-          </p>
+              {member.email ? ` · ${member.email}` : ""}
+            </p>
+          </div>
         </div>
         {member.devices.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("noDevices")}</p>
         ) : (
-          <ul aria-label={t("devices")} className="min-w-0 divide-y rounded-lg border">
+          <ul aria-label={t("devices")} className="divide-y rounded-lg border">
             {member.devices.map((device) => (
               <DeviceRow key={device.id} projectId={projectId} device={device} now={now} newestCli={newestCli} />
             ))}
           </ul>
         )}
         {!isSelf && (
-          <details className="lg:justify-self-end">
-            <summary className="hover:bg-muted w-fit cursor-pointer rounded-lg border px-3 py-1.5 text-sm">
+          <details className="group">
+            <summary className="text-muted-foreground hover:text-foreground flex w-fit cursor-pointer list-none items-center gap-1 text-xs font-medium [&::-webkit-details-marker]:hidden">
+              <ChevronRightIcon className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
               {t("actions")}
             </summary>
             <div className="mt-2 flex flex-wrap items-start gap-2">
               <Button
                 variant="ghost"
+                size="sm"
                 className="text-destructive hover:text-destructive"
                 disabled={remove.isPending}
                 onClick={() => setConfirmRemove(true)}
@@ -239,39 +253,51 @@ function DeviceRow({
     onError: (error) => toast.error(error.message),
   });
 
+  // Màu chấm và chữ trạng thái: đang chạy xanh, rút đồng ý đỏ, lâu không thấy vàng, còn lại xám.
+  const tone =
+    badge.key === "online"
+      ? "text-success"
+      : badge.key === "consentRevoked"
+        ? "text-destructive"
+        : stale
+          ? "text-warning"
+          : "text-muted-foreground";
   return (
-    <li aria-label={device.name} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-      <div className="flex min-w-0 items-center gap-2">
-        <MonitorIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{device.name}</p>
-          <p className="text-muted-foreground text-xs">
-            {osLabel(device.os)} · tl {device.cliVersion}
-          </p>
-        </div>
+    <li aria-label={device.name} className="flex min-w-0 items-center gap-2 px-3 py-2">
+      <span className={`size-2 shrink-0 rounded-full bg-current ${tone}`} aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium" title={device.name}>
+          {device.name}
+        </p>
+        <p className="text-muted-foreground truncate text-xs">
+          {osLabel(device.os)} ·{" "}
+          <span className={outdated ? "text-warning" : undefined} title={outdated ? t("outdated") : undefined}>
+            tl {device.cliVersion}
+          </span>
+        </p>
       </div>
-      <div className="flex items-center gap-2">
-        {outdated && <Badge variant="outline" className="border-warning text-warning">{t("outdated")}</Badge>}
-        <Badge variant={badge.variant} className={stale ? "border-warning text-warning" : undefined}>{"count" in badge ? t(`status.${badge.key}`, { count: badge.count }) : t(`status.${badge.key}`)}</Badge>
-        {!device.revokedAt && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={revoke.isPending}
-            onClick={() => setConfirmRevoke(true)}
-          >
-            {t("revoke")}
-          </Button>
-        )}
-        <ConfirmDialog
-          open={confirmRevoke}
-          onOpenChange={setConfirmRevoke}
-          title={t("confirmRevoke", { name: device.name })}
-          description={t("confirmRevokeBody")}
-          confirmLabel={t("revoke")}
-          onConfirm={() => revoke.mutate()}
-        />
-      </div>
+      <span className={`shrink-0 text-xs ${tone}`}>
+        {"count" in badge ? t(`status.${badge.key}`, { count: badge.count }) : t(`status.${badge.key}`)}
+      </span>
+      {!device.revokedAt && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-muted-foreground hover:text-destructive h-7 shrink-0 px-2 text-xs"
+          disabled={revoke.isPending}
+          onClick={() => setConfirmRevoke(true)}
+        >
+          {t("revoke")}
+        </Button>
+      )}
+      <ConfirmDialog
+        open={confirmRevoke}
+        onOpenChange={setConfirmRevoke}
+        title={t("confirmRevoke", { name: device.name })}
+        description={t("confirmRevokeBody")}
+        confirmLabel={t("revoke")}
+        onConfirm={() => revoke.mutate()}
+      />
     </li>
   );
 }

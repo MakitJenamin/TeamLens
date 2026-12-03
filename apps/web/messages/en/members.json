@@ -37,5 +37,6 @@
     "offlineDays": "Offline {count, plural, one {# day} other {# days}}"
   },
   "actions": "Actions",
-  "outdated": "Old tl"
+  "outdated": "Old tl",
+  "outdatedSummary": "{count} machines run tl older than {version}. Run tl update on them."
 }
